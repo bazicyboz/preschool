@@ -1,0 +1,58 @@
+name: Hostinger bundle
+
+# Builds a ready-to-run copy of the site (API with its PHP packages, and the
+# web app as static files) and commits it to the `hostinger` branch, which
+# Hostinger's Git deployment pulls. Nothing here touches the server.
+
+on:
+  push:
+    branches: [main]
+    paths: ['api/**', 'web/**', 'deploy/hostinger/**', 'DEPLOY-HOSTINGER.md', '.github/workflows/hostinger.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hostinger-bundle
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, pdo_mysql, sodium
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Check out the hostinger branch
+        run: |
+          if git ls-remote --exit-code --heads origin hostinger >/dev/null; then
+            git clone --quiet --branch hostinger --single-branch "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bundle
+          else
+            mkdir bundle && git -C bundle init --quiet -b hostinger
+            git -C bundle remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          fi
+
+      - name: Build the bundle
+        run: deploy/hostinger/build-bundle.sh bundle
+
+      - name: Commit and push
+        working-directory: bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit --quiet -m "Hostinger bundle from ${GITHUB_SHA::7}"
+          git push --quiet origin hostinger

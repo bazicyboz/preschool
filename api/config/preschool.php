@@ -3,6 +3,13 @@
 use App\Modules\Finance\Gateways\HmacTestGateway;
 
 return [
+
+    /*
+    | Shared hosting (Hostinger web hosting) has no long-running worker. With
+    | this on, the scheduler drains the database queue every minute.
+    */
+    'queue_via_scheduler' => (bool) env('QUEUE_VIA_SCHEDULER', false),
+
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
     'jwt' => [

@@ -1,0 +1,9 @@
+# Files the server creates and keeps between deployments.
+/api/.env
+/api/storage/app/*
+!/api/storage/app/.gitignore
+/api/storage/framework/cache/*
+/api/storage/framework/sessions/*
+/api/storage/framework/views/*
+/api/storage/logs/*
+/api/bootstrap/cache/*.php

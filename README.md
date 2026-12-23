@@ -98,7 +98,7 @@ npm run dev                  # http://localhost:3000 → /en or /ar by browser l
 
 Sign in with a demo login. The API must allow the web app's origin: `FRONTEND_URL=http://localhost:3000` in `api/.env` (the default). The access token is kept in memory and the refresh token in an httpOnly cookie, so a page reload restores the session without storing tokens in the browser.
 
-Screens so far: sign-in, the admin dashboard (today's tiles, approvals waiting on you, 14-day charts, and a Customize button to show, hide and drag tiles into order, saved for each user; each tile shows only with the matching permission), lead list, new lead with duplicate warning, lead page with stage changes, lost reason and timeline. `/ar/...` renders right-to-left with Arabic labels and Arabic names where the record has them.
+Screens so far: sign-in, set password from an invite or reset link, the admin dashboard (today's tiles, approvals waiting on you, 14-day charts, and a Customize button to show, hide and drag tiles into order, saved for each user; each tile shows only with the matching permission), lead list, new lead with duplicate warning, lead page with stage changes, lost reason and timeline. `/ar/...` renders right-to-left with Arabic labels and Arabic names where the record has them.
 
 `npm run lint` and `npm run build` run in CI (`.github/workflows/web.yml`). There are no browser tests yet; Playwright end-to-end tests are planned for phase 9.
 
@@ -168,6 +168,11 @@ Keys follow `module.resource.action` (for example `crm.lead.update`, `students.m
 
 Offers, rejections and enrolment need `admissions.application.approve`, which the Principal and School Admin templates have. The Admission Officer template does not; a school can grant it in the role editor.
 
+## Deploying
+
+- **Hostinger web hosting** (PHP only): see [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md). GitHub builds a ready-to-run copy on the `hostinger` branch (API with its packages, web app as static files, one `.htaccess`), Hostinger pulls it, and `post-deploy.sh` migrates and caches on the server. `php artisan preschool:install` creates the school group, first branch and School Admin login.
+- **A VPS or any server with Node.js**: run the API behind Nginx or Apache with `php artisan schedule:run` in cron and a queue worker, and the web app with `npm run build && npm start`, or serve `npm run build:static` output.
+
 ## Decisions taken by default
 
 The design doc left some choices open. Where the code needed one, it uses the doc's suggestion:
@@ -179,6 +184,8 @@ The design doc left some choices open. Where the code needed one, it uses the do
 - **Invoice PDFs**: invoices and receipts render as bilingual HTML pages (`/print`, `/receipt`), ready to print. Server-side PDF files (spatie/laravel-pdf needs a headless Chrome) come with exports in phase 8.
 - **Document uploads**: files go through the API to a private disk (`DOCUMENTS_DISK`, S3 in production). Direct browser-to-S3 signed uploads are a later optimisation.
 - **Approvals**: accountants prepare invoices, payments and refund requests; voids, discount approvals and refund approvals need `approve` rights (Principal, School Admin), and nobody can approve their own refund.
+- **Database**: MySQL 8 is the target, and CI runs every test on MariaDB 10.11 too, because Hostinger web hosting uses MariaDB. Set `DB_COLLATION=utf8mb4_unicode_ci` on MariaDB.
+- **Static web build**: `npm run build:static` exports the web app as plain files for PHP-only hosting, served from the same domain as the API (`NEXT_PUBLIC_API_URL=/api/v1`), so no CORS is needed. Lead pages use `/leads/view?id=` so they work without a Node server.
 - **Dashboard layout**: show, hide and reorder only, no free-form grid. Six tiles show by default; collected today and staff on leave start hidden. Layouts are saved per user in `user_preferences` and new tiles join the end of a saved layout.
 - **Online checkout**: the parent portal creates a pending payment and asks the configured gateway for a checkout page. Invoices change only when the signed webhook confirms payment. With no gateway set up (the case today outside development), checkout answers 503 and asks parents to pay at the office.
 - **Notifications**: transport, messaging and announcement notices are stored in-app and sent by email where chosen. SMS and WhatsApp wait for a provider adapter.

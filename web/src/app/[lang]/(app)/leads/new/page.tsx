@@ -46,9 +46,9 @@ export default function NewLeadPage() {
       });
       if (body.possible_duplicates.length > 0) {
         setDuplicates(body.possible_duplicates);
-        setTimeout(() => router.push(`/${locale}/leads/${body.data.id}`), 2500);
+        setTimeout(() => router.push(`/${locale}/leads/view?id=${body.data.id}`), 2500);
       } else {
-        router.push(`/${locale}/leads/${body.data.id}`);
+        router.push(`/${locale}/leads/view?id=${body.data.id}`);
       }
     } catch (e) {
       if (e instanceof ApiError) setErrors(e.errors);

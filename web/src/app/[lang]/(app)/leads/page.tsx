@@ -79,7 +79,7 @@ export default function LeadsPage() {
               result.data.map((lead) => (
                 <tr key={lead.id} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="px-4 py-3 font-mono text-xs">
-                    <Link href={`/${locale}/leads/${lead.id}`} className="text-teal-700 hover:underline">{lead.lead_no}</Link>
+                    <Link href={`/${locale}/leads/view?id=${lead.id}`} className="text-teal-700 hover:underline">{lead.lead_no}</Link>
                   </td>
                   <td className="px-4 py-3">{lead.parent_first_name} {lead.parent_last_name}</td>
                   <td className="px-4 py-3" dir="ltr">{lead.phone ?? lead.email}</td>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { buttonClass, Field, inputClass } from "@/components/ui";
@@ -11,7 +11,7 @@ import type { Lead, Stage } from "@/lib/types";
 const ACTIVITY_TYPES = ["CALL", "WHATSAPP", "EMAIL", "VISIT", "MEETING", "NOTE"] as const;
 
 export default function LeadPage() {
-  const { id } = useParams<{ id: string }>();
+  const id = useSearchParams().get("id") ?? "";
   const { locale, t, can } = useSession();
   const [lead, setLead] = useState<Lead | null>(null);
   const [stages, setStages] = useState<Stage[]>([]);

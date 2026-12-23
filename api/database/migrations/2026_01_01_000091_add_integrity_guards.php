@@ -6,34 +6,37 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
-    /** Generated-column uniques (soft delete, nullable scopes) and CHECK constraints MySQL cannot express in Blueprint. */
+    /**
+     * Generated-column uniques (soft delete, nullable scopes) and CHECK constraints MySQL cannot express in Blueprint.
+     * RTRIM keeps the expressions valid on MariaDB (Hostinger web hosting), which rejects bare CHAR columns there.
+     */
     public function up(): void
     {
         DB::statement(<<<'SQL'
 ALTER TABLE `users`
-  ADD COLUMN `tenant_key` CHAR(36) AS (COALESCE(`tenant_id`, '')) STORED,
+  ADD COLUMN `tenant_key` CHAR(36) AS (COALESCE(RTRIM(`tenant_id`), '')) STORED,
   ADD COLUMN `active_flag` TINYINT AS (IF(`deleted_at` IS NULL, 1, NULL)) STORED,
   ADD UNIQUE KEY `users_tenant_email_active_unique` (`tenant_key`, `email`, `active_flag`),
   ADD UNIQUE KEY `users_tenant_phone_active_unique` (`tenant_key`, `phone`, `active_flag`)
 SQL);
         DB::statement(<<<'SQL'
 ALTER TABLE `roles`
-  ADD COLUMN `tenant_key` CHAR(36) AS (COALESCE(`tenant_id`, '')) STORED,
+  ADD COLUMN `tenant_key` CHAR(36) AS (COALESCE(RTRIM(`tenant_id`), '')) STORED,
   ADD UNIQUE KEY `roles_tenant_key_unique` (`tenant_key`, `key`)
 SQL);
         DB::statement(<<<'SQL'
 ALTER TABLE `user_roles`
-  ADD COLUMN `school_key` CHAR(36) AS (COALESCE(`school_id`, '')) STORED,
+  ADD COLUMN `school_key` CHAR(36) AS (COALESCE(RTRIM(`school_id`), '')) STORED,
   ADD UNIQUE KEY `user_roles_user_role_school_unique` (`user_id`, `role_id`, `school_key`)
 SQL);
         DB::statement(<<<'SQL'
 ALTER TABLE `message_templates`
-  ADD COLUMN `tenant_key` CHAR(36) AS (COALESCE(`tenant_id`, '')) STORED,
+  ADD COLUMN `tenant_key` CHAR(36) AS (COALESCE(RTRIM(`tenant_id`), '')) STORED,
   ADD UNIQUE KEY `message_templates_scope_unique` (`tenant_key`, `event`, `channel`, `locale`)
 SQL);
         DB::statement(<<<'SQL'
 ALTER TABLE `settings`
-  ADD COLUMN `school_key` CHAR(36) AS (COALESCE(`school_id`, '')) STORED,
+  ADD COLUMN `school_key` CHAR(36) AS (COALESCE(RTRIM(`school_id`), '')) STORED,
   ADD UNIQUE KEY `settings_tenant_school_key_unique` (`tenant_id`, `school_key`, `key`)
 SQL);
         DB::statement(<<<'SQL'

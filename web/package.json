@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:static": "STATIC_EXPORT=1 next build && node scripts/static-index.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

@@ -7,6 +7,16 @@ export const isLocale = (value: string): value is Locale =>
 export const dir = (locale: Locale) => (locale === "ar" ? "rtl" : "ltr");
 
 const en = {
+  setPassword: {
+    inviteTitle: "Set your password",
+    resetTitle: "Choose a new password",
+    newPassword: "New password",
+    confirm: "Type it again",
+    hint: "At least 10 characters, with letters and numbers.",
+    submit: "Save password",
+    done: "Your password is changed. You can sign in now.",
+    missingToken: "This link is incomplete. Open the link from your email again.",
+  },
   dash: {
     today: "Today",
     customize: "Customize",
@@ -110,6 +120,16 @@ const en = {
 type Dictionary = typeof en;
 
 const ar: Dictionary = {
+  setPassword: {
+    inviteTitle: "عيّن كلمة المرور",
+    resetTitle: "اختر كلمة مرور جديدة",
+    newPassword: "كلمة المرور الجديدة",
+    confirm: "أعد كتابتها",
+    hint: "10 أحرف على الأقل، تتضمن حروفاً وأرقاماً.",
+    submit: "حفظ كلمة المرور",
+    done: "تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.",
+    missingToken: "هذا الرابط غير مكتمل. افتح الرابط من بريدك الإلكتروني مرة أخرى.",
+  },
   dash: {
     today: "اليوم",
     customize: "تخصيص",

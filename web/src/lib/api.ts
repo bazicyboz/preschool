@@ -83,6 +83,15 @@ export async function login(email: string, password: string, tenant?: string) {
   accessToken = body.access_token;
 }
 
+/** Accepts an emailed invite: sets the first password and signs the user in. */
+export async function acceptInvite(token: string, password: string, confirmation: string) {
+  const body = await api<{ access_token: string }>("/auth/invite/accept", {
+    method: "POST",
+    body: JSON.stringify({ token, password, password_confirmation: confirmation }),
+  });
+  accessToken = body.access_token;
+}
+
 export async function logout() {
   await api("/auth/logout", { method: "POST" }).catch(() => undefined);
   accessToken = null;
