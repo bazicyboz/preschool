@@ -51,7 +51,7 @@ it('runs the admission flow from assessment to enrolment', function () {
     $officer->postJson("/api/v1/applications/{$application['id']}/status", ['status' => 'OFFERED'])->assertForbidden();
     $this->actingAsUser($this->principal)->postJson("/api/v1/applications/{$application['id']}/status", ['status' => 'OFFERED'])
         ->assertOk()->assertJsonPath('data.decision_by_id', $this->principal->id);
-    $officer->postJson("/api/v1/applications/{$application['id']}/status", ['status' => 'ACCEPTED', 'note' => 'Parent accepted by phone'])->assertOk();
+    $this->actingAsUser($this->officer)->postJson("/api/v1/applications/{$application['id']}/status", ['status' => 'ACCEPTED', 'note' => 'Parent accepted by phone'])->assertOk();
 
     $result = $this->actingAsUser($this->principal)->postJson("/api/v1/applications/{$application['id']}/enroll", [
         'class_section_id' => $this->crm['section']->id, 'start_date' => '2026-08-31', 'guardian' => ['relation' => 'FATHER'],
@@ -63,7 +63,7 @@ it('runs the admission flow from assessment to enrolment', function () {
         ->and($result['student']['guardians'][0]['relation'])->toBe('FATHER')
         ->and($result['student']['enrollments'][0]['status'])->toBe('ACTIVE');
     $this->assertDatabaseHas('guardians', ['first_name_en' => 'Khalid', 'phone' => '+971507778899', 'tenant_id' => $this->tenant->id]);
-    $officer->getJson("/api/v1/leads/{$this->lead['id']}")->assertJsonPath('data.status', 'CONVERTED')->assertJsonPath('data.stage.key', 'enrolled');
+    $this->actingAsUser($this->officer)->getJson("/api/v1/leads/{$this->lead['id']}")->assertJsonPath('data.status', 'CONVERTED')->assertJsonPath('data.stage.key', 'enrolled');
 
     $this->actingAsUser($this->principal)->postJson("/api/v1/applications/{$application['id']}/enroll", [
         'class_section_id' => $this->crm['section']->id, 'start_date' => '2026-08-31',

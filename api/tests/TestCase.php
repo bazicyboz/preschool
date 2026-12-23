@@ -50,7 +50,11 @@ abstract class TestCase extends BaseTestCase
         return User::factory()->withRole($roleKey, $schoolId)->create(['tenant_id' => $tenant->id] + $attributes);
     }
 
-    /** Authenticate the following requests as this user with a real JWT. */
+    /**
+     * Authenticate the following requests as this user with a real JWT.
+     * The token stays on the test case until the next call, so switch users
+     * by calling this again rather than reusing an earlier return value.
+     */
     public function actingAsUser(User $user): static
     {
         $token = $this->app->make(JwtService::class)->issue($user, $user->allowedSchoolIds())['access_token'];

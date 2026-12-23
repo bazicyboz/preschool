@@ -44,7 +44,7 @@ return [
         'academics' => [
             'program' => [...$crud],
             'class' => [...$crud],
-            'lesson_plan' => [...$crud],
+            'lesson_plan' => [...$crud, 'approve'],
             'daily_log' => ['read', 'create', 'update'],
             'observation' => ['read', 'create', 'update'],
         ],
@@ -120,7 +120,7 @@ return [
         'teacher' => [
             'name_en' => 'Teacher', 'name_ar' => 'المعلم',
             'description' => 'Own classes: roster, attendance, daily logs, observations, lesson plans, parent messages.',
-            'permissions' => ['students.student.read', 'students.medical.read', 'academics.class.read', 'academics.lesson_plan.*', 'academics.daily_log.*', 'academics.observation.*', 'attendance.student.*', 'communication.message.*'],
+            'permissions' => ['students.student.read', 'students.medical.read', 'academics.class.read', 'academics.lesson_plan.read', 'academics.lesson_plan.create', 'academics.lesson_plan.update', 'academics.daily_log.*', 'academics.observation.*', 'attendance.student.*', 'communication.message.*', 'staff.leave.read', 'staff.leave.create', 'students.document.read'],
         ],
         'receptionist' => [
             'name_en' => 'Receptionist', 'name_ar' => 'موظف الاستقبال',

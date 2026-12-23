@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Academics\Http\Controllers\ClassroomController;
 use App\Modules\Academics\Http\Controllers\ClassSectionController;
 use App\Modules\Academics\Http\Controllers\ProgramController;
 use App\Modules\Admissions\Http\Controllers\ApplicationController;
@@ -10,11 +11,14 @@ use App\Modules\Crm\Http\Controllers\ActivityController;
 use App\Modules\Crm\Http\Controllers\LeadController;
 use App\Modules\Crm\Http\Controllers\LookupController;
 use App\Modules\Crm\Http\Controllers\PublicEnquiryController;
+use App\Modules\Documents\Http\Controllers\DocumentController;
 use App\Modules\Iam\Http\Controllers\AuditLogController;
 use App\Modules\Iam\Http\Controllers\PermissionController;
 use App\Modules\Iam\Http\Controllers\RoleController;
 use App\Modules\Iam\Http\Controllers\UserController;
 use App\Modules\Platform\Http\Controllers\HealthController;
+use App\Modules\Staff\Http\Controllers\LeaveController;
+use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Students\Http\Controllers\FamilyController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Tenancy\Http\Controllers\AcademicYearController;
@@ -167,4 +171,45 @@ Route::middleware('auth:api')->group(function () {
     Route::put('students/{student}/identity', [StudentController::class, 'updateIdentity'])->middleware('permission:students.identity.update');
     Route::post('students/{student}/transfer', [StudentController::class, 'transfer'])->middleware('permission:students.student.update');
     Route::post('students/{student}/withdraw', [StudentController::class, 'withdraw'])->middleware('permission:students.student.update');
+
+    // Phase 5: staff and leave
+    Route::get('departments', [StaffController::class, 'departments'])->middleware('permission:staff.staff.read');
+    Route::post('departments', [StaffController::class, 'storeDepartment'])->middleware('permission:staff.staff.create');
+    Route::get('staff', [StaffController::class, 'index'])->middleware('permission:staff.staff.read');
+    Route::post('staff', [StaffController::class, 'store'])->middleware('permission:staff.staff.create');
+    Route::get('staff/{staff}', [StaffController::class, 'show'])->middleware('permission:staff.staff.read');
+    Route::patch('staff/{staff}', [StaffController::class, 'update'])->middleware('permission:staff.staff.update');
+    Route::delete('staff/{staff}', [StaffController::class, 'destroy'])->middleware('permission:staff.staff.delete');
+
+    Route::get('leave-types', [LeaveController::class, 'types'])->middleware('permission:staff.leave.read');
+    Route::post('leave-types', [LeaveController::class, 'storeType'])->middleware('permission:staff.leave.approve');
+    Route::get('leave-requests', [LeaveController::class, 'index'])->middleware('permission:staff.leave.read');
+    Route::post('leave-requests', [LeaveController::class, 'store'])->middleware('permission:staff.leave.create');
+    Route::post('leave-requests/{leaveRequest}/decision', [LeaveController::class, 'decide'])->middleware('permission:staff.leave.approve');
+    Route::post('leave-requests/{leaveRequest}/cancel', [LeaveController::class, 'cancel'])->middleware('permission:staff.leave.create');
+
+    // Phase 5: classroom
+    Route::get('learning-areas', [ClassroomController::class, 'learningAreas'])->middleware('permission:academics.lesson_plan.read');
+    Route::post('learning-areas', [ClassroomController::class, 'storeLearningArea'])->middleware('permission:academics.program.create');
+    Route::get('development-domains', [ClassroomController::class, 'domains'])->middleware('permission:academics.observation.read');
+    Route::post('development-domains', [ClassroomController::class, 'storeDomain'])->middleware('permission:academics.program.create');
+    Route::get('lesson-plans', [ClassroomController::class, 'lessonPlans'])->middleware('permission:academics.lesson_plan.read');
+    Route::post('lesson-plans', [ClassroomController::class, 'storeLessonPlan'])->middleware('permission:academics.lesson_plan.create');
+    Route::patch('lesson-plans/{lessonPlan}', [ClassroomController::class, 'updateLessonPlan'])->middleware('permission:academics.lesson_plan.update');
+    Route::post('lesson-plans/{lessonPlan}/approve', [ClassroomController::class, 'approveLessonPlan'])->middleware('permission:academics.lesson_plan.approve');
+    Route::delete('lesson-plans/{lessonPlan}', [ClassroomController::class, 'destroyLessonPlan'])->middleware('permission:academics.lesson_plan.delete');
+    Route::get('activities', [ClassroomController::class, 'activities'])->middleware('permission:academics.class.read');
+    Route::post('activities', [ClassroomController::class, 'storeActivity'])->middleware('permission:academics.lesson_plan.create');
+    Route::get('daily-logs', [ClassroomController::class, 'dailyLogs'])->middleware('permission:academics.daily_log.read');
+    Route::put('daily-logs', [ClassroomController::class, 'upsertDailyLog'])->middleware('permission:academics.daily_log.update');
+    Route::post('daily-logs/publish', [ClassroomController::class, 'publishDailyLogs'])->middleware('permission:academics.daily_log.update');
+    Route::get('observations', [ClassroomController::class, 'observations'])->middleware('permission:academics.observation.read');
+    Route::post('observations', [ClassroomController::class, 'storeObservation'])->middleware('permission:academics.observation.create');
+    Route::patch('observations/{observation}', [ClassroomController::class, 'updateObservation'])->middleware('permission:academics.observation.update');
+
+    // Phase 5: documents
+    Route::get('documents', [DocumentController::class, 'index'])->middleware('permission:students.document.read');
+    Route::post('documents', [DocumentController::class, 'store'])->middleware('permission:students.document.create');
+    Route::get('documents/{document}/download', [DocumentController::class, 'download'])->middleware('permission:students.document.read');
+    Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->middleware('permission:students.document.delete');
 });
