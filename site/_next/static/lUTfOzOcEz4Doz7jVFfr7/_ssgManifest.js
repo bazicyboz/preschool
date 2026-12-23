@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002F[lang]","\u002F[lang]\u002Faccept-invite","\u002F[lang]\u002Fleads","\u002F[lang]\u002Fleads\u002Fnew","\u002F[lang]\u002Fleads\u002Fview","\u002F[lang]\u002Flogin","\u002F[lang]\u002Freset-password"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()

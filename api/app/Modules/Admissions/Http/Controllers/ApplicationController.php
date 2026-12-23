@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Modules\Admissions\Http\Controllers;
+
+use App\Modules\Academics\Models\ClassSection;
+use App\Modules\Admissions\Models\AdmissionApplication;
+use App\Modules\Admissions\Models\AdmissionAssessment;
+use App\Modules\Admissions\Services\AdmissionService;
+use App\Modules\Iam\Models\User;
+use App\Support\Http\ApiController;
+use App\Support\Http\ModelResource;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class ApplicationController extends ApiController
+{
+    private const EDITABLE = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'ASSESSMENT_SCHEDULED', 'WAITLISTED'];
+
+    public function __construct(private AdmissionService $admissions) {}
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $query = AdmissionApplication::query()
+            ->with(['program:id,code,name_en,name_ar', 'school:id,code,name_en', 'assignedTo:id,first_name,last_name'])
+            ->forAllowedSchools();
+
+        return ModelResource::collection($this->listQuery(
+            $request, $query,
+            filters: ['status', 'school_id', 'academic_year_id', 'program_id', 'assigned_to_id', 'lead_id'],
+            sorts: ['created_at', 'submitted_at', 'application_no', 'date_of_birth', 'child_first_name_en'],
+            searchable: ['application_no', 'child_first_name_en', 'child_last_name_en', 'child_first_name_ar', 'child_last_name_ar'],
+        ));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate($this->rules() + [
+            'lead_child_id' => ['nullable', 'uuid', Rule::exists('lead_children', 'id')->where('tenant_id', TenantContext::current()->id())],
+            'status' => ['nullable', Rule::in(['DRAFT', 'SUBMITTED'])],
+        ]);
+        $this->ensureSchool($data['school_id']);
+
+        return (new ModelResource($this->load($this->admissions->create($data))))->response()->setStatusCode(201);
+    }
+
+    public function show(AdmissionApplication $application): ModelResource
+    {
+        $this->authorizeApplication($application);
+
+        return new ModelResource($this->load($application));
+    }
+
+    public function update(Request $request, AdmissionApplication $application): ModelResource
+    {
+        $this->authorizeApplication($application);
+        if (! in_array($application->status, self::EDITABLE, true)) {
+            throw ValidationException::withMessages(['status' => ['This application can no longer be edited.']]);
+        }
+        $data = $request->validate(array_map(fn ($r) => array_map(fn ($x) => $x === 'required' ? 'sometimes' : $x, $r), $this->rules()));
+        if (isset($data['school_id'])) {
+            $this->ensureSchool($data['school_id']);
+        }
+        $application->fill($data)->save();
+
+        return new ModelResource($this->load($application));
+    }
+
+    /** POST /applications/{id}/status {status, note?, rejection_reason?, offer_expires_at?} */
+    public function status(Request $request, AdmissionApplication $application): ModelResource
+    {
+        $this->authorizeApplication($application);
+        $data = $request->validate([
+            'status' => ['required', Rule::in(array_diff(AdmissionApplication::ENUMS['status'], ['DRAFT', 'ENROLLED']))],
+            'note' => ['nullable', 'string', 'max:2000'],
+            'rejection_reason' => ['nullable', 'string', 'max:2000'],
+            'offer_expires_at' => ['nullable', 'date', 'after:now'],
+        ]);
+
+        if (in_array($data['status'], AdmissionApplication::DECISIONS, true)
+            && ! $request->user()->hasPermission('admissions.application.approve', $application->school_id)) {
+            abort(403, __('messages.forbidden'));
+        }
+
+        return new ModelResource($this->load($this->admissions->transition($application, $data['status'], $data)));
+    }
+
+    public function assessments(AdmissionApplication $application): JsonResponse
+    {
+        $this->authorizeApplication($application);
+
+        return response()->json(['data' => $application->assessments()->with('assessor:id,first_name,last_name')->get()]);
+    }
+
+    public function storeAssessment(Request $request, AdmissionApplication $application): JsonResponse
+    {
+        $this->authorizeApplication($application);
+        $data = $request->validate([
+            'scheduled_at' => ['required', 'date'],
+            'assessor_id' => ['nullable', 'uuid'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        if (! empty($data['assessor_id'])) {
+            User::query()->where('status', 'ACTIVE')->findOrFail($data['assessor_id']);
+        }
+
+        $assessment = DB::transaction(function () use ($application, $data) {
+            $assessment = $application->assessments()->create($data + ['result' => 'PENDING']);
+            if ($application->canMoveTo('ASSESSMENT_SCHEDULED')) {
+                $this->admissions->transition($application, 'ASSESSMENT_SCHEDULED', ['note' => 'Assessment booked']);
+            }
+
+            return $assessment;
+        });
+
+        return (new ModelResource($assessment))->response()->setStatusCode(201);
+    }
+
+    /** PATCH /assessments/{assessment}: record the result. */
+    public function updateAssessment(Request $request, AdmissionAssessment $assessment): ModelResource
+    {
+        $this->authorizeApplication(AdmissionApplication::query()->findOrFail($assessment->application_id));
+        $assessment->fill($request->validate([
+            'scheduled_at' => ['sometimes', 'date'],
+            'assessor_id' => ['sometimes', 'nullable', 'uuid'],
+            'result' => ['sometimes', Rule::in(AdmissionAssessment::ENUMS['result'])],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+        ]))->save();
+
+        return new ModelResource($assessment);
+    }
+
+    /** POST /applications/{id}/enroll {class_section_id, start_date, guardian?} */
+    public function enroll(Request $request, AdmissionApplication $application): JsonResponse
+    {
+        $this->authorizeApplication($application);
+        $data = $request->validate([
+            'class_section_id' => ['required', 'uuid'],
+            'start_date' => ['required', 'date'],
+            'guardian' => ['nullable', 'array'],
+            'guardian.first_name_en' => ['nullable', 'string', 'max:100'],
+            'guardian.last_name_en' => ['nullable', 'string', 'max:100'],
+            'guardian.email' => ['nullable', 'email', 'max:255'],
+            'guardian.phone' => ['nullable', 'string', 'max:30'],
+            'guardian.nationality' => ['nullable', 'string', 'size:2'],
+            'guardian.relation' => ['nullable', Rule::in(['MOTHER', 'FATHER', 'GUARDIAN', 'GRANDPARENT', 'SIBLING', 'OTHER'])],
+        ]);
+        $section = ClassSection::query()->findOrFail($data['class_section_id']);
+        $student = $this->admissions->enroll($application, $section, $data);
+
+        return response()->json([
+            'data' => [
+                'application' => $this->load($application->refresh()),
+                'student' => $student->refresh()->load(['guardians', 'enrollments']),
+            ],
+        ], 201);
+    }
+
+    private function load(AdmissionApplication $application): AdmissionApplication
+    {
+        return $application->load(['program', 'school:id,code,name_en,name_ar', 'statusHistory', 'assessments']);
+    }
+
+    private function authorizeApplication(AdmissionApplication $application): void
+    {
+        abort_unless(TenantContext::current()->canAccessSchool($application->school_id), 404);
+    }
+
+    private function ensureSchool(string $schoolId): void
+    {
+        if (! TenantContext::current()->canAccessSchool($schoolId)) {
+            throw ValidationException::withMessages(['school_id' => [__('messages.school_not_allowed')]]);
+        }
+    }
+
+    private function rules(): array
+    {
+        $tenant = TenantContext::current()->id();
+
+        return [
+            'school_id' => ['required', 'uuid', Rule::exists('schools', 'id')->where('tenant_id', $tenant)],
+            'academic_year_id' => ['required', 'uuid', Rule::exists('academic_years', 'id')->where('tenant_id', $tenant)],
+            'program_id' => ['nullable', 'uuid', Rule::exists('programs', 'id')->where('tenant_id', $tenant)],
+            'child_first_name_en' => ['nullable', 'string', 'max:100'],
+            'child_last_name_en' => ['nullable', 'string', 'max:100'],
+            'child_first_name_ar' => ['nullable', 'string', 'max:100'],
+            'child_last_name_ar' => ['nullable', 'string', 'max:100'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
+            'gender' => ['nullable', Rule::in(['MALE', 'FEMALE'])],
+            'nationality' => ['nullable', 'string', 'size:2'],
+            'preferred_start_date' => ['nullable', 'date'],
+            'assigned_to_id' => ['nullable', 'uuid', Rule::exists('users', 'id')->where('tenant_id', $tenant)],
+            'form_data' => ['nullable', 'array'],
+        ];
+    }
+}

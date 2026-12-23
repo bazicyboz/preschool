@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'forbidden' => 'You do not have permission to do this.',
+    'invalid_credentials' => 'The email or password is incorrect.',
+    'account_locked' => 'Too many failed attempts. Try again in :minutes minutes.',
+    'account_inactive' => 'This account is not active.',
+    'tenant_required' => 'This email is used at more than one school group. Choose your school group to sign in.',
+    'otp_sent' => 'If this number is registered, a code has been sent.',
+    'otp_invalid' => 'The code is incorrect or has expired.',
+    'reset_sent' => 'If this email is registered, a reset link has been sent.',
+    'link_invalid' => 'This link is invalid or has expired.',
+    'refresh_invalid' => 'Your session has expired. Sign in again.',
+    'password_changed' => 'Your password has been changed.',
+    'logged_out' => 'Signed out.',
+    'cannot_delete_self' => 'You cannot delete your own account.',
+    'system_role_locked' => 'System roles cannot be changed. Clone the role to adjust it.',
+    'role_in_use' => 'This role is assigned to users and cannot be deleted.',
+    'school_not_allowed' => 'You do not have access to this school.',
+    'enquiry_received' => 'Thank you. We have received your enquiry and will be in touch soon.',
+    'origin_not_allowed' => 'This form cannot be submitted from this website.',
+    'invalid_transition' => 'An application cannot move from :from to :to.',
+    'already_enrolled' => 'This application has already been enrolled.',
+    'class_full' => 'This class section is full.',
+    'merge_same_lead' => 'A lead cannot be merged into itself.',
+];

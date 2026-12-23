@@ -1,0 +1,7 @@
+:HL["/_next/static/chunks/1hk0b3td0qmf_.css","style"]
+5:[["children",{"s":"__PAGE__","h":160}]]
+4:[["children",{"s":"new","h":96,"c":"$Q5"}]]
+3:[["children",{"s":"leads","h":96,"c":"$Q4"}]]
+2:[["children",{"s":"(app)","h":96,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"ar","s":[]},"h":112,"c":"$Q2"}]]
+0:{"b":"lUTfOzOcEz4Doz7jVFfr7","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
