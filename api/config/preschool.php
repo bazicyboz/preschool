@@ -1,0 +1,37 @@
+<?php
+
+return [
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
+
+    'jwt' => [
+        'secret' => env('JWT_SECRET'),
+        'issuer' => env('JWT_ISSUER', env('APP_URL', 'http://localhost')),
+        'access_ttl' => (int) env('JWT_ACCESS_TTL', 900),
+        'refresh_ttl_days' => (int) env('JWT_REFRESH_TTL_DAYS', 30),
+        'refresh_cookie' => 'refresh_token',
+    ],
+
+    'auth' => [
+        'max_failed_logins' => 5,
+        'lockout_minutes' => 15,
+        'password_min_length' => 10,
+        'link_ttl_minutes' => 30,
+        'check_breached' => (bool) env('PASSWORD_CHECK_BREACHED', true),
+    ],
+
+    'otp' => [
+        'driver' => env('OTP_DRIVER', 'log'),
+        'length' => 6,
+        'ttl_minutes' => 5,
+        'max_attempts' => 5,
+        'max_per_window' => 3,
+        'window_minutes' => 15,
+    ],
+
+    'default_country_code' => '971',
+
+    'pagination' => [
+        'default' => 25,
+        'max' => 100,
+    ],
+];

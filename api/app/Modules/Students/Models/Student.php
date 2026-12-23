@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Modules\Students\Models;
+
+use App\Modules\Tenancy\Models\School;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Audit\Auditable;
+use App\Support\Eloquent\Model;
+use App\Support\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Student extends Model
+{
+    use Auditable, BelongsToTenant, HasFactory, HasUuids, SoftDeletes;
+
+    protected $table = 'students';
+
+    protected $guarded = ['id', 'tenant_id'];
+
+    protected $hidden = ['emirates_id_encrypted', 'passport_encrypted'];
+
+    /** Allowed values of each ENUM column, mirrored from the schema. */
+    public const ENUMS = [
+        'gender' => ['MALE', 'FEMALE'],
+        'status' => ['ACTIVE', 'ON_HOLD', 'TRANSFERRED', 'WITHDRAWN', 'GRADUATED'],
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'date_of_birth' => 'date:Y-m-d',
+            'emirates_id_encrypted' => 'encrypted',
+            'passport_encrypted' => 'encrypted',
+            'admission_date' => 'date:Y-m-d',
+            'left_date' => 'date:Y-m-d',
+        ];
+    }
+
+    public function family(): BelongsTo
+    {
+        return $this->belongsTo(Family::class, 'family_id');
+    }
+
+    public function school(): BelongsTo
+    {
+        return $this->belongsTo(School::class, 'school_id');
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+}
