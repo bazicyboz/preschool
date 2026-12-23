@@ -1,0 +1,156 @@
+# Preschool Management System & CRM (UAE)
+
+A multi-tenant platform for UAE nurseries and preschool groups: admissions CRM, students and families, classes, attendance, fees with VAT, transport, parent and teacher portals. This repository holds the **Laravel API** (`api/`); the web app (Next.js) is the next piece to add (see the roadmap).
+
+The design follows *Preschool Management System & CRM: architecture and database design*: PHP 8.3, Laravel, MySQL 8, one shared database with every school group isolated by `tenant_id`.
+
+## What works today
+
+| Phase | Status | What is in it |
+| --- | --- | --- |
+| 1. Architecture | Done (API side) | Module layout, `/api/v1` with request ids and en/ar responses, health check, CI on MySQL 8 |
+| 2. Database | Done | 83-table schema as migrations, 82 Eloquent models, tenant isolation, audit log, permission catalogue, 9 role templates, demo seeder, factories |
+| 3. Auth and users | Done | Staff login, parent OTP login, JWT access tokens with rotating refresh tokens, password reset, invites, users, roles, permissions, schools, academic years, terms, settings, audit log viewer |
+| 4. CRM and admissions | Done | Leads, pipeline, timeline, follow-ups and reminders, duplicates and merge, website enquiry form, applications, assessments, offers, enrol-from-application |
+| 5 to 9 | Not started | Students and staff screens, finance and attendance, portals, reports, hardening (tables and models already exist) |
+
+## Requirements
+
+- PHP 8.3+ with `pdo_mysql`, `mbstring`, `intl`, `sodium`
+- Composer 2
+- MySQL 8.0 (the schema uses CHECK constraints and stored generated columns)
+
+## Setup
+
+```bash
+cd api
+composer install
+cp .env.example .env
+php artisan key:generate
+
+# JWT signing secret (at least 32 characters)
+php -r "echo 'JWT_SECRET='.base64_encode(random_bytes(48)).PHP_EOL;" >> .env
+```
+
+Create the database with the accent- and case-insensitive collation, then set `DB_*` in `.env`:
+
+```sql
+CREATE DATABASE preschool CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE preschool_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; -- for the tests
+```
+
+```bash
+php artisan migrate --seed   # schema, permissions, role templates and a demo school
+php artisan serve            # http://localhost:8000/api/v1/health
+php artisan schedule:work    # follow-up reminders (use cron + schedule:run in production)
+php artisan queue:work       # emails are queued
+```
+
+### Demo logins (local only)
+
+`php artisan migrate --seed` creates the tenant `demo` (Little Stars Nursery Group, JLT branch) with one user per staff role. The password for all of them is `Preschool#2026`. The demo seeder does not run when `APP_ENV=production`.
+
+| Email | Role |
+| --- | --- |
+| admin@demo.test | School Admin |
+| principal@demo.test | Principal |
+| admissions@demo.test | Admission Officer |
+| accounts@demo.test | Accountant |
+| teacher@demo.test | Teacher |
+| reception@demo.test | Receptionist |
+
+The demo website enquiry form key is `demo-website`.
+
+```bash
+curl -s localhost:8000/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"admissions@demo.test","password":"Preschool#2026"}'
+```
+
+## Tests
+
+The suite runs against MySQL (not SQLite), because the schema relies on MySQL features.
+
+```bash
+cd api
+php artisan migrate --env=testing   # first run only; uses DB_DATABASE=preschool_test from phpunit.xml
+vendor/bin/pest
+vendor/bin/pint --test              # code style
+```
+
+70 feature tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
+
+## API overview
+
+Everything is under `/api/v1`. Send `Authorization: Bearer <access token>` and `Accept-Language: en` or `ar`. List endpoints accept `?filter[field]=value`, `?search=`, `?sort=field` or `?sort=-field`, `?page=` and `?per_page=` (max 100). Run `php artisan route:list --path=api` for the full list.
+
+| Area | Endpoints |
+| --- | --- |
+| Platform | `GET /health` |
+| Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/otp/request`, `/auth/otp/verify`, `/auth/password/forgot`, `/auth/password/reset`, `/auth/password/change`, `/auth/invite/accept`, `GET/PATCH /me` |
+| Users and roles | `/users` (+ `/roles`, `/invite`), `/roles` (+ `/permissions`), `GET /permissions`, `GET /audit-logs` |
+| Setup | `/schools`, `/academic-years` (+ `/make-current`), `/terms`, `GET/PUT /settings` |
+| CRM | `/leads` (+ `/assign`, `/merge`, `/activities`, `/follow-ups`), `GET /leads/duplicates`, `/follow-ups`, `/pipeline-stages`, `/lead-sources`, `GET/POST /public/enquiries/{formKey}` |
+| Admissions | `/applications` (+ `/status`, `/assessments`, `/enroll`), `PATCH /assessments/{id}` |
+
+### Sign-in model
+
+- **Staff**: email and password (Argon2id). Five wrong passwords lock the account for 15 minutes. If one email exists at two school groups, the API answers `tenant_required` and the client resends with `tenant` (the group's slug).
+- **Parents**: a 6-digit code by SMS or WhatsApp (`/auth/otp/request`, then `/auth/otp/verify`), valid 5 minutes, 5 attempts. The request endpoint answers the same whether or not the number is registered.
+- **Tokens**: a 15-minute HS256 access token carries the user, tenant and allowed school ids. The 30-day refresh token is returned in an httpOnly cookie scoped to `/api/v1/auth` (and in the body for native apps). Each refresh rotates it; replaying an old one revokes the whole family.
+
+## How the code is organised
+
+```
+api/
+  app/Modules/<Module>/        Models, Http/Controllers, Services, Notifications, Console
+    Tenancy, Iam, Auth, Crm, Admissions, Students, Academics, Attendance,
+    Staff, Finance, Transport, Communication, Documents, Platform
+  app/Support/
+    Tenancy/   TenantContext, BelongsToTenant trait, TenantScope
+    Audit/     Auditable trait and AuditLogger
+    Auth/      JWT service and guard, refresh tokens, permission middleware
+    Http/      base list controller (filter, search, sort, paginate), request context
+    Numbering/ gap-free per-tenant numbers (LD-, ADM-, STU-, INV-...)
+    Phone/     E.164 normalisation for UAE numbers
+  config/permissions.php       permission catalogue and the nine role templates
+  database/migrations/         the 83-table schema
+  database/seeders/            PermissionSeeder (safe on every deploy), DemoSeeder
+```
+
+### Tenant isolation
+
+- Every tenant-owned model uses `BelongsToTenant`: all queries get `tenant_id = ?`, `tenant_id` is filled on create, and it can never change.
+- With no tenant in context the scope matches **nothing** (fails closed). Console commands and jobs use `TenantContext::current()->run($tenantId, fn () => ...)`; reviewed platform code uses `withoutTenancy()`.
+- Writing a row for another tenant throws `TenantViolation`.
+- Users limited to some branches only see those branches' leads, applications and schools (`forAllowedSchools()`).
+- Resolve the context with `TenantContext::current()` at the point of use. Never inject it into a constructor: route controllers outlive a request.
+
+### Permissions
+
+Keys follow `module.resource.action` (for example `crm.lead.update`, `students.medical.read`). Routes declare them with the `permission:` middleware. `config/permissions.php` is the single source; `PermissionSeeder` syncs it on every deploy. System roles are templates a school can clone and adjust through `/roles`.
+
+Offers, rejections and enrolment need `admissions.application.approve`, which the Principal and School Admin templates have. The Admission Officer template does not; a school can grant it in the role editor.
+
+## Decisions taken by default
+
+The design doc left some choices open. Where the code needed one, it uses the doc's suggestion:
+
+- **Laravel 13** instead of 11: Laravel 11 no longer receives security fixes and `composer audit` reported 36 open advisories against 11.x. Laravel 13 keeps the same structure, so the design is unchanged.
+- **Frontend**: a separate Next.js app calling this API (CORS and the refresh cookie are set up for it through `FRONTEND_URL`). It is not in this repository yet.
+- **Payment gateway**: N-Genius as the default name in `.env.example`; no gateway code exists until Phase 6.
+- **SMS / WhatsApp**: codes go through an `OtpSender` interface. Only the development `log` driver exists, and it refuses to run in production, so a provider adapter (Unifonic, Twilio or Meta WhatsApp Cloud API) has to be added before parents can sign in for real.
+
+## Roadmap
+
+1. Next.js web app: sign-in, role dashboards, lead list and kanban, lead profile, applications (Arabic RTL from the start).
+2. Phase 5: families, guardians, students (medical and ID fields behind their own permissions), staff and leave, programs, class sections, lesson plans, daily logs.
+3. Phase 6: attendance and check-in/out, fee structures, VAT, invoice runs, bilingual PDFs, payments and refunds.
+4. Phases 7 to 9: portals, transport, messaging, reports and exports, provider go-live, end-to-end and load tests.
+
+## Security notes
+
+- `.env` is never committed. `.env.example` has no secrets.
+- Passwords use Argon2id; refresh tokens, reset links and OTP codes are stored only as hashes.
+- Emirates ID and passport columns use Laravel's `encrypted` cast and are hidden from API output by default.
+- The audit log records before and after values with password hashes and encrypted fields redacted.
+- In production, give the app's MySQL user only `INSERT` and `SELECT` on `audit_logs`, as the design requires.
