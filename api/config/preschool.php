@@ -39,6 +39,8 @@ return [
             'test' => env('APP_ENV') !== 'production' ? HmacTestGateway::class : null,
         ]),
         'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET', ''),
+        // Gateway used for parent checkout; it must be one of the gateways above.
+        'default' => env('PAYMENT_GATEWAY', 'n-genius'),
     ],
 
     'pagination' => [

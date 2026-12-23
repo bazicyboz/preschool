@@ -2,6 +2,7 @@
 
 namespace App\Modules\Finance\Gateways;
 
+use App\Modules\Finance\Models\Payment;
 use Illuminate\Http\Request;
 
 /**
@@ -12,6 +13,11 @@ use Illuminate\Http\Request;
 class HmacTestGateway implements PaymentGateway
 {
     public function __construct(private string $secret) {}
+
+    public function createCheckout(Payment $payment, string $returnUrl): string
+    {
+        return 'https://checkout.test.invalid/pay/'.$payment->gateway_order_ref.'?return='.urlencode($returnUrl);
+    }
 
     public function parseWebhook(Request $request): ?GatewayEvent
     {

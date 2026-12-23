@@ -3,15 +3,20 @@
 use App\Modules\Academics\Http\Controllers\ClassroomController;
 use App\Modules\Academics\Http\Controllers\ClassSectionController;
 use App\Modules\Academics\Http\Controllers\ProgramController;
+use App\Modules\Academics\Http\Controllers\TeacherTodayController;
 use App\Modules\Admissions\Http\Controllers\ApplicationController;
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Auth\Http\Controllers\OtpController;
 use App\Modules\Auth\Http\Controllers\PasswordController;
+use App\Modules\Communication\Http\Controllers\AnnouncementController;
+use App\Modules\Communication\Http\Controllers\ConversationController;
+use App\Modules\Communication\Http\Controllers\NotificationController;
 use App\Modules\Crm\Http\Controllers\ActivityController;
 use App\Modules\Crm\Http\Controllers\LeadController;
 use App\Modules\Crm\Http\Controllers\LookupController;
 use App\Modules\Crm\Http\Controllers\PublicEnquiryController;
+use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
 use App\Modules\Finance\Http\Controllers\FeeSetupController;
 use App\Modules\Finance\Http\Controllers\InvoiceController;
@@ -21,6 +26,8 @@ use App\Modules\Iam\Http\Controllers\AuditLogController;
 use App\Modules\Iam\Http\Controllers\PermissionController;
 use App\Modules\Iam\Http\Controllers\RoleController;
 use App\Modules\Iam\Http\Controllers\UserController;
+use App\Modules\Parent\Http\Controllers\ParentPortalController;
+use App\Modules\Parent\Http\Controllers\PortalAccessController;
 use App\Modules\Platform\Http\Controllers\HealthController;
 use App\Modules\Staff\Http\Controllers\LeaveController;
 use App\Modules\Staff\Http\Controllers\StaffController;
@@ -30,6 +37,8 @@ use App\Modules\Tenancy\Http\Controllers\AcademicYearController;
 use App\Modules\Tenancy\Http\Controllers\SchoolController;
 use App\Modules\Tenancy\Http\Controllers\SettingController;
 use App\Modules\Tenancy\Http\Controllers\TermController;
+use App\Modules\Transport\Http\Controllers\DriverController;
+use App\Modules\Transport\Http\Controllers\TransportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -261,4 +270,52 @@ Route::middleware('auth:api')->group(function () {
     Route::post('refunds', [PaymentController::class, 'requestRefund'])->middleware('permission:finance.refund.create');
     Route::post('refunds/{refund}/approve', [PaymentController::class, 'decideRefund'])->middleware('permission:finance.refund.approve');
     Route::post('refunds/{refund}/process', [PaymentController::class, 'processRefund'])->middleware('permission:finance.refund.create');
+
+    // Admin dashboard: today's tiles, approvals, trends and the user's saved layout
+    Route::get('dashboard', [DashboardController::class, 'show'])->middleware('permission:reports.dashboard.read');
+    Route::get('dashboard/layout', [DashboardController::class, 'layout'])->middleware('permission:reports.dashboard.read');
+    Route::put('dashboard/layout', [DashboardController::class, 'saveLayout'])->middleware('permission:reports.dashboard.read');
+    Route::delete('dashboard/layout', [DashboardController::class, 'resetLayout'])->middleware('permission:reports.dashboard.read');
+
+    // Phase 7: transport
+    Route::get('vehicles', [TransportController::class, 'vehicles'])->middleware('permission:transport.route.read');
+    Route::post('vehicles', [TransportController::class, 'storeVehicle'])->middleware('permission:transport.route.create');
+    Route::get('routes', [TransportController::class, 'routes'])->middleware('permission:transport.route.read');
+    Route::post('routes', [TransportController::class, 'storeRoute'])->middleware('permission:transport.route.create');
+    Route::patch('routes/{route}', [TransportController::class, 'updateRoute'])->middleware('permission:transport.route.update');
+    Route::get('routes/{route}/students', [TransportController::class, 'manifest'])->middleware('permission:transport.route.read');
+    Route::put('students/{student}/transport', [TransportController::class, 'assignStudent'])->middleware('permission:transport.route.update');
+
+    // Phase 7: driver app
+    Route::get('driver/trips/today', [DriverController::class, 'today'])->middleware('permission:transport.trip.read');
+    Route::post('trips/{trip}/start', [DriverController::class, 'start'])->middleware('permission:transport.trip.update');
+    Route::post('trips/{trip}/events', [DriverController::class, 'event'])->middleware('permission:transport.trip.update');
+    Route::post('trips/{trip}/end', [DriverController::class, 'end'])->middleware('permission:transport.trip.update');
+
+    // Phase 7: teacher portal
+    Route::get('teacher/today', TeacherTodayController::class)->middleware('permission:academics.class.read');
+
+    // Phase 7: messaging, announcements and the in-app inbox
+    Route::get('conversations', [ConversationController::class, 'index'])->middleware('permission:communication.message.read,portal.message.read');
+    Route::post('conversations', [ConversationController::class, 'store'])->middleware('permission:communication.message.create,portal.message.create');
+    Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages'])->middleware('permission:communication.message.read,portal.message.read');
+    Route::post('conversations/{conversation}/messages', [ConversationController::class, 'reply'])->middleware('permission:communication.message.create,portal.message.create');
+    Route::get('announcements', [AnnouncementController::class, 'index'])->middleware('permission:communication.announcement.read');
+    Route::post('announcements', [AnnouncementController::class, 'store'])->middleware('permission:communication.announcement.create');
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read']);
+
+    // Phase 7: parent portal
+    Route::post('guardians/{guardian}/portal-access', PortalAccessController::class)->middleware('permission:iam.user.create');
+    Route::prefix('parent')->group(function () {
+        Route::get('children', [ParentPortalController::class, 'children'])->middleware('permission:portal.child.read');
+        Route::get('children/{student}', [ParentPortalController::class, 'child'])->middleware('permission:portal.child.read');
+        Route::get('children/{student}/attendance', [ParentPortalController::class, 'attendance'])->middleware('permission:portal.child.read');
+        Route::get('children/{student}/daily-logs', [ParentPortalController::class, 'dailyLogs'])->middleware('permission:portal.child.read');
+        Route::get('children/{student}/observations', [ParentPortalController::class, 'observations'])->middleware('permission:portal.child.read');
+        Route::post('children/{student}/emergency-contacts', [ParentPortalController::class, 'addEmergencyContact'])->middleware('permission:portal.child.read');
+        Route::get('invoices', [ParentPortalController::class, 'invoices'])->middleware('permission:portal.invoice.read');
+        Route::post('checkout', [ParentPortalController::class, 'checkout'])->middleware('permission:portal.payment.create');
+    });
 });
