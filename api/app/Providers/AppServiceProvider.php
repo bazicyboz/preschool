@@ -40,13 +40,18 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(10)->by('ip:'.$request->ip()),
-            Limit::perMinute(5)->by('account:'.mb_strtolower((string) $request->input('email')).'|'.$request->input('tenant')),
+            Limit::perMinute(10)->by('account:'.mb_strtolower((string) $request->input('email')).'|'.$request->input('tenant')),
         ]);
 
-        RateLimiter::for('otp', fn (Request $request) => [
+        // Sending codes costs money and can be abused, so it is limited per number as well as per IP.
+        RateLimiter::for('otp-request', fn (Request $request) => [
             Limit::perMinute(10)->by('ip:'.$request->ip()),
-            Limit::perMinutes(15, 5)->by('phone:'.$request->input('phone')),
+            Limit::perMinutes((int) config('preschool.otp.window_minutes'), (int) config('preschool.otp.max_per_window'))
+                ->by('phone:'.preg_replace('/\D+/', '', (string) $request->input('phone'))),
         ]);
+
+        // Each code also allows only a few attempts (otp_codes.max_attempts).
+        RateLimiter::for('otp-verify', fn (Request $request) => Limit::perMinute(10)->by('ip:'.$request->ip()));
 
         RateLimiter::for('public-enquiry', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }

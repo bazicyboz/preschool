@@ -15,8 +15,6 @@ use Illuminate\Validation\ValidationException;
 
 class RoleController extends ApiController
 {
-    public function __construct(private TenantContext $context) {}
-
     public function index(): JsonResponse
     {
         $roles = Role::query()
@@ -39,7 +37,7 @@ class RoleController extends ApiController
         $systemKeys = array_keys(config('permissions.roles'));
         $data = $request->validate([
             'key' => ['required', 'string', 'max:60', 'regex:/^[a-z][a-z0-9_]*$/', Rule::notIn($systemKeys),
-                Rule::unique('roles', 'key')->where('tenant_id', $this->context->id())],
+                Rule::unique('roles', 'key')->where('tenant_id', TenantContext::current()->id())],
             'name_en' => ['required', 'string', 'max:100'],
             'name_ar' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],

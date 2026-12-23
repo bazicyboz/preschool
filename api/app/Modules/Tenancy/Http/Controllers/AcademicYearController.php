@@ -14,8 +14,6 @@ use Illuminate\Validation\Rule;
 
 class AcademicYearController extends ApiController
 {
-    public function __construct(private TenantContext $context) {}
-
     public function index(Request $request): AnonymousResourceCollection
     {
         return ModelResource::collection($this->listQuery(
@@ -95,7 +93,7 @@ class AcademicYearController extends ApiController
         $required = $year ? 'sometimes' : 'required';
 
         return [
-            'name' => [$required, 'string', 'max:20', Rule::unique('academic_years', 'name')->where('tenant_id', $this->context->id())->ignore($year?->id)],
+            'name' => [$required, 'string', 'max:20', Rule::unique('academic_years', 'name')->where('tenant_id', TenantContext::current()->id())->ignore($year?->id)],
             'start_date' => [$required, 'date'],
             'end_date' => [$required, 'date', $year ? 'nullable' : 'after:start_date'],
             'is_current' => ['sometimes', 'boolean'],

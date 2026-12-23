@@ -22,6 +22,16 @@ class TenantContext
 
     private int $bypassDepth = 0;
 
+    /**
+     * The context of the current request. Always resolve it at the point of
+     * use, never inject it into a constructor: controllers and services can
+     * outlive a request (route controller cache, Octane), the context cannot.
+     */
+    public static function current(): self
+    {
+        return app(self::class);
+    }
+
     public function set(?string $tenantId, ?array $schoolIds = null, ?User $user = null): void
     {
         $this->tenantId = $tenantId;

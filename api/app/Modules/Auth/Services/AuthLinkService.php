@@ -10,8 +10,6 @@ use Illuminate\Support\Str;
 /** Single-use invite and password-reset links, stored hashed, valid 30 minutes. */
 class AuthLinkService
 {
-    public function __construct(private TenantContext $context) {}
-
     public function create(User $user, string $type): string
     {
         $plain = Str::random(64);
@@ -43,7 +41,7 @@ class AuthLinkService
 
         $token->forceFill(['consumed_at' => now()])->save();
 
-        return $this->context->withoutTenancy(fn () => User::query()->find($token->user_id));
+        return TenantContext::current()->withoutTenancy(fn () => User::query()->find($token->user_id));
     }
 
     public function url(string $path, string $plain): string

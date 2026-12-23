@@ -26,8 +26,8 @@ Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('refresh', [AuthController::class, 'refresh'])->middleware('throttle:login');
     Route::post('logout', [AuthController::class, 'logout']);
-    Route::post('otp/request', [OtpController::class, 'request'])->middleware('throttle:otp');
-    Route::post('otp/verify', [OtpController::class, 'verify'])->middleware('throttle:otp');
+    Route::post('otp/request', [OtpController::class, 'request'])->middleware('throttle:otp-request');
+    Route::post('otp/verify', [OtpController::class, 'verify'])->middleware('throttle:otp-verify');
     Route::post('password/forgot', [PasswordController::class, 'forgot'])->middleware('throttle:login');
     Route::post('password/reset', [PasswordController::class, 'reset'])->middleware('throttle:login');
     Route::post('invite/accept', [PasswordController::class, 'acceptInvite'])->middleware('throttle:login');

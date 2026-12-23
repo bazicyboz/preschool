@@ -15,8 +15,6 @@ use Illuminate\Support\Str;
  */
 class RefreshTokenService
 {
-    public function __construct(private TenantContext $context) {}
-
     public function issue(User $user, Request $request, ?string $familyId = null): string
     {
         $plain = Str::random(64);
@@ -56,7 +54,7 @@ class RefreshTokenService
             }
 
             /** @var User|null $user */
-            $user = $this->context->withoutTenancy(fn () => User::query()->find($token->user_id));
+            $user = TenantContext::current()->withoutTenancy(fn () => User::query()->find($token->user_id));
 
             if (! $user || ! $user->isActive()) {
                 $this->revokeFamily($token->family_id);

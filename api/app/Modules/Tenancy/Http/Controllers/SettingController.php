@@ -15,8 +15,6 @@ use Illuminate\Support\Facades\DB;
  */
 class SettingController
 {
-    public function __construct(private TenantContext $context) {}
-
     public function index(Request $request): JsonResponse
     {
         $schoolId = $this->schoolId($request);
@@ -65,12 +63,12 @@ class SettingController
     {
         $schoolId = $request->input('school_id', $request->query('school_id'));
         if ($schoolId === null) {
-            abort_if($request->isMethod('PUT') && $this->context->schoolIds() !== null, 403, __('messages.school_not_allowed'));
+            abort_if($request->isMethod('PUT') && TenantContext::current()->schoolIds() !== null, 403, __('messages.school_not_allowed'));
 
             return null;
         }
 
-        abort_unless(School::query()->whereKey($schoolId)->exists() && $this->context->canAccessSchool($schoolId), 404);
+        abort_unless(School::query()->whereKey($schoolId)->exists() && TenantContext::current()->canAccessSchool($schoolId), 404);
 
         return $schoolId;
     }

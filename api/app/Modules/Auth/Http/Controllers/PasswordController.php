@@ -18,7 +18,6 @@ use Illuminate\Validation\ValidationException;
 class PasswordController
 {
     public function __construct(
-        private TenantContext $context,
         private AuthLinkService $links,
         private RefreshTokenService $refreshTokens,
         private TokenResponder $tokens,
@@ -39,7 +38,7 @@ class PasswordController
             'tenant' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $users = $this->context->withoutTenancy(function () use ($data) {
+        $users = TenantContext::current()->withoutTenancy(function () use ($data) {
             $query = User::query()->where('email', $data['email'])->where('status', 'ACTIVE');
             if (! empty($data['tenant'])) {
                 $query->where('tenant_id', Tenant::query()->where('slug', $data['tenant'])->value('id') ?? '-');

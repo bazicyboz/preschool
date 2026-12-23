@@ -1,0 +1,99 @@
+<?php
+
+use App\Modules\Auth\Notifications\AuthLinkNotification;
+use App\Modules\Iam\Models\Role;
+use App\Modules\Iam\Models\User;
+use Illuminate\Support\Facades\Notification;
+
+beforeEach(function () {
+    [$this->tenant, $this->school] = $this->tenantWithSchool();
+    $this->admin = $this->userWithRole($this->tenant, 'school_admin');
+    $this->teacherRole = Role::query()->withoutGlobalScopes()->whereNull('tenant_id')->where('key', 'teacher')->first();
+});
+
+it('invites a new staff member with a role at one school', function () {
+    Notification::fake();
+
+    $response = $this->actingAsUser($this->admin)->postJson('/api/v1/users', [
+        'email' => 'new.teacher@example.com',
+        'first_name' => 'Noura',
+        'phone' => '050 765 4321',
+        'roles' => [['role_id' => $this->teacherRole->id, 'school_id' => $this->school->id]],
+    ])->assertCreated()
+        ->assertJsonPath('data.status', 'INVITED')
+        ->assertJsonPath('data.phone', '+971507654321')
+        ->assertJsonPath('data.roles.0.role_key', 'teacher');
+
+    $invited = User::query()->withoutGlobalScopes()->find($response->json('data.id'));
+    $notification = null;
+    Notification::assertSentTo($invited, AuthLinkNotification::class, function ($n) use (&$notification) {
+        $notification = $n;
+
+        return $n->kind === 'invite';
+    });
+    parse_str(parse_url($notification->url, PHP_URL_QUERY), $q);
+
+    $this->postJson('/api/v1/auth/invite/accept', ['token' => $q['token'], 'password' => 'Welcome-2027-pass', 'password_confirmation' => 'Welcome-2027-pass'])
+        ->assertOk()->assertJsonStructure(['access_token']);
+    $this->assertDatabaseHas('users', ['id' => $invited->id, 'status' => 'ACTIVE']);
+    $this->assertDatabaseHas('audit_logs', ['action' => 'CREATE', 'entity_type' => 'User', 'entity_id' => $invited->id, 'actor_user_id' => $this->admin->id]);
+});
+
+it('keeps emails unique inside a tenant but not across tenants', function () {
+    Notification::fake();
+    $payload = ['email' => 'dup@example.com', 'first_name' => 'A', 'roles' => [['role_id' => $this->teacherRole->id]]];
+
+    $this->actingAsUser($this->admin)->postJson('/api/v1/users', $payload)->assertCreated();
+    $this->actingAsUser($this->admin)->postJson('/api/v1/users', $payload)->assertStatus(422)->assertJsonValidationErrors('email');
+
+    [$otherTenant] = $this->tenantWithSchool();
+    $otherAdmin = $this->userWithRole($otherTenant, 'school_admin');
+    $this->actingAsUser($otherAdmin)->postJson('/api/v1/users', $payload)->assertCreated();
+});
+
+it('never lets a tenant grant the platform super admin role', function () {
+    $superAdmin = Role::query()->withoutGlobalScopes()->where('key', 'super_admin')->first();
+
+    $this->actingAsUser($this->admin)->postJson('/api/v1/users', [
+        'email' => 'x@example.com', 'first_name' => 'X', 'roles' => [['role_id' => $superAdmin->id]],
+    ])->assertStatus(422)->assertJsonValidationErrors('roles.0.role_id');
+});
+
+it('forbids staff without the permission', function () {
+    $teacher = $this->userWithRole($this->tenant, 'teacher', $this->school->id);
+
+    $this->actingAsUser($teacher)->getJson('/api/v1/users')->assertForbidden();
+    $this->actingAsUser($teacher)->postJson('/api/v1/users', [])->assertForbidden();
+});
+
+it('replaces role assignments and records the change', function () {
+    $user = $this->userWithRole($this->tenant, 'receptionist', $this->school->id);
+
+    $this->actingAsUser($this->admin)->putJson("/api/v1/users/{$user->id}/roles", [
+        'roles' => [['role_id' => $this->teacherRole->id, 'school_id' => $this->school->id]],
+    ])->assertOk()->assertJsonCount(1, 'data.roles')->assertJsonPath('data.roles.0.role_key', 'teacher');
+
+    $this->assertDatabaseHas('audit_logs', ['action' => 'PERMISSION_CHANGE', 'entity_id' => $user->id]);
+});
+
+it('does not let admins delete or suspend themselves', function () {
+    $this->actingAsUser($this->admin)->deleteJson("/api/v1/users/{$this->admin->id}")->assertStatus(422);
+    $this->actingAsUser($this->admin)->patchJson("/api/v1/users/{$this->admin->id}", ['status' => 'SUSPENDED'])->assertStatus(422);
+});
+
+it('lists and searches users', function () {
+    $this->userWithRole($this->tenant, 'teacher', null, ['first_name' => 'Zainab']);
+
+    $this->actingAsUser($this->admin)->getJson('/api/v1/users?search=Zain')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.first_name', 'Zainab');
+    $this->actingAsUser($this->admin)->getJson('/api/v1/users?role=teacher')->assertJsonCount(1, 'data');
+});
+
+it('soft deletes a user and signs them out', function () {
+    $user = $this->userWithRole($this->tenant, 'teacher');
+
+    $this->actingAsUser($this->admin)->deleteJson("/api/v1/users/{$user->id}")->assertNoContent();
+
+    $this->assertSoftDeleted('users', ['id' => $user->id]);
+    $this->actingAsUser($user)->getJson('/api/v1/me')->assertUnauthorized();
+});

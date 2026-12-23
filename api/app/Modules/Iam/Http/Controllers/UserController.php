@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 
 class UserController extends ApiController
 {
-    public function __construct(private TenantContext $context, private AuthLinkService $links) {}
+    public function __construct(private AuthLinkService $links) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -181,7 +181,7 @@ class UserController extends ApiController
     private function uniqueRule(string $column, ?User $ignore = null): Unique
     {
         return Rule::unique('users', $column)
-            ->where('tenant_id', $this->context->id())
+            ->where('tenant_id', TenantContext::current()->id())
             ->whereNull('deleted_at')
             ->ignore($ignore?->id);
     }
@@ -206,7 +206,7 @@ class UserController extends ApiController
             if ($schoolId !== null && ! School::query()->whereKey($schoolId)->exists()) {
                 throw ValidationException::withMessages(["roles.$i.school_id" => ['The selected school is invalid.']]);
             }
-            if (! $this->context->canAccessSchool($schoolId) || ($schoolId === null && $this->context->schoolIds() !== null)) {
+            if (! TenantContext::current()->canAccessSchool($schoolId) || ($schoolId === null && TenantContext::current()->schoolIds() !== null)) {
                 throw ValidationException::withMessages(["roles.$i.school_id" => [__('messages.school_not_allowed')]]);
             }
 

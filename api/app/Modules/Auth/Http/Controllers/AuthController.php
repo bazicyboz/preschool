@@ -18,7 +18,6 @@ use Illuminate\Validation\Rule;
 class AuthController
 {
     public function __construct(
-        private TenantContext $context,
         private TokenResponder $tokens,
         private RefreshTokenService $refreshTokens,
     ) {}
@@ -32,7 +31,7 @@ class AuthController
             'tenant' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $candidates = $this->context->withoutTenancy(function () use ($data) {
+        $candidates = TenantContext::current()->withoutTenancy(function () use ($data) {
             $query = User::query()->where('email', $data['email']);
 
             if (! empty($data['tenant'])) {
@@ -130,7 +129,7 @@ class AuthController
         /** @var User $user */
         $user = $request->user()->load('roleAssignments.role');
         $tenant = $user->tenant_id ? Tenant::query()->find($user->tenant_id) : null;
-        $schoolIds = $this->context->schoolIds();
+        $schoolIds = TenantContext::current()->schoolIds();
 
         return response()->json([
             'data' => [

@@ -13,11 +13,9 @@ use Illuminate\Validation\Rule;
 
 class SchoolController extends ApiController
 {
-    public function __construct(private TenantContext $context) {}
-
     public function index(Request $request): AnonymousResourceCollection
     {
-        $schoolIds = $this->context->schoolIds();
+        $schoolIds = TenantContext::current()->schoolIds();
         $query = School::query()->when($schoolIds !== null, fn ($q) => $q->whereIn('id', $schoolIds));
 
         return ModelResource::collection($this->listQuery(
@@ -31,7 +29,7 @@ class SchoolController extends ApiController
 
     public function store(Request $request): JsonResponse
     {
-        abort_if($this->context->schoolIds() !== null, 403, __('messages.forbidden'));
+        abort_if(TenantContext::current()->schoolIds() !== null, 403, __('messages.forbidden'));
         $school = School::query()->create($request->validate($this->rules()));
 
         return (new ModelResource($school))->response()->setStatusCode(201);
@@ -62,7 +60,7 @@ class SchoolController extends ApiController
 
     private function authorizeSchool(School $school): void
     {
-        abort_unless($this->context->canAccessSchool($school->id), 404);
+        abort_unless(TenantContext::current()->canAccessSchool($school->id), 404);
     }
 
     private function rules(?School $school = null): array
@@ -70,7 +68,7 @@ class SchoolController extends ApiController
         $required = $school ? 'sometimes' : 'required';
 
         return [
-            'code' => [$required, 'string', 'max:20', Rule::unique('schools', 'code')->where('tenant_id', $this->context->id())->whereNull('deleted_at')->ignore($school?->id)],
+            'code' => [$required, 'string', 'max:20', Rule::unique('schools', 'code')->where('tenant_id', TenantContext::current()->id())->whereNull('deleted_at')->ignore($school?->id)],
             'name_en' => [$required, 'string', 'max:150'],
             'name_ar' => ['nullable', 'string', 'max:150'],
             'emirate' => ['nullable', Rule::in(['DXB', 'AUH', 'SHJ', 'AJM', 'UAQ', 'RAK', 'FUJ'])],

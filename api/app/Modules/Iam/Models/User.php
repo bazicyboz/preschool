@@ -103,7 +103,9 @@ class User extends Model implements AuthenticatableContract
      */
     public function allowedSchoolIds(): ?array
     {
-        $assignments = $this->roleAssignments()->get(['school_id']);
+        $assignments = app(TenantContext::class)->withoutTenancy(
+            fn () => UserRole::query()->where('user_id', $this->getKey())->get(['school_id'])
+        );
 
         if ($assignments->contains(fn ($a) => $a->school_id === null)) {
             return null;
@@ -115,7 +117,10 @@ class User extends Model implements AuthenticatableContract
     /** @return Collection<int, string> */
     public function roleKeys(): Collection
     {
-        return $this->roles()->pluck('key')->unique()->values();
+        return app(TenantContext::class)->withoutTenancy(fn () => Role::query()
+            ->join('user_roles', 'user_roles.role_id', '=', 'roles.id')
+            ->where('user_roles.user_id', $this->getKey())
+            ->pluck('roles.key')->unique()->values());
     }
 
     /**

@@ -13,7 +13,7 @@ use Throwable;
  */
 class JwtGuardResolver
 {
-    public function __construct(private JwtService $jwt, private TenantContext $context) {}
+    public function __construct(private JwtService $jwt) {}
 
     public function __invoke(Request $request): ?User
     {
@@ -30,14 +30,14 @@ class JwtGuardResolver
         }
 
         /** @var User|null $user */
-        $user = $this->context->withoutTenancy(fn () => User::query()->find($claims->sub ?? null));
+        $user = TenantContext::current()->withoutTenancy(fn () => User::query()->find($claims->sub ?? null));
 
         if (! $user || ! $user->isActive() || $user->tenant_id !== ($claims->tid ?? null)) {
             return null;
         }
 
         $schoolIds = isset($claims->sids) && is_array($claims->sids) ? $claims->sids : null;
-        $this->context->set($user->tenant_id, $schoolIds, $user);
+        TenantContext::current()->set($user->tenant_id, $schoolIds, $user);
 
         return $user;
     }

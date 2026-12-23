@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 /** Parent sign-in by a one-time code sent to their mobile number. */
 class OtpController
 {
-    public function __construct(private TenantContext $context, private OtpService $otp, private TokenResponder $tokens) {}
+    public function __construct(private OtpService $otp, private TokenResponder $tokens) {}
 
     /** POST /auth/otp/request */
     public function request(Request $request): JsonResponse
@@ -67,7 +67,7 @@ class OtpController
     /** @return Collection<int, User> */
     private function users(string $tenantSlug, string $phone): Collection
     {
-        return $this->context->withoutTenancy(function () use ($tenantSlug, $phone) {
+        return TenantContext::current()->withoutTenancy(function () use ($tenantSlug, $phone) {
             $tenantId = Tenant::query()->where('slug', $tenantSlug)->where('status', '!=', 'CANCELLED')->value('id');
 
             return $tenantId ? User::query()->where('tenant_id', $tenantId)->where('phone', $phone)->get() : collect();
