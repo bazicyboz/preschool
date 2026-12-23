@@ -1,6 +1,11 @@
 # Preschool Management System & CRM (UAE)
 
-A multi-tenant platform for UAE nurseries and preschool groups: admissions CRM, students and families, classes, attendance, fees with VAT, transport, parent and teacher portals. This repository holds the **Laravel API** (`api/`); the web app (Next.js) is the next piece to add (see the roadmap).
+A multi-tenant platform for UAE nurseries and preschool groups: admissions CRM, students and families, classes, attendance, fees with VAT, transport, parent and teacher portals.
+
+| Folder | What it is |
+| --- | --- |
+| `api/` | Laravel REST API, MySQL 8 schema, tests |
+| `web/` | Next.js web app (English and Arabic, right-to-left) |
 
 The design follows *Preschool Management System & CRM: architecture and database design*: PHP 8.3, Laravel, MySQL 8, one shared database with every school group isolated by `tenant_id`.
 
@@ -8,10 +13,10 @@ The design follows *Preschool Management System & CRM: architecture and database
 
 | Phase | Status | What is in it |
 | --- | --- | --- |
-| 1. Architecture | Done (API side) | Module layout, `/api/v1` with request ids and en/ar responses, health check, CI on MySQL 8 |
+| 1. Architecture | Done (no Figma designs) | API module layout, `/api/v1` with request ids and en/ar responses, health check, Next.js app shell with RTL, CI for both apps |
 | 2. Database | Done | 83-table schema as migrations, 82 Eloquent models, tenant isolation, audit log, permission catalogue, 9 role templates, demo seeder, factories |
 | 3. Auth and users | Done | Staff login, parent OTP login, JWT access tokens with rotating refresh tokens, password reset, invites, users, roles, permissions, schools, academic years, terms, settings, audit log viewer |
-| 4. CRM and admissions | Done | Leads, pipeline, timeline, follow-ups and reminders, duplicates and merge, website enquiry form, applications, assessments, offers, enrol-from-application |
+| 4. CRM and admissions | Done in the API; web screens for leads | Leads, pipeline, timeline, follow-ups and reminders, duplicates and merge, website enquiry form, applications, assessments, offers, enrol-from-application. Web: sign-in, dashboard counts, lead list with search and stage filter, new lead, lead page with stage changes and timeline |
 | 5. Students and academics | Partly done | Programs, class sections with teachers and rosters, families, guardians, students, emergency contacts, medical and allergies (own permission, every read logged), encrypted ID numbers, class transfer, withdrawal. Not yet: staff and leave, lesson plans, activities, daily logs, observations, documents |
 | 6 to 9 | Not started | Finance and attendance, portals and transport, reports and integrations, hardening (tables and models already exist) |
 
@@ -73,12 +78,26 @@ The suite runs against MySQL (not SQLite), because the schema relies on MySQL fe
 
 ```bash
 cd api
-php artisan migrate --env=testing   # first run only; uses DB_DATABASE=preschool_test from phpunit.xml
-vendor/bin/pest
-vendor/bin/pint --test              # code style
+vendor/bin/pest         # migrates preschool_test itself (DB name set in phpunit.xml)
+vendor/bin/pint --test  # code style
 ```
 
 86 tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, students, class rosters, teacher class scoping, medical and identity access, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
+
+## Web app
+
+```bash
+cd web
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+npm install
+npm run dev                  # http://localhost:3000 → /en or /ar by browser language
+```
+
+Sign in with a demo login. The API must allow the web app's origin: `FRONTEND_URL=http://localhost:3000` in `api/.env` (the default). The access token is kept in memory and the refresh token in an httpOnly cookie, so a page reload restores the session without storing tokens in the browser.
+
+Screens so far: sign-in, dashboard (open leads, overdue follow-ups, applications in review, active students, each shown only with the matching permission), lead list, new lead with duplicate warning, lead page with stage changes, lost reason and timeline. `/ar/...` renders right-to-left with Arabic labels and Arabic names where the record has them.
+
+`npm run lint` and `npm run build` run in CI (`.github/workflows/web.yml`). There are no browser tests yet; Playwright end-to-end tests are planned for phase 9.
 
 ## API overview
 
@@ -140,13 +159,14 @@ Offers, rejections and enrolment need `admissions.application.approve`, which th
 The design doc left some choices open. Where the code needed one, it uses the doc's suggestion:
 
 - **Laravel 13** instead of 11: Laravel 11 no longer receives security fixes and `composer audit` reported 36 open advisories against 11.x. Laravel 13 keeps the same structure, so the design is unchanged.
-- **Frontend**: a separate Next.js app calling this API (CORS and the refresh cookie are set up for it through `FRONTEND_URL`). It is not in this repository yet.
+- **Frontend**: a separate Next.js app (`web/`, Next.js 16, the current release) calling the API. CORS and the refresh cookie are set up for it through `FRONTEND_URL`.
+- **Arabic**: API messages for sign-in, permissions and the CRM are translated; Laravel's generic validation messages are still English only.
 - **Payment gateway**: N-Genius as the default name in `.env.example`; no gateway code exists until Phase 6.
 - **SMS / WhatsApp**: codes go through an `OtpSender` interface. Only the development `log` driver exists, and it refuses to run in production, so a provider adapter (Unifonic, Twilio or Meta WhatsApp Cloud API) has to be added before parents can sign in for real.
 
 ## Roadmap
 
-1. Next.js web app: sign-in, role dashboards, lead list and kanban, lead profile, applications (Arabic RTL from the start).
+1. Web app: lead kanban, follow-up calendar, applications and enrolment, users and roles, students and classes.
 2. Rest of phase 5: staff records and leave, lesson plans, activities, daily logs, development observations, document uploads to S3.
 3. Phase 6: attendance and check-in/out, fee structures, VAT, invoice runs, bilingual PDFs, payments and refunds.
 4. Phases 7 to 9: portals, transport, messaging, reports and exports, provider go-live, end-to-end and load tests.
