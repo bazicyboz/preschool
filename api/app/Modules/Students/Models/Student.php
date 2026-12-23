@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Student extends Model
@@ -63,5 +64,30 @@ class Student extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class, 'student_id');
+    }
+
+    public function allergies(): HasMany
+    {
+        return $this->hasMany(Allergy::class, 'student_id');
+    }
+
+    public function emergencyContacts(): HasMany
+    {
+        return $this->hasMany(EmergencyContact::class, 'student_id')->orderBy('priority');
+    }
+
+    public function medicalProfile(): HasOne
+    {
+        return $this->hasOne(MedicalProfile::class, 'student_id');
+    }
+
+    public function statusChanges(): HasMany
+    {
+        return $this->hasMany(StudentStatusChange::class, 'student_id')->orderByDesc('effective_date');
+    }
+
+    public function activeEnrollment(): HasOne
+    {
+        return $this->hasOne(Enrollment::class, 'student_id')->where('status', 'ACTIVE')->latestOfMany('start_date');
     }
 }

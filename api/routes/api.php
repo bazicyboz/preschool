@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Academics\Http\Controllers\ClassSectionController;
+use App\Modules\Academics\Http\Controllers\ProgramController;
 use App\Modules\Admissions\Http\Controllers\ApplicationController;
 use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Auth\Http\Controllers\OtpController;
@@ -13,6 +15,8 @@ use App\Modules\Iam\Http\Controllers\PermissionController;
 use App\Modules\Iam\Http\Controllers\RoleController;
 use App\Modules\Iam\Http\Controllers\UserController;
 use App\Modules\Platform\Http\Controllers\HealthController;
+use App\Modules\Students\Http\Controllers\FamilyController;
+use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Tenancy\Http\Controllers\AcademicYearController;
 use App\Modules\Tenancy\Http\Controllers\SchoolController;
 use App\Modules\Tenancy\Http\Controllers\SettingController;
@@ -124,4 +128,43 @@ Route::middleware('auth:api')->group(function () {
     Route::post('applications/{application}/assessments', [ApplicationController::class, 'storeAssessment'])->middleware('permission:admissions.assessment.create');
     Route::patch('assessments/{assessment}', [ApplicationController::class, 'updateAssessment'])->middleware('permission:admissions.assessment.update');
     Route::post('applications/{application}/enroll', [ApplicationController::class, 'enroll'])->middleware('permission:admissions.application.approve');
+
+    // Phase 5: programs and classes
+    Route::get('programs', [ProgramController::class, 'index'])->middleware('permission:academics.program.read');
+    Route::post('programs', [ProgramController::class, 'store'])->middleware('permission:academics.program.create');
+    Route::patch('programs/{program}', [ProgramController::class, 'update'])->middleware('permission:academics.program.update');
+    Route::delete('programs/{program}', [ProgramController::class, 'destroy'])->middleware('permission:academics.program.delete');
+
+    Route::get('class-sections', [ClassSectionController::class, 'index'])->middleware('permission:academics.class.read');
+    Route::post('class-sections', [ClassSectionController::class, 'store'])->middleware('permission:academics.class.create');
+    Route::get('class-sections/{classSection}', [ClassSectionController::class, 'show'])->middleware('permission:academics.class.read');
+    Route::patch('class-sections/{classSection}', [ClassSectionController::class, 'update'])->middleware('permission:academics.class.update');
+    Route::delete('class-sections/{classSection}', [ClassSectionController::class, 'destroy'])->middleware('permission:academics.class.delete');
+    Route::get('class-sections/{classSection}/roster', [ClassSectionController::class, 'roster'])->middleware('permission:academics.class.read');
+    Route::put('class-sections/{classSection}/teachers', [ClassSectionController::class, 'syncTeachers'])->middleware('permission:academics.class.update');
+
+    // Phase 5: families, guardians and students
+    Route::get('families', [FamilyController::class, 'index'])->middleware('permission:students.family.read');
+    Route::post('families', [FamilyController::class, 'store'])->middleware('permission:students.family.create');
+    Route::get('families/{family}', [FamilyController::class, 'show'])->middleware('permission:students.family.read');
+    Route::patch('families/{family}', [FamilyController::class, 'update'])->middleware('permission:students.family.update');
+    Route::post('families/{family}/guardians', [FamilyController::class, 'storeGuardian'])->middleware('permission:students.family.update');
+    Route::patch('guardians/{guardian}', [FamilyController::class, 'updateGuardian'])->middleware('permission:students.family.update');
+
+    Route::get('students', [StudentController::class, 'index'])->middleware('permission:students.student.read');
+    Route::post('students', [StudentController::class, 'store'])->middleware('permission:students.student.create');
+    Route::get('students/{student}', [StudentController::class, 'show'])->middleware('permission:students.student.read');
+    Route::patch('students/{student}', [StudentController::class, 'update'])->middleware('permission:students.student.update');
+    Route::put('students/{student}/guardians/{guardian}', [StudentController::class, 'linkGuardian'])->middleware('permission:students.student.update');
+    Route::delete('students/{student}/guardians/{guardian}', [StudentController::class, 'unlinkGuardian'])->middleware('permission:students.student.update');
+    Route::post('students/{student}/emergency-contacts', [StudentController::class, 'storeEmergencyContact'])->middleware('permission:students.student.update');
+    Route::delete('students/{student}/emergency-contacts/{contact}', [StudentController::class, 'destroyEmergencyContact'])->middleware('permission:students.student.update');
+    Route::get('students/{student}/medical', [StudentController::class, 'medical'])->middleware('permission:students.medical.read');
+    Route::put('students/{student}/medical', [StudentController::class, 'updateMedical'])->middleware('permission:students.medical.update');
+    Route::post('students/{student}/allergies', [StudentController::class, 'storeAllergy'])->middleware('permission:students.medical.update');
+    Route::delete('students/{student}/allergies/{allergy}', [StudentController::class, 'destroyAllergy'])->middleware('permission:students.medical.update');
+    Route::get('students/{student}/identity', [StudentController::class, 'identity'])->middleware('permission:students.identity.read');
+    Route::put('students/{student}/identity', [StudentController::class, 'updateIdentity'])->middleware('permission:students.identity.update');
+    Route::post('students/{student}/transfer', [StudentController::class, 'transfer'])->middleware('permission:students.student.update');
+    Route::post('students/{student}/withdraw', [StudentController::class, 'withdraw'])->middleware('permission:students.student.update');
 });

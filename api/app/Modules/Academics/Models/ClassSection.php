@@ -55,4 +55,9 @@ class ClassSection extends Model
     {
         return $this->hasMany(Enrollment::class, 'class_section_id');
     }
+
+    public function teachers(): HasMany
+    {
+        return $this->hasMany(ClassTeacher::class, 'class_section_id');
+    }
 }

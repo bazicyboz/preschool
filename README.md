@@ -12,7 +12,8 @@ The design follows *Preschool Management System & CRM: architecture and database
 | 2. Database | Done | 83-table schema as migrations, 82 Eloquent models, tenant isolation, audit log, permission catalogue, 9 role templates, demo seeder, factories |
 | 3. Auth and users | Done | Staff login, parent OTP login, JWT access tokens with rotating refresh tokens, password reset, invites, users, roles, permissions, schools, academic years, terms, settings, audit log viewer |
 | 4. CRM and admissions | Done | Leads, pipeline, timeline, follow-ups and reminders, duplicates and merge, website enquiry form, applications, assessments, offers, enrol-from-application |
-| 5 to 9 | Not started | Students and staff screens, finance and attendance, portals, reports, hardening (tables and models already exist) |
+| 5. Students and academics | Partly done | Programs, class sections with teachers and rosters, families, guardians, students, emergency contacts, medical and allergies (own permission, every read logged), encrypted ID numbers, class transfer, withdrawal. Not yet: staff and leave, lesson plans, activities, daily logs, observations, documents |
+| 6 to 9 | Not started | Finance and attendance, portals and transport, reports and integrations, hardening (tables and models already exist) |
 
 ## Requirements
 
@@ -77,7 +78,7 @@ vendor/bin/pest
 vendor/bin/pint --test              # code style
 ```
 
-70 feature tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
+86 tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, students, class rosters, teacher class scoping, medical and identity access, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
 
 ## API overview
 
@@ -91,6 +92,8 @@ Everything is under `/api/v1`. Send `Authorization: Bearer <access token>` and `
 | Setup | `/schools`, `/academic-years` (+ `/make-current`), `/terms`, `GET/PUT /settings` |
 | CRM | `/leads` (+ `/assign`, `/merge`, `/activities`, `/follow-ups`), `GET /leads/duplicates`, `/follow-ups`, `/pipeline-stages`, `/lead-sources`, `GET/POST /public/enquiries/{formKey}` |
 | Admissions | `/applications` (+ `/status`, `/assessments`, `/enroll`), `PATCH /assessments/{id}` |
+| Classes | `/programs`, `/class-sections` (+ `/roster`, `/teachers`) |
+| Students | `/families` (+ `/guardians`), `PATCH /guardians/{id}`, `/students` (+ `/guardians/{id}`, `/emergency-contacts`, `/medical`, `/allergies`, `/identity`, `/transfer`, `/withdraw`) |
 
 ### Sign-in model
 
@@ -122,7 +125,8 @@ api/
 - Every tenant-owned model uses `BelongsToTenant`: all queries get `tenant_id = ?`, `tenant_id` is filled on create, and it can never change.
 - With no tenant in context the scope matches **nothing** (fails closed). Console commands and jobs use `TenantContext::current()->run($tenantId, fn () => ...)`; reviewed platform code uses `withoutTenancy()`.
 - Writing a row for another tenant throws `TenantViolation`.
-- Users limited to some branches only see those branches' leads, applications and schools (`forAllowedSchools()`).
+- Users limited to some branches only see those branches' leads, applications, classes, students and schools (`forAllowedSchools()`).
+- Teachers (class-scoped roles) see only children enrolled in classes they teach (`StudentAccess`).
 - Resolve the context with `TenantContext::current()` at the point of use. Never inject it into a constructor: route controllers outlive a request.
 
 ### Permissions
@@ -143,7 +147,7 @@ The design doc left some choices open. Where the code needed one, it uses the do
 ## Roadmap
 
 1. Next.js web app: sign-in, role dashboards, lead list and kanban, lead profile, applications (Arabic RTL from the start).
-2. Phase 5: families, guardians, students (medical and ID fields behind their own permissions), staff and leave, programs, class sections, lesson plans, daily logs.
+2. Rest of phase 5: staff records and leave, lesson plans, activities, daily logs, development observations, document uploads to S3.
 3. Phase 6: attendance and check-in/out, fee structures, VAT, invoice runs, bilingual PDFs, payments and refunds.
 4. Phases 7 to 9: portals, transport, messaging, reports and exports, provider go-live, end-to-end and load tests.
 
