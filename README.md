@@ -19,7 +19,9 @@ The design follows *Preschool Management System & CRM: architecture and database
 | 4. CRM and admissions | Done in the API; web screens for leads | Leads, pipeline, timeline, follow-ups and reminders, duplicates and merge, website enquiry form, applications, assessments, offers, enrol-from-application. Web: sign-in, dashboard counts, lead list with search and stage filter, new lead, lead page with stage changes and timeline |
 | 5. Students, staff and academics | Done in the API | Programs, class sections with teachers and rosters, families, guardians, students, emergency contacts, medical and allergies (own permission, every read logged), encrypted ID numbers, class transfer, withdrawal, staff records, leave requests and approval, lesson plans with approval, activities, daily care logs, development observations, documents |
 | 6. Finance and attendance | Done in the API | Class attendance with absence emails to parents, check-in, check-out only by an authorised person, late arrivals, staff attendance; VAT rates, fee heads, fee structures, instalment plans, discounts with approval, invoice runs, one-off invoices, bilingual tax invoice and receipt pages, offline payments with allocation, refunds with a second approver, overdue marking, a signed payment webhook |
-| 7 to 9 | Not started | Parent, teacher and driver portals, transport, messaging, reports and integrations, hardening (tables and models already exist) |
+| 7. Portals, transport and messaging | Done in the API | Parent portal (children, attendance, published daily logs, shared observations, emergency contacts, family invoices, online checkout through the payment gateway), teacher today screen, transport routes with stops and capacity, driver trips with boarded and dropped notices to parents, parent-teacher messaging, announcements now or scheduled, in-app inbox |
+| Admin dashboard | Done (API and web) | Today's tiles (children present, staff in, fees overdue, new enquiries, follow-ups due, applications to review, collected today, staff on leave), a panel of what waits on your OK (refunds, leave, offers, lesson plans), 14-day enquiry and collection charts, and Customize: show, hide and reorder tiles, saved per user |
+| 8 and 9 | Not started | Reports and exports, SMS, WhatsApp and payment gateway go-live, hardening and pilot |
 
 ## Requirements
 
@@ -83,7 +85,7 @@ vendor/bin/pest         # migrates preschool_test itself (DB name set in phpunit
 vendor/bin/pint --test  # code style
 ```
 
-115 tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, students, class rosters, teacher class scoping, medical and identity access, staff leave, lesson plans, daily logs, documents, attendance and pickup checks, invoice runs with VAT and discounts, payments, refunds and the payment webhook, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
+133 tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, students, class rosters, teacher class scoping, medical and identity access, staff leave, lesson plans, daily logs, documents, attendance and pickup checks, invoice runs with VAT and discounts, payments, refunds and the payment webhook, transport and driver trips, parent portal access and checkout, messaging and announcements, the admin dashboard and its saved layouts, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
 
 ## Web app
 
@@ -96,7 +98,7 @@ npm run dev                  # http://localhost:3000 → /en or /ar by browser l
 
 Sign in with a demo login. The API must allow the web app's origin: `FRONTEND_URL=http://localhost:3000` in `api/.env` (the default). The access token is kept in memory and the refresh token in an httpOnly cookie, so a page reload restores the session without storing tokens in the browser.
 
-Screens so far: sign-in, dashboard (open leads, overdue follow-ups, applications in review, active students, each shown only with the matching permission), lead list, new lead with duplicate warning, lead page with stage changes, lost reason and timeline. `/ar/...` renders right-to-left with Arabic labels and Arabic names where the record has them.
+Screens so far: sign-in, the admin dashboard (today's tiles, approvals waiting on you, 14-day charts, and a Customize button to show, hide and drag tiles into order, saved for each user; each tile shows only with the matching permission), lead list, new lead with duplicate warning, lead page with stage changes, lost reason and timeline. `/ar/...` renders right-to-left with Arabic labels and Arabic names where the record has them.
 
 `npm run lint` and `npm run build` run in CI (`.github/workflows/web.yml`). There are no browser tests yet; Playwright end-to-end tests are planned for phase 9.
 
@@ -120,6 +122,11 @@ Everything is under `/api/v1`. Send `Authorization: Bearer <access token>` and `
 | Attendance | `GET/PUT /attendance/students`, `/attendance/check-in`, `/attendance/check-out`, `GET/PUT /attendance/staff` |
 | Fees | `/tax-rates`, `/fee-heads`, `/fee-structures`, `/installment-plans`, `/discounts`, `PUT /students/{id}/fee-plan`, `/student-discounts` (+ `/approve`) |
 | Billing | `/invoice-runs`, `/invoices` (+ `/issue`, `/void`, `/print`), `/payments` (+ `/receipt`), `/refunds` (+ `/approve`, `/process`), `POST /webhooks/payments/{gateway}` |
+| Dashboard | `GET /dashboard?school_id=`, `GET/PUT/DELETE /dashboard/layout` |
+| Transport | `/vehicles`, `/routes` (+ `/students`), `PUT /students/{id}/transport`, `GET /driver/trips/today`, `/trips/{id}/start`, `/trips/{id}/events`, `/trips/{id}/end` |
+| Teacher | `GET /teacher/today` |
+| Parent portal | `POST /guardians/{id}/portal-access`, `/parent/children` (+ `/attendance`, `/daily-logs`, `/observations`, `/emergency-contacts`), `GET /parent/invoices`, `POST /parent/checkout` |
+| Messaging | `/conversations` (+ `/messages`), `/announcements`, `GET /notifications`, `/notifications/{id}/read`, `/notifications/read-all` |
 
 ### Sign-in model
 
@@ -172,12 +179,15 @@ The design doc left some choices open. Where the code needed one, it uses the do
 - **Invoice PDFs**: invoices and receipts render as bilingual HTML pages (`/print`, `/receipt`), ready to print. Server-side PDF files (spatie/laravel-pdf needs a headless Chrome) come with exports in phase 8.
 - **Document uploads**: files go through the API to a private disk (`DOCUMENTS_DISK`, S3 in production). Direct browser-to-S3 signed uploads are a later optimisation.
 - **Approvals**: accountants prepare invoices, payments and refund requests; voids, discount approvals and refund approvals need `approve` rights (Principal, School Admin), and nobody can approve their own refund.
+- **Dashboard layout**: show, hide and reorder only, no free-form grid. Six tiles show by default; collected today and staff on leave start hidden. Layouts are saved per user in `user_preferences` and new tiles join the end of a saved layout.
+- **Online checkout**: the parent portal creates a pending payment and asks the configured gateway for a checkout page. Invoices change only when the signed webhook confirms payment. With no gateway set up (the case today outside development), checkout answers 503 and asks parents to pay at the office.
+- **Notifications**: transport, messaging and announcement notices are stored in-app and sent by email where chosen. SMS and WhatsApp wait for a provider adapter.
 - **SMS / WhatsApp**: codes go through an `OtpSender` interface. Only the development `log` driver exists, and it refuses to run in production, so a provider adapter (Unifonic, Twilio or Meta WhatsApp Cloud API) has to be added before parents can sign in for real.
 
 ## Roadmap
 
 1. Web app: lead kanban, follow-up calendar, applications and enrolment, users and roles, students and classes.
-2. Phase 7: parent portal (children, daily logs, invoices, online payment checkout), teacher today view, driver trips, transport routes, messaging and announcements.
+2. Web screens for phase 7: parent portal, teacher today, driver trip screen, messaging.
 3. Phase 8: dashboards and reports, Excel and PDF exports, SMS, WhatsApp and payment gateway go-live (N-Genius adapter), notification templates.
 4. Phase 9: Playwright end-to-end tests, load test, penetration test, backup drill, pilot school.
 
