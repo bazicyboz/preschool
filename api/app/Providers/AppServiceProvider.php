@@ -9,6 +9,7 @@ use App\Modules\Auth\Services\OtpSender;
 use App\Modules\Crm\Models\FollowUp;
 use App\Modules\Crm\Models\LeadSource;
 use App\Modules\Crm\Models\PipelineStage;
+use App\Modules\Finance\Gateways\HmacTestGateway;
 use App\Support\Auth\JwtGuardResolver;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
             'log' => new LogOtpSender,
             default => throw new \RuntimeException('No OTP sender configured for driver '.config('preschool.otp.driver').'.'),
         });
+
+        $this->app->bind(HmacTestGateway::class, fn () => new HmacTestGateway((string) config('preschool.payments.webhook_secret')));
     }
 
     public function boot(): void

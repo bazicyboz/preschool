@@ -33,6 +33,7 @@
         <env name="JWT_SECRET" value="testing-secret-testing-secret-testing-secret-0123456789"/>
         <env name="OTP_DRIVER" value="log"/>
         <env name="PASSWORD_CHECK_BREACHED" value="false"/>
+        <env name="PAYMENT_WEBHOOK_SECRET" value="test-webhook-secret"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

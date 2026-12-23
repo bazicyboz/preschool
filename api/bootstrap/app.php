@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         __DIR__.'/../app/Modules/Crm/Console',
+        __DIR__.'/../app/Modules/Finance/Console',
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prependToGroup('api', RequestContext::class);

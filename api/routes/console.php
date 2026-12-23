@@ -8,3 +8,4 @@ use Illuminate\Support\Facades\Schedule;
 */
 
 Schedule::command('crm:send-follow-up-reminders')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('finance:mark-overdue')->dailyAt('00:05')->timezone('Asia/Dubai')->onOneServer();

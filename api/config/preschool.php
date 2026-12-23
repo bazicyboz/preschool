@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Finance\Gateways\HmacTestGateway;
+
 return [
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
@@ -29,6 +31,15 @@ return [
     ],
 
     'default_country_code' => '971',
+
+    'payments' => [
+        // Provider adapters by URL name (/webhooks/payments/{name}). The
+        // HMAC test gateway is for development and tests only.
+        'gateways' => array_filter([
+            'test' => env('APP_ENV') !== 'production' ? HmacTestGateway::class : null,
+        ]),
+        'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET', ''),
+    ],
 
     'pagination' => [
         'default' => 25,

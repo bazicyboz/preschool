@@ -4,6 +4,7 @@ use App\Modules\Academics\Http\Controllers\ClassroomController;
 use App\Modules\Academics\Http\Controllers\ClassSectionController;
 use App\Modules\Academics\Http\Controllers\ProgramController;
 use App\Modules\Admissions\Http\Controllers\ApplicationController;
+use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Auth\Http\Controllers\OtpController;
 use App\Modules\Auth\Http\Controllers\PasswordController;
@@ -12,6 +13,10 @@ use App\Modules\Crm\Http\Controllers\LeadController;
 use App\Modules\Crm\Http\Controllers\LookupController;
 use App\Modules\Crm\Http\Controllers\PublicEnquiryController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
+use App\Modules\Finance\Http\Controllers\FeeSetupController;
+use App\Modules\Finance\Http\Controllers\InvoiceController;
+use App\Modules\Finance\Http\Controllers\PaymentController;
+use App\Modules\Finance\Http\Controllers\WebhookController;
 use App\Modules\Iam\Http\Controllers\AuditLogController;
 use App\Modules\Iam\Http\Controllers\PermissionController;
 use App\Modules\Iam\Http\Controllers\RoleController;
@@ -49,6 +54,9 @@ Route::prefix('auth')->group(function () {
 // Phase 4: public website enquiry form (no sign-in)
 Route::get('public/enquiries/{formKey}', [PublicEnquiryController::class, 'show'])->middleware('throttle:public-enquiry');
 Route::post('public/enquiries/{formKey}', [PublicEnquiryController::class, 'store'])->middleware('throttle:public-enquiry');
+
+// Phase 6: payment provider callbacks (signature-checked, no sign-in)
+Route::post('webhooks/payments/{gateway}', WebhookController::class)->middleware('throttle:120,1');
 
 Route::middleware('auth:api')->group(function () {
     Route::get('me', [AuthController::class, 'me']);
@@ -212,4 +220,45 @@ Route::middleware('auth:api')->group(function () {
     Route::post('documents', [DocumentController::class, 'store'])->middleware('permission:students.document.create');
     Route::get('documents/{document}/download', [DocumentController::class, 'download'])->middleware('permission:students.document.read');
     Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->middleware('permission:students.document.delete');
+
+    // Phase 6: attendance
+    Route::get('attendance/students', [AttendanceController::class, 'classDay'])->middleware('permission:attendance.student.read');
+    Route::put('attendance/students', [AttendanceController::class, 'markClass'])->middleware('permission:attendance.student.update');
+    Route::post('attendance/check-in', [AttendanceController::class, 'checkIn'])->middleware('permission:attendance.student.create');
+    Route::post('attendance/check-out', [AttendanceController::class, 'checkOut'])->middleware('permission:attendance.student.update');
+    Route::get('attendance/staff', [AttendanceController::class, 'staffDay'])->middleware('permission:attendance.staff.read');
+    Route::put('attendance/staff', [AttendanceController::class, 'markStaff'])->middleware('permission:attendance.staff.update');
+
+    // Phase 6: fee setup
+    Route::get('tax-rates', [FeeSetupController::class, 'taxRates'])->middleware('permission:finance.fee_structure.read');
+    Route::post('tax-rates', [FeeSetupController::class, 'storeTaxRate'])->middleware('permission:finance.fee_structure.create');
+    Route::get('fee-heads', [FeeSetupController::class, 'feeHeads'])->middleware('permission:finance.fee_structure.read');
+    Route::post('fee-heads', [FeeSetupController::class, 'storeFeeHead'])->middleware('permission:finance.fee_structure.create');
+    Route::patch('fee-heads/{feeHead}', [FeeSetupController::class, 'updateFeeHead'])->middleware('permission:finance.fee_structure.update');
+    Route::get('fee-structures', [FeeSetupController::class, 'feeStructures'])->middleware('permission:finance.fee_structure.read');
+    Route::post('fee-structures', [FeeSetupController::class, 'storeFeeStructure'])->middleware('permission:finance.fee_structure.create');
+    Route::get('installment-plans', [FeeSetupController::class, 'installmentPlans'])->middleware('permission:finance.fee_structure.read');
+    Route::post('installment-plans', [FeeSetupController::class, 'storeInstallmentPlan'])->middleware('permission:finance.fee_structure.create');
+    Route::get('discounts', [FeeSetupController::class, 'discounts'])->middleware('permission:finance.discount.read');
+    Route::post('discounts', [FeeSetupController::class, 'storeDiscount'])->middleware('permission:finance.fee_structure.create');
+    Route::put('students/{student}/fee-plan', [FeeSetupController::class, 'setFeePlan'])->middleware('permission:finance.fee_structure.update');
+    Route::post('student-discounts', [FeeSetupController::class, 'grantDiscount'])->middleware('permission:finance.discount.create');
+    Route::post('student-discounts/{studentDiscount}/approve', [FeeSetupController::class, 'decideDiscount'])->middleware('permission:finance.discount.approve');
+
+    // Phase 6: invoices, payments, refunds
+    Route::post('invoice-runs', [InvoiceController::class, 'run'])->middleware('permission:finance.invoice.create');
+    Route::get('invoices', [InvoiceController::class, 'index'])->middleware('permission:finance.invoice.read');
+    Route::post('invoices', [InvoiceController::class, 'store'])->middleware('permission:finance.invoice.create');
+    Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->middleware('permission:finance.invoice.read');
+    Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->middleware('permission:finance.invoice.update');
+    Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->middleware('permission:finance.invoice.approve');
+    Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->middleware('permission:finance.invoice.read');
+    Route::get('payments', [PaymentController::class, 'index'])->middleware('permission:finance.payment.read');
+    Route::post('payments', [PaymentController::class, 'store'])->middleware('permission:finance.payment.create');
+    Route::get('payments/{payment}', [PaymentController::class, 'show'])->middleware('permission:finance.payment.read');
+    Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt'])->middleware('permission:finance.payment.read');
+    Route::get('refunds', [PaymentController::class, 'refunds'])->middleware('permission:finance.refund.read');
+    Route::post('refunds', [PaymentController::class, 'requestRefund'])->middleware('permission:finance.refund.create');
+    Route::post('refunds/{refund}/approve', [PaymentController::class, 'decideRefund'])->middleware('permission:finance.refund.approve');
+    Route::post('refunds/{refund}/process', [PaymentController::class, 'processRefund'])->middleware('permission:finance.refund.create');
 });

@@ -9,6 +9,7 @@ use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class InstallmentPlan extends Model
 {
@@ -28,5 +29,10 @@ class InstallmentPlan extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(InstallmentPlanItem::class, 'installment_plan_id')->orderBy('sequence');
     }
 }

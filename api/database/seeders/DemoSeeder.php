@@ -3,12 +3,21 @@
 namespace Database\Seeders;
 
 use App\Modules\Academics\Models\ClassSection;
+use App\Modules\Academics\Models\LearningArea;
 use App\Modules\Academics\Models\Program;
 use App\Modules\Crm\Models\EnquiryForm;
 use App\Modules\Crm\Models\LeadSource;
 use App\Modules\Crm\Models\PipelineStage;
+use App\Modules\Finance\Models\Discount;
+use App\Modules\Finance\Models\FeeHead;
+use App\Modules\Finance\Models\FeeStructure;
+use App\Modules\Finance\Models\InstallmentPlan;
+use App\Modules\Finance\Models\TaxRate;
 use App\Modules\Iam\Models\Role;
 use App\Modules\Iam\Models\User;
+use App\Modules\Staff\Models\LeaveType;
+use App\Modules\Staff\Models\Staff;
+use App\Modules\Students\Models\DevelopmentDomain;
 use App\Modules\Tenancy\Models\AcademicYear;
 use App\Modules\Tenancy\Models\School;
 use App\Modules\Tenancy\Models\Tenant;
@@ -106,6 +115,9 @@ class DemoSeeder extends Seeder
             'consent_version' => '2026-01',
         ]);
 
+        $this->seedFinance($school, $year);
+        $this->seedClassroom();
+
         $users = [
             ['admin@demo.test', 'Aisha', 'Al Mansoori', 'school_admin', null],
             ['principal@demo.test', 'Sarah', 'Thomas', 'principal', $school->id],
@@ -124,6 +136,77 @@ class DemoSeeder extends Seeder
             ]);
             $role = Role::query()->whereNull('tenant_id')->where('key', $roleKey)->firstOrFail();
             $user->roleAssignments()->firstOrCreate(['role_id' => $role->id, 'school_id' => $schoolId]);
+        }
+
+        // The demo teacher teaches FS1 A.
+        $teacherUser = User::query()->where('email', 'teacher@demo.test')->first();
+        $staff = Staff::query()->firstOrCreate(['employee_no' => 'EMP-0001'], [
+            'school_id' => $school->id, 'user_id' => $teacherUser->id, 'first_name_en' => 'Fatima', 'last_name_en' => 'Khan',
+            'designation' => 'Lead teacher', 'join_date' => '2024-08-25', 'status' => 'ACTIVE',
+        ]);
+        $fs1 = ClassSection::query()->where('name', 'FS1 A')->first();
+        $fs1->teachers()->firstOrCreate(['staff_id' => $staff->id], ['role' => 'LEAD', 'start_date' => '2026-08-31']);
+    }
+
+    private function seedFinance(School $school, AcademicYear $year): void
+    {
+        $zero = TaxRate::query()->firstOrCreate(['code' => 'ZR'], ['name' => 'Zero-rated (education)', 'rate' => '0.00']);
+        $standard = TaxRate::query()->firstOrCreate(['code' => 'SR'], ['name' => 'Standard rate 5%', 'rate' => '5.00']);
+
+        $heads = [];
+        foreach ([
+            ['TUITION', 'Tuition', 'الرسوم الدراسية', $zero, true],
+            ['REGISTRATION', 'Registration', 'رسوم التسجيل', $standard, false],
+            ['TRANSPORT', 'Transport', 'النقل', $standard, true],
+            ['UNIFORM', 'Uniform', 'الزي المدرسي', $standard, false],
+        ] as [$code, $en, $ar, $rate, $discountable]) {
+            $heads[$code] = FeeHead::query()->firstOrCreate(['code' => $code], [
+                'name_en' => $en, 'name_ar' => $ar, 'tax_rate_id' => $rate->id, 'is_discountable' => $discountable, 'is_refundable' => $code !== 'REGISTRATION',
+            ]);
+        }
+
+        foreach (Program::query()->get() as $program) {
+            $structure = FeeStructure::query()->firstOrCreate(
+                ['school_id' => $school->id, 'academic_year_id' => $year->id, 'program_id' => $program->id, 'name' => $program->code.' '.$year->name],
+                ['currency' => 'AED'],
+            );
+            if ($structure->items()->doesntExist()) {
+                $structure->items()->create(['fee_head_id' => $heads['TUITION']->id, 'amount' => $program->code === 'TODDLER' ? '36000.00' : '32000.00', 'frequency' => 'ANNUAL']);
+                $structure->items()->create(['fee_head_id' => $heads['REGISTRATION']->id, 'amount' => '500.00', 'frequency' => 'ONE_TIME']);
+            }
+        }
+
+        $plan = InstallmentPlan::query()->firstOrCreate(['name' => 'Three terms'], ['is_active' => true]);
+        if ($plan->items()->doesntExist()) {
+            foreach ([['Term 1', '40.00', '2026-08-31'], ['Term 2', '30.00', '2027-01-04'], ['Term 3', '30.00', '2027-04-12']] as $i => [$label, $pct, $due]) {
+                $plan->items()->create(['sequence' => $i + 1, 'label' => $label, 'percentage' => $pct, 'due_date' => $due]);
+            }
+        }
+
+        Discount::query()->firstOrCreate(['code' => 'SIBLING10'], [
+            'name' => 'Second child 10%', 'category' => 'SIBLING', 'type' => 'PERCENT', 'value' => '10.00',
+            'fee_head_id' => $heads['TUITION']->id, 'sibling_order' => 2, 'requires_approval' => true, 'is_active' => true,
+        ]);
+    }
+
+    private function seedClassroom(): void
+    {
+        foreach ([['Annual leave', 30, true], ['Sick leave', 15, true], ['Unpaid leave', null, false]] as [$name, $days, $paid]) {
+            LeaveType::query()->firstOrCreate(['name' => $name], ['days_per_year' => $days, 'is_paid' => $paid]);
+        }
+
+        // Early-years development areas (EYFS-style, common in UAE nurseries).
+        foreach ([
+            ['communication', 'Communication and language', 'التواصل واللغة'],
+            ['physical', 'Physical development', 'النمو البدني'],
+            ['personal_social', 'Personal, social and emotional', 'النمو الشخصي والاجتماعي والعاطفي'],
+            ['literacy', 'Literacy', 'القراءة والكتابة'],
+            ['mathematics', 'Mathematics', 'الرياضيات'],
+            ['world', 'Understanding the world', 'فهم العالم'],
+            ['arts', 'Expressive arts and design', 'الفنون التعبيرية والتصميم'],
+        ] as $i => [$key, $en, $ar]) {
+            DevelopmentDomain::query()->firstOrCreate(['key' => $key], ['name_en' => $en, 'name_ar' => $ar, 'sequence' => $i + 1]);
+            LearningArea::query()->firstOrCreate(['code' => strtoupper(substr($key, 0, 4))], ['name_en' => $en, 'name_ar' => $ar]);
         }
     }
 }

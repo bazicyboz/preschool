@@ -17,8 +17,9 @@ The design follows *Preschool Management System & CRM: architecture and database
 | 2. Database | Done | 83-table schema as migrations, 82 Eloquent models, tenant isolation, audit log, permission catalogue, 9 role templates, demo seeder, factories |
 | 3. Auth and users | Done | Staff login, parent OTP login, JWT access tokens with rotating refresh tokens, password reset, invites, users, roles, permissions, schools, academic years, terms, settings, audit log viewer |
 | 4. CRM and admissions | Done in the API; web screens for leads | Leads, pipeline, timeline, follow-ups and reminders, duplicates and merge, website enquiry form, applications, assessments, offers, enrol-from-application. Web: sign-in, dashboard counts, lead list with search and stage filter, new lead, lead page with stage changes and timeline |
-| 5. Students and academics | Partly done | Programs, class sections with teachers and rosters, families, guardians, students, emergency contacts, medical and allergies (own permission, every read logged), encrypted ID numbers, class transfer, withdrawal. Not yet: staff and leave, lesson plans, activities, daily logs, observations, documents |
-| 6 to 9 | Not started | Finance and attendance, portals and transport, reports and integrations, hardening (tables and models already exist) |
+| 5. Students, staff and academics | Done in the API | Programs, class sections with teachers and rosters, families, guardians, students, emergency contacts, medical and allergies (own permission, every read logged), encrypted ID numbers, class transfer, withdrawal, staff records, leave requests and approval, lesson plans with approval, activities, daily care logs, development observations, documents |
+| 6. Finance and attendance | Done in the API | Class attendance with absence emails to parents, check-in, check-out only by an authorised person, late arrivals, staff attendance; VAT rates, fee heads, fee structures, instalment plans, discounts with approval, invoice runs, one-off invoices, bilingual tax invoice and receipt pages, offline payments with allocation, refunds with a second approver, overdue marking, a signed payment webhook |
+| 7 to 9 | Not started | Parent, teacher and driver portals, transport, messaging, reports and integrations, hardening (tables and models already exist) |
 
 ## Requirements
 
@@ -65,7 +66,7 @@ php artisan queue:work       # emails are queued
 | teacher@demo.test | Teacher |
 | reception@demo.test | Receptionist |
 
-The demo website enquiry form key is `demo-website`.
+The demo website enquiry form key is `demo-website`. The demo also has VAT rates, fee heads, fee structures per program, a three-term instalment plan, a sibling discount, leave types, development areas, and the demo teacher assigned to FS1 A.
 
 ```bash
 curl -s localhost:8000/api/v1/auth/login -H 'Content-Type: application/json' \
@@ -82,7 +83,7 @@ vendor/bin/pest         # migrates preschool_test itself (DB name set in phpunit
 vendor/bin/pint --test  # code style
 ```
 
-86 tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, students, class rosters, teacher class scoping, medical and identity access, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
+115 tests cover login, lockout, OTP, refresh-token rotation and reuse detection, password reset and invites, user and role administration, branch scoping, settings, audit redaction, the CRM, the enquiry form, the admission flow, students, class rosters, teacher class scoping, medical and identity access, staff leave, lesson plans, daily logs, documents, attendance and pickup checks, invoice runs with VAT and discounts, payments, refunds and the payment webhook, and a cross-tenant suite. GitHub Actions runs the same suite on MySQL 8 for every push (`.github/workflows/api.yml`).
 
 ## Web app
 
@@ -113,6 +114,12 @@ Everything is under `/api/v1`. Send `Authorization: Bearer <access token>` and `
 | Admissions | `/applications` (+ `/status`, `/assessments`, `/enroll`), `PATCH /assessments/{id}` |
 | Classes | `/programs`, `/class-sections` (+ `/roster`, `/teachers`) |
 | Students | `/families` (+ `/guardians`), `PATCH /guardians/{id}`, `/students` (+ `/guardians/{id}`, `/emergency-contacts`, `/medical`, `/allergies`, `/identity`, `/transfer`, `/withdraw`) |
+| Staff | `/staff`, `/departments`, `/leave-types`, `/leave-requests` (+ `/decision`, `/cancel`) |
+| Classroom | `/learning-areas`, `/lesson-plans` (+ `/approve`), `/activities`, `GET/PUT /daily-logs`, `/daily-logs/publish`, `/development-domains`, `/observations` |
+| Documents | `/documents` (multipart upload), `/documents/{id}/download` |
+| Attendance | `GET/PUT /attendance/students`, `/attendance/check-in`, `/attendance/check-out`, `GET/PUT /attendance/staff` |
+| Fees | `/tax-rates`, `/fee-heads`, `/fee-structures`, `/installment-plans`, `/discounts`, `PUT /students/{id}/fee-plan`, `/student-discounts` (+ `/approve`) |
+| Billing | `/invoice-runs`, `/invoices` (+ `/issue`, `/void`, `/print`), `/payments` (+ `/receipt`), `/refunds` (+ `/approve`, `/process`), `POST /webhooks/payments/{gateway}` |
 
 ### Sign-in model
 
@@ -161,15 +168,18 @@ The design doc left some choices open. Where the code needed one, it uses the do
 - **Laravel 13** instead of 11: Laravel 11 no longer receives security fixes and `composer audit` reported 36 open advisories against 11.x. Laravel 13 keeps the same structure, so the design is unchanged.
 - **Frontend**: a separate Next.js app (`web/`, Next.js 16, the current release) calling the API. CORS and the refresh cookie are set up for it through `FRONTEND_URL`.
 - **Arabic**: API messages for sign-in, permissions and the CRM are translated; Laravel's generic validation messages are still English only.
-- **Payment gateway**: N-Genius as the default name in `.env.example`; no gateway code exists until Phase 6.
+- **Payment gateway**: the webhook endpoint, idempotent event store and `PaymentGateway` interface are built, with a signed test gateway for development. The N-Genius adapter (the doc's suggestion) is planned for go-live in phase 8 and needs merchant credentials.
+- **Invoice PDFs**: invoices and receipts render as bilingual HTML pages (`/print`, `/receipt`), ready to print. Server-side PDF files (spatie/laravel-pdf needs a headless Chrome) come with exports in phase 8.
+- **Document uploads**: files go through the API to a private disk (`DOCUMENTS_DISK`, S3 in production). Direct browser-to-S3 signed uploads are a later optimisation.
+- **Approvals**: accountants prepare invoices, payments and refund requests; voids, discount approvals and refund approvals need `approve` rights (Principal, School Admin), and nobody can approve their own refund.
 - **SMS / WhatsApp**: codes go through an `OtpSender` interface. Only the development `log` driver exists, and it refuses to run in production, so a provider adapter (Unifonic, Twilio or Meta WhatsApp Cloud API) has to be added before parents can sign in for real.
 
 ## Roadmap
 
 1. Web app: lead kanban, follow-up calendar, applications and enrolment, users and roles, students and classes.
-2. Rest of phase 5: staff records and leave, lesson plans, activities, daily logs, development observations, document uploads to S3.
-3. Phase 6: attendance and check-in/out, fee structures, VAT, invoice runs, bilingual PDFs, payments and refunds.
-4. Phases 7 to 9: portals, transport, messaging, reports and exports, provider go-live, end-to-end and load tests.
+2. Phase 7: parent portal (children, daily logs, invoices, online payment checkout), teacher today view, driver trips, transport routes, messaging and announcements.
+3. Phase 8: dashboards and reports, Excel and PDF exports, SMS, WhatsApp and payment gateway go-live (N-Genius adapter), notification templates.
+4. Phase 9: Playwright end-to-end tests, load test, penetration test, backup drill, pilot school.
 
 ## Security notes
 
