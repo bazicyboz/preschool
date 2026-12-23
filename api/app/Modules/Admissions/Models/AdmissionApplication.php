@@ -17,6 +17,7 @@ use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AdmissionApplication extends Model
@@ -93,5 +94,37 @@ class AdmissionApplication extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
+    /** Allowed status moves; ENROLLED is reached only through the enroll endpoint. */
+    public const TRANSITIONS = [
+        'DRAFT' => ['SUBMITTED', 'WITHDRAWN'],
+        'SUBMITTED' => ['UNDER_REVIEW', 'ASSESSMENT_SCHEDULED', 'OFFERED', 'WAITLISTED', 'REJECTED', 'WITHDRAWN'],
+        'UNDER_REVIEW' => ['ASSESSMENT_SCHEDULED', 'OFFERED', 'WAITLISTED', 'REJECTED', 'WITHDRAWN'],
+        'ASSESSMENT_SCHEDULED' => ['UNDER_REVIEW', 'OFFERED', 'WAITLISTED', 'REJECTED', 'WITHDRAWN'],
+        'WAITLISTED' => ['OFFERED', 'REJECTED', 'WITHDRAWN'],
+        'OFFERED' => ['ACCEPTED', 'REJECTED', 'WITHDRAWN'],
+        'ACCEPTED' => ['WITHDRAWN'],
+        'REJECTED' => [],
+        'WITHDRAWN' => [],
+        'ENROLLED' => [],
+    ];
+
+    /** Decisions that need the admissions.application.approve permission. */
+    public const DECISIONS = ['OFFERED', 'WAITLISTED', 'REJECTED'];
+
+    public function canMoveTo(string $status): bool
+    {
+        return in_array($status, self::TRANSITIONS[$this->status] ?? [], true);
+    }
+
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(ApplicationStatusHistory::class, 'application_id')->orderBy('created_at');
+    }
+
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(AdmissionAssessment::class, 'application_id')->orderBy('scheduled_at');
     }
 }

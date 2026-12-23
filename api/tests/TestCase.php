@@ -37,7 +37,7 @@ abstract class TestCase extends BaseTestCase
     }
 
     /** @return array{0: Tenant, 1: School} */
-    protected function tenantWithSchool(): array
+    public function tenantWithSchool(): array
     {
         $tenant = Tenant::factory()->create();
         $school = School::factory()->create(['tenant_id' => $tenant->id]);
@@ -45,13 +45,13 @@ abstract class TestCase extends BaseTestCase
         return [$tenant, $school];
     }
 
-    protected function userWithRole(Tenant $tenant, string $roleKey, ?string $schoolId = null, array $attributes = []): User
+    public function userWithRole(Tenant $tenant, string $roleKey, ?string $schoolId = null, array $attributes = []): User
     {
         return User::factory()->withRole($roleKey, $schoolId)->create(['tenant_id' => $tenant->id] + $attributes);
     }
 
     /** Authenticate the following requests as this user with a real JWT. */
-    protected function actingAsUser(User $user): static
+    public function actingAsUser(User $user): static
     {
         $token = $this->app->make(JwtService::class)->issue($user, $user->allowedSchoolIds())['access_token'];
 
@@ -59,7 +59,7 @@ abstract class TestCase extends BaseTestCase
     }
 
     /** Run assertions or setup code inside a tenant. */
-    protected function inTenant(Tenant|string $tenant, Closure $callback): mixed
+    public function inTenant(Tenant|string $tenant, Closure $callback): mixed
     {
         return $this->app->make(TenantContext::class)->run($tenant instanceof Tenant ? $tenant->id : $tenant, $callback);
     }

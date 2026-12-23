@@ -17,7 +17,7 @@ class LeadActivity extends Model
 
     protected $table = 'lead_activities';
 
-    protected $guarded = ['id', 'tenant_id', 'occurred_at'];
+    protected $guarded = ['id', 'tenant_id'];
 
     /** Allowed values of each ENUM column, mirrored from the schema. */
     public const ENUMS = [

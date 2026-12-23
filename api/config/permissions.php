@@ -109,8 +109,8 @@ return [
         ],
         'admission_officer' => [
             'name_en' => 'Admission Officer', 'name_ar' => 'مسؤول القبول',
-            'description' => 'CRM leads, follow-ups, applications, assessments and offers.',
-            'permissions' => ['tenancy.school.read', 'tenancy.academic_year.read', 'crm.*', 'admissions.*', 'academics.program.read', 'academics.class.read', 'communication.message.*', 'reports.dashboard.read'],
+            'description' => 'CRM leads, follow-ups, applications and assessments; offers, rejections and enrolment need a principal (grant admissions.application.approve to change that).',
+            'permissions' => ['tenancy.school.read', 'tenancy.academic_year.read', 'crm.*', 'admissions.application.read', 'admissions.application.create', 'admissions.application.update', 'admissions.assessment.*', 'academics.program.read', 'academics.class.read', 'communication.message.*', 'reports.dashboard.read'],
         ],
         'accountant' => [
             'name_en' => 'Accountant', 'name_ar' => 'المحاسب',

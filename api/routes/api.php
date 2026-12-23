@@ -1,8 +1,13 @@
 <?php
 
+use App\Modules\Admissions\Http\Controllers\ApplicationController;
 use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Auth\Http\Controllers\OtpController;
 use App\Modules\Auth\Http\Controllers\PasswordController;
+use App\Modules\Crm\Http\Controllers\ActivityController;
+use App\Modules\Crm\Http\Controllers\LeadController;
+use App\Modules\Crm\Http\Controllers\LookupController;
+use App\Modules\Crm\Http\Controllers\PublicEnquiryController;
 use App\Modules\Iam\Http\Controllers\AuditLogController;
 use App\Modules\Iam\Http\Controllers\PermissionController;
 use App\Modules\Iam\Http\Controllers\RoleController;
@@ -32,6 +37,10 @@ Route::prefix('auth')->group(function () {
     Route::post('password/reset', [PasswordController::class, 'reset'])->middleware('throttle:login');
     Route::post('invite/accept', [PasswordController::class, 'acceptInvite'])->middleware('throttle:login');
 });
+
+// Phase 4: public website enquiry form (no sign-in)
+Route::get('public/enquiries/{formKey}', [PublicEnquiryController::class, 'show'])->middleware('throttle:public-enquiry');
+Route::post('public/enquiries/{formKey}', [PublicEnquiryController::class, 'store'])->middleware('throttle:public-enquiry');
 
 Route::middleware('auth:api')->group(function () {
     Route::get('me', [AuthController::class, 'me']);
@@ -80,4 +89,39 @@ Route::middleware('auth:api')->group(function () {
 
     Route::get('settings', [SettingController::class, 'index'])->middleware('permission:tenancy.setting.read');
     Route::put('settings', [SettingController::class, 'update'])->middleware('permission:tenancy.setting.update');
+
+    // Phase 4: CRM
+    Route::get('pipeline-stages', [LookupController::class, 'stages'])->middleware('permission:crm.lead.read');
+    Route::post('pipeline-stages', [LookupController::class, 'storeStage'])->middleware('permission:crm.setting.update');
+    Route::patch('pipeline-stages/{stage}', [LookupController::class, 'updateStage'])->middleware('permission:crm.setting.update');
+    Route::delete('pipeline-stages/{stage}', [LookupController::class, 'destroyStage'])->middleware('permission:crm.setting.update');
+    Route::get('lead-sources', [LookupController::class, 'sources'])->middleware('permission:crm.lead.read');
+    Route::post('lead-sources', [LookupController::class, 'storeSource'])->middleware('permission:crm.setting.update');
+    Route::patch('lead-sources/{source}', [LookupController::class, 'updateSource'])->middleware('permission:crm.setting.update');
+
+    Route::get('leads/duplicates', [LeadController::class, 'duplicates'])->middleware('permission:crm.lead.read');
+    Route::get('leads', [LeadController::class, 'index'])->middleware('permission:crm.lead.read');
+    Route::post('leads', [LeadController::class, 'store'])->middleware('permission:crm.lead.create');
+    Route::get('leads/{lead}', [LeadController::class, 'show'])->middleware('permission:crm.lead.read');
+    Route::patch('leads/{lead}', [LeadController::class, 'update'])->middleware('permission:crm.lead.update');
+    Route::delete('leads/{lead}', [LeadController::class, 'destroy'])->middleware('permission:crm.lead.delete');
+    Route::post('leads/{lead}/assign', [LeadController::class, 'assign'])->middleware('permission:crm.lead.update');
+    Route::post('leads/{lead}/merge', [LeadController::class, 'merge'])->middleware('permission:crm.lead.delete');
+    Route::get('leads/{lead}/activities', [ActivityController::class, 'activities'])->middleware('permission:crm.lead.read');
+    Route::post('leads/{lead}/activities', [ActivityController::class, 'storeActivity'])->middleware('permission:crm.lead.update');
+    Route::get('leads/{lead}/follow-ups', [ActivityController::class, 'leadFollowUps'])->middleware('permission:crm.follow_up.read');
+    Route::post('leads/{lead}/follow-ups', [ActivityController::class, 'storeFollowUp'])->middleware('permission:crm.follow_up.create');
+    Route::get('follow-ups', [ActivityController::class, 'followUps'])->middleware('permission:crm.follow_up.read');
+    Route::patch('follow-ups/{followUp}', [ActivityController::class, 'updateFollowUp'])->middleware('permission:crm.follow_up.update');
+
+    // Phase 4: admissions
+    Route::get('applications', [ApplicationController::class, 'index'])->middleware('permission:admissions.application.read');
+    Route::post('applications', [ApplicationController::class, 'store'])->middleware('permission:admissions.application.create');
+    Route::get('applications/{application}', [ApplicationController::class, 'show'])->middleware('permission:admissions.application.read');
+    Route::patch('applications/{application}', [ApplicationController::class, 'update'])->middleware('permission:admissions.application.update');
+    Route::post('applications/{application}/status', [ApplicationController::class, 'status'])->middleware('permission:admissions.application.update');
+    Route::get('applications/{application}/assessments', [ApplicationController::class, 'assessments'])->middleware('permission:admissions.assessment.read');
+    Route::post('applications/{application}/assessments', [ApplicationController::class, 'storeAssessment'])->middleware('permission:admissions.assessment.create');
+    Route::patch('assessments/{assessment}', [ApplicationController::class, 'updateAssessment'])->middleware('permission:admissions.assessment.update');
+    Route::post('applications/{application}/enroll', [ApplicationController::class, 'enroll'])->middleware('permission:admissions.application.approve');
 });

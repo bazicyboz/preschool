@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
         health: '/up',
     )
+    ->withCommands([
+        __DIR__.'/../app/Modules/Crm/Console',
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prependToGroup('api', RequestContext::class);
         $middleware->throttleApi();

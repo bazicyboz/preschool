@@ -19,7 +19,7 @@ class ConversationParticipant extends Model
 
     public const UPDATED_AT = null;
 
-    protected $guarded = ['id', 'tenant_id', 'created_at'];
+    protected $guarded = ['id', 'tenant_id'];
 
     protected function casts(): array
     {

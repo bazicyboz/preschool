@@ -11,6 +11,7 @@ use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Lead extends Model
@@ -78,5 +79,25 @@ class Lead extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(LeadChild::class, 'lead_id');
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(LeadActivity::class, 'lead_id')->orderByDesc('occurred_at');
+    }
+
+    public function followUps(): HasMany
+    {
+        return $this->hasMany(FollowUp::class, 'lead_id')->orderBy('due_at');
+    }
+
+    public function parentName(): string
+    {
+        return trim($this->parent_first_name.' '.$this->parent_last_name);
     }
 }

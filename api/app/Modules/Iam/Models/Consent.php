@@ -19,7 +19,7 @@ class Consent extends Model
 
     protected $table = 'consents';
 
-    protected $guarded = ['id', 'tenant_id', 'granted_at'];
+    protected $guarded = ['id', 'tenant_id'];
 
     /** Allowed values of each ENUM column, mirrored from the schema. */
     public const ENUMS = [

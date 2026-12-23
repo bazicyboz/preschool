@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Modules\Admissions\Models\AdmissionApplication;
+use App\Modules\Admissions\Models\AdmissionAssessment;
 use App\Modules\Auth\Services\LogOtpSender;
 use App\Modules\Auth\Services\OtpSender;
+use App\Modules\Crm\Models\FollowUp;
+use App\Modules\Crm\Models\LeadSource;
+use App\Modules\Crm\Models\PipelineStage;
 use App\Support\Auth\JwtGuardResolver;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -12,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +39,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Models live in app/Modules/<Module>/Models; factories in database/factories.
         Factory::guessFactoryNamesUsing(fn (string $model) => 'Database\\Factories\\'.class_basename($model).'Factory');
+
+        Route::model('stage', PipelineStage::class);
+        Route::model('source', LeadSource::class);
+        Route::model('followUp', FollowUp::class);
+        Route::model('application', AdmissionApplication::class);
+        Route::model('assessment', AdmissionAssessment::class);
 
         Auth::viaRequest('jwt', fn (Request $request) => $this->app->make(JwtGuardResolver::class)($request));
 

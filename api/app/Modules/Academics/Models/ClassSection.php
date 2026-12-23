@@ -2,6 +2,7 @@
 
 namespace App\Modules\Academics\Models;
 
+use App\Modules\Students\Models\Enrollment;
 use App\Modules\Tenancy\Models\AcademicYear;
 use App\Modules\Tenancy\Models\School;
 use App\Modules\Tenancy\Models\Tenant;
@@ -11,6 +12,7 @@ use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ClassSection extends Model
@@ -47,5 +49,10 @@ class ClassSection extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class, 'class_section_id');
     }
 }

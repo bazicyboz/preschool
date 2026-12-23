@@ -16,7 +16,7 @@ class AuditLog extends Model
 
     public const UPDATED_AT = null;
 
-    protected $guarded = ['id', 'tenant_id', 'created_at'];
+    protected $guarded = ['id', 'tenant_id'];
 
     /** Allowed values of each ENUM column, mirrored from the schema. */
     public const ENUMS = [
