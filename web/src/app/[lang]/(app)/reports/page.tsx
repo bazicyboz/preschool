@@ -107,7 +107,7 @@ export default function ReportsPage() {
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{r.title}</h1>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-surface p-4">
         <Field label={r.choose}>
           <select className={inputClass} value={selected} onChange={(e) => { setSelected(e.target.value); setData(null); }}>
             {reports.map((report) => (
@@ -132,7 +132,7 @@ export default function ReportsPage() {
           <div className="flex items-center gap-2 ms-auto">
             <span className="text-sm text-slate-500">{r.download}:</span>
             {(["xlsx", "csv", "pdf"] as const).map((format) => (
-              <button key={format} type="button" onClick={() => exportAs(format)} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm uppercase hover:bg-slate-50">
+              <button key={format} type="button" onClick={() => exportAs(format)} className="rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm uppercase hover:bg-slate-50">
                 {format === "xlsx" ? "Excel" : format}
               </button>
             ))}
@@ -144,7 +144,7 @@ export default function ReportsPage() {
       {notice && <p className="rounded-md bg-teal-50 p-3 text-sm text-teal-800">{notice}</p>}
 
       {data && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-surface">
           <div className="border-b border-slate-100 p-4">
             <h2 className="font-semibold">{data.title}</h2>
             <p className="text-sm text-slate-500">{data.subtitle} · {number(data.row_count)} {r.rows}</p>
@@ -185,7 +185,7 @@ export default function ReportsPage() {
       )}
 
       {canExport && exports.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-slate-200 bg-surface p-4">
           <h2 className="mb-2 font-semibold">{r.recent}</h2>
           <ul className="divide-y divide-slate-100 text-sm">
             {exports.slice(0, 10).map((job) => (

@@ -61,7 +61,7 @@ export default function LeadsPage() {
           ))}
         </select>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-surface">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-start text-slate-600">
             <tr>

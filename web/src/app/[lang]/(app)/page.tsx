@@ -5,6 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { api } from "@/lib/api";
 import { buttonClass } from "@/components/ui";
+import {
+  ArrowDown, ArrowUp, Baby, CalendarCheck, CalendarOff, ClipboardList, GripVertical, Inbox, PhoneCall, ReceiptText, SlidersHorizontal, UserCheck, Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 type Tile = {
   key: string;
@@ -32,6 +36,17 @@ type LayoutRow = { key: string; visible: boolean };
 
 /** Pages that exist in this web app so far; other tiles show their number without a link. */
 const PAGES = ["/leads"];
+
+const ICONS: Record<string, LucideIcon> = {
+  children_present: Baby,
+  staff_in: UserCheck,
+  fees_overdue: ReceiptText,
+  new_enquiries: Inbox,
+  follow_ups_due: PhoneCall,
+  applications_to_review: ClipboardList,
+  collected_today: Wallet,
+  leave_today: CalendarOff,
+};
 
 export default function DashboardPage() {
   const { t, me, locale } = useSession();
@@ -107,10 +122,11 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-semibold">
             {t.welcome}, {me?.user.first_name}
           </h1>
-          {data && <p className="text-sm text-slate-500">{d.today}</p>}
+          {data && <p className="flex items-center gap-1 text-sm text-slate-500"><CalendarCheck className="size-4" aria-hidden />{d.today}</p>}
         </div>
         {data && !editing && (
-          <button type="button" onClick={startCustomizing} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm hover:bg-slate-50">
+          <button type="button" onClick={startCustomizing} className="flex items-center gap-2 rounded-xl bg-surface px-4 py-2 text-sm hover:bg-slate-100">
+            <SlidersHorizontal className="size-4" aria-hidden />
             {d.customize}
           </button>
         )}
@@ -120,7 +136,7 @@ export default function DashboardPage() {
       {!data && !error && <p className="text-slate-500">{t.loading}</p>}
 
       {editing && (
-        <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+        <div className="rounded-xl bg-surface p-5">
           <p className="mb-3 text-sm text-slate-600">{d.customizeHelp}</p>
           <ol className="flex flex-col gap-2">
             {editing.map((row, index) => (
@@ -136,18 +152,18 @@ export default function DashboardPage() {
                   }
                 }}
                 onDragEnd={() => setDragged(null)}
-                className={`flex items-center gap-3 rounded-lg border bg-white px-3 py-2 ${dragged === index ? "border-teal-500 shadow" : "border-slate-200"} ${row.visible ? "" : "opacity-60"}`}
+                className={`flex items-center gap-3 rounded-xl border bg-slate-50 px-3 py-2 ${dragged === index ? "border-teal-500" : "border-slate-200"} ${row.visible ? "" : "opacity-50"}`}
               >
-                <span aria-hidden className="cursor-grab select-none text-slate-400">⠿</span>
+                <GripVertical aria-hidden className="size-4 cursor-grab text-slate-400" />
                 <label className="flex flex-1 items-center gap-2 text-sm">
                   <input type="checkbox" checked={row.visible} onChange={() => toggle(index)} aria-label={row.visible ? d.hide : d.show} />
                   {d.tiles[row.key] ?? row.key}
                 </label>
-                <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={d.moveUp} className="rounded px-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30">
-                  ↑
+                <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={d.moveUp} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30">
+                  <ArrowUp className="size-4" aria-hidden />
                 </button>
-                <button type="button" onClick={() => move(index, index + 1)} disabled={index === editing.length - 1} aria-label={d.moveDown} className="rounded px-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30">
-                  ↓
+                <button type="button" onClick={() => move(index, index + 1)} disabled={index === editing.length - 1} aria-label={d.moveDown} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30">
+                  <ArrowDown className="size-4" aria-hidden />
                 </button>
               </li>
             ))}
@@ -156,11 +172,11 @@ export default function DashboardPage() {
             <button type="button" onClick={save} className={buttonClass}>
               {d.done}
             </button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
+            <button type="button" onClick={() => setEditing(null)} className="rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
               {t.cancel}
             </button>
             {data?.customised && (
-              <button type="button" onClick={reset} className="ms-auto rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
+              <button type="button" onClick={reset} className="ms-auto rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
                 {d.reset}
               </button>
             )}
@@ -171,23 +187,29 @@ export default function DashboardPage() {
       {data && !editing && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {visibleTiles.map((tile) => {
+            const Icon = ICONS[tile.key] ?? ClipboardList;
             const body = (
-              <>
-                <p className="text-sm text-slate-500">{d.tiles[tile.key] ?? tile.key}</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums">
-                  {number(tile.value)}
-                  {tile.of !== undefined && <span className="text-lg font-normal text-slate-400"> / {number(tile.of)}</span>}
-                </p>
-                {subline(tile) && <p className="mt-1 text-sm text-slate-500">{subline(tile)}</p>}
-              </>
+              <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-slate-500">{d.tiles[tile.key] ?? tile.key}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums">
+                    {number(tile.value)}
+                    {tile.of !== undefined && <span className="text-sm font-medium text-slate-500"> / {number(tile.of)}</span>}
+                  </p>
+                  {subline(tile) && <p className="mt-0.5 truncate text-xs font-medium text-emerald-400">{subline(tile)}</p>}
+                </div>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-lg shadow-blue-900/40">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+              </div>
             );
             const path = tile.link.split("?")[0];
             return PAGES.includes(path) ? (
-              <Link key={tile.key} href={`/${locale}${tile.link}`} className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-teal-400">
+              <Link key={tile.key} href={`/${locale}${tile.link}`} className="rounded-xl border bg-surface p-5 transition hover:border-teal-400">
                 {body}
               </Link>
             ) : (
-              <div key={tile.key} className="rounded-xl border border-slate-200 bg-white p-5">
+              <div key={tile.key} className="rounded-xl border bg-surface p-5">
                 {body}
               </div>
             );
@@ -196,7 +218,7 @@ export default function DashboardPage() {
       )}
 
       {data && !editing && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="rounded-xl border bg-surface p-5">
           <h2 className="mb-3 font-semibold">{d.needsYourOk}</h2>
           {data.approvals.length === 0 ? (
             <p className="text-sm text-slate-500">{d.nothingWaiting}</p>
@@ -206,7 +228,7 @@ export default function DashboardPage() {
                 <li key={group.type} className="py-3">
                   <p className="flex items-center gap-2 text-sm font-medium">
                     {d.approvals[group.type] ?? group.type}
-                    <span className="rounded-full bg-amber-100 px-2 text-xs text-amber-800 tabular-nums">{group.count}</span>
+                    <span className="rounded-full bg-brand px-2 text-xs text-white tabular-nums">{group.count}</span>
                   </p>
                   <ul className="mt-1 text-sm text-slate-600">
                     {group.items.map((item) => (
@@ -240,17 +262,17 @@ function Bars({ title, points, format }: { title: string; points: Point[]; forma
   const max = Math.max(1, ...points.map((p) => p.value));
   const total = points.reduce((sum, p) => sum + p.value, 0);
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div className="rounded-xl border bg-surface p-5">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">{title}</h2>
         <span className="text-sm text-slate-500 tabular-nums">{format(total)}</span>
       </div>
-      <div className="flex h-28 items-end gap-1">
+      <div className="flex h-36 items-end gap-1.5 rounded-xl bg-[#0b1437]/60 p-3" style={{ backgroundImage: "linear-gradient(127deg, #060b26 19%, #1a1f37 77%)" }}>
         {points.map((p) => (
           <div
             key={p.date}
             title={`${p.date}: ${format(p.value)}`}
-            className="flex-1 rounded-t bg-teal-500/80"
+            className="flex-1 rounded-full bg-gradient-to-t from-[#0075ff] to-[#21d4fd]"
             style={{ height: `${Math.max(2, (p.value / max) * 100)}%` }}
           />
         ))}

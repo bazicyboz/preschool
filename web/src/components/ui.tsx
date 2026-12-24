@@ -11,10 +11,10 @@ export function Field({ label, error, children }: { label: string; error?: strin
 }
 
 export const inputClass =
-  "rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
+  "rounded-xl border border-slate-300 bg-field px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
 
 export const buttonClass =
-  "rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60";
+  "rounded-xl bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function StageBadge({ name, color }: { name: string; color?: string | null }) {
   return (

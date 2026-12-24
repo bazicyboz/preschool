@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { BarChart3, Languages, LayoutDashboard, LogOut, Sparkles, Users } from "lucide-react";
 import { useSession } from "./AppProviders";
 
 /** Signed-in layout: navigation, language switch and sign-out. Sends signed-out users to the login page. */
@@ -17,39 +18,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [ready, me, locale, router]);
 
   if (!ready || !me) {
-    return <p className="p-8 text-slate-500">{t.loading}</p>;
+    return (
+      <div className="theme-vision min-h-screen">
+        <p className="p-8 text-slate-500">{t.loading}</p>
+      </div>
+    );
   }
 
   const nav = [
-    { href: `/${locale}`, label: t.dashboard, show: true },
-    { href: `/${locale}/leads`, label: t.leads, show: can("crm.lead.read") },
-    { href: `/${locale}/reports`, label: t.reports.title, show: can("reports.report.read") },
+    { href: `/${locale}`, label: t.dashboard, icon: LayoutDashboard, show: true },
+    { href: `/${locale}/leads`, label: t.leads, icon: Users, show: can("crm.lead.read") },
+    { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },
   ];
+  const isActive = (href: string) =>
+    href === `/${locale}` ? pathname === href || pathname === `${href}/` : pathname.startsWith(href);
+  const current = nav.find((item) => isActive(item.href));
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="w-60 shrink-0 border-e border-slate-200 bg-white p-4">
-        <p className="mb-6 text-lg font-semibold text-teal-700">{t.appName}</p>
+    <div className="theme-vision flex min-h-screen">
+      <aside className="m-4 hidden w-64 shrink-0 flex-col rounded-xl bg-surface p-5 md:flex">
+        <p className="mb-6 flex items-center gap-2 border-b border-slate-200 pb-6 text-sm font-semibold uppercase tracking-widest">
+          <Sparkles className="size-4 text-teal-400" aria-hidden />
+          {t.appName}
+        </p>
         <nav className="flex flex-col gap-1">
           {nav
             .filter((item) => item.show)
-            .map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`rounded-md px-3 py-2 text-sm ${pathname === item.href ? "bg-teal-50 font-medium text-teal-800" : "text-slate-700 hover:bg-slate-100"}`}
-              >
-                {item.label}
-              </Link>
-            ))}
+            .map((item) => {
+              const active = isActive(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${active ? "bg-slate-100 font-medium text-slate-900" : "text-slate-600 hover:bg-slate-50"}`}
+                >
+                  <span className={`flex size-8 items-center justify-center rounded-xl ${active ? "bg-brand text-white" : "bg-[#1a1f37] text-teal-400"}`}>
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  {item.label}
+                </Link>
+              );
+            })}
         </nav>
       </aside>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-end gap-4 border-b border-slate-200 bg-white px-6 py-3 text-sm">
-          <span className="text-slate-600">
+        <header className="mx-4 mt-4 flex flex-wrap items-center gap-4 px-2 py-3 text-sm md:ms-0">
+          <div className="me-auto">
+            <p className="text-xs text-slate-500">{t.appName}</p>
+            <p className="font-semibold">{current?.label ?? t.dashboard}</p>
+          </div>
+          <span className="text-slate-500">
             {me.user.first_name} · {me.tenant?.name}
           </span>
-          <Link href={pathname.replace(/^\/(en|ar)/, `/${other}`)} className="text-teal-700 hover:underline">
+          <Link href={pathname.replace(/^\/(en|ar)/, `/${other}`)} className="flex items-center gap-1 text-slate-500 hover:text-slate-900">
+            <Languages className="size-4" aria-hidden />
             {t.language}
           </Link>
           <button
@@ -58,12 +82,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               await signOut();
               router.replace(`/${locale}/login`);
             }}
-            className="rounded-md border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-100"
+            className="flex items-center gap-1 text-slate-500 hover:text-slate-900"
           >
+            <LogOut className="size-4 rtl:-scale-x-100" aria-hidden />
             {t.signOut}
           </button>
         </header>
-        <main className="p-6">{children}</main>
+        {/* Small screens: the same links as the sidebar, in a row. */}
+        <nav className="mx-4 flex gap-2 overflow-x-auto md:hidden">
+          {nav
+            .filter((item) => item.show)
+            .map((item) => (
+              <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm ${isActive(item.href) ? "bg-brand text-white" : "bg-surface text-slate-600"}`}>
+                {item.label}
+              </Link>
+            ))}
+        </nav>
+        <main className="p-4 md:ps-0">{children}</main>
       </div>
     </div>
   );

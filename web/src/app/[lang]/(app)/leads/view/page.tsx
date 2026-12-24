@@ -59,7 +59,7 @@ export default function LeadPage() {
   return (
     <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
       <div className="flex flex-col gap-4 xl:col-span-1">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="rounded-xl border border-slate-200 bg-surface p-5">
           <p className="font-mono text-xs text-slate-500">{lead.lead_no}</p>
           <h1 className="mt-1 text-xl font-semibold">{lead.parent_first_name} {lead.parent_last_name}</h1>
           <dl className="mt-4 grid grid-cols-3 gap-2 text-sm">
@@ -70,7 +70,7 @@ export default function LeadPage() {
             <dt className="text-slate-500">{t.nextFollowUp}</dt><dd className="col-span-2">{formatDate(locale, lead.next_follow_up_at, true)}</dd>
           </dl>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="rounded-xl border border-slate-200 bg-surface p-5">
           <h2 className="mb-3 font-medium">{t.stage}</h2>
           <div className="flex flex-wrap gap-2">
             {stages.map((stage) => (
@@ -95,7 +95,7 @@ export default function LeadPage() {
           ) : null}
           {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="rounded-xl border border-slate-200 bg-surface p-5">
           <h2 className="mb-3 font-medium">{t.children}</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {(lead.children ?? []).map((c) => (
@@ -106,7 +106,7 @@ export default function LeadPage() {
       </div>
       <div className="flex flex-col gap-4 xl:col-span-2">
         {canEdit ? (
-          <form onSubmit={addActivity} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
+          <form onSubmit={addActivity} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-surface p-5">
             <h2 className="font-medium">{t.addNote}</h2>
             <div className="flex flex-wrap gap-3">
               <select className={inputClass} value={note.type} onChange={(e) => setNote({ ...note, type: e.target.value })} aria-label={t.type}>
@@ -118,7 +118,7 @@ export default function LeadPage() {
             <button className={`${buttonClass} self-start`}>{t.save}</button>
           </form>
         ) : null}
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="rounded-xl border border-slate-200 bg-surface p-5">
           <h2 className="mb-3 font-medium">{t.timeline}</h2>
           <ol className="flex flex-col gap-4">
             {(lead.activities ?? []).map((a) => (
