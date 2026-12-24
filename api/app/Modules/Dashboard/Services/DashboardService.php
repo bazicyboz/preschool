@@ -233,7 +233,7 @@ class DashboardService
         return array_values(array_filter($groups, fn ($g) => $g['count'] > 0));
     }
 
-    /** Two 14-day series for the charts below the tiles. */
+    /** 14-day series for the tile sparklines and the charts: enquiries, attendance % (null on days not marked) and collections. */
     private function trends(): array
     {
         $days = collect(range(13, 0))->map(fn ($n) => Carbon::parse($this->today)->subDays($n)->toDateString());
@@ -245,6 +245,15 @@ class DashboardService
             $rows = $this->schoolFilter(DB::table('leads')->where('tenant_id', $this->tenantId)->whereNull('deleted_at')->whereBetween('created_at', [$from, $to]))
                 ->selectRaw("DATE(CONVERT_TZ(created_at, '+00:00', '+04:00')) as d, COUNT(*) as n")->groupBy('d')->pluck('n', 'd');
             $trends['enquiries'] = $days->map(fn ($d) => ['date' => $d, 'value' => (int) ($rows[$d] ?? 0)])->all();
+        }
+        if ($this->can('attendance.student.read')) {
+            $rows = $this->schoolFilter(
+                DB::table('student_attendance')->join('class_sections', 'class_sections.id', '=', 'student_attendance.class_section_id')
+                    ->where('student_attendance.tenant_id', $this->tenantId)->whereBetween('student_attendance.date', [$days->first(), $this->today]),
+                'class_sections.school_id',
+            )->selectRaw("student_attendance.date as d, SUM(student_attendance.status IN ('PRESENT','LATE','HALF_DAY')) as present, COUNT(*) as marked")
+                ->groupBy('d')->get()->keyBy(fn ($r) => substr((string) $r->d, 0, 10));
+            $trends['attendance'] = $days->map(fn ($d) => ['date' => $d, 'value' => isset($rows[$d]) && $rows[$d]->marked > 0 ? round($rows[$d]->present / $rows[$d]->marked * 100, 1) : null])->all();
         }
         if ($this->can('finance.payment.read')) {
             $rows = $this->schoolFilter(DB::table('payments')->where('tenant_id', $this->tenantId)->whereIn('status', ['SUCCEEDED', 'PARTIALLY_REFUNDED'])->whereBetween('paid_at', [$from, $to]))

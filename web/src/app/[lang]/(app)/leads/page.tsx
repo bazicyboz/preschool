@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { buttonClass, inputClass, StageBadge } from "@/components/ui";
@@ -11,7 +12,14 @@ import type { Lead, Stage } from "@/lib/types";
 export default function LeadsPage() {
   const { locale, t, can } = useSession();
   const [stages, setStages] = useState<Stage[]>([]);
-  const [search, setSearch] = useState("");
+  // The top bar's search box opens this page with ?search=.
+  const urlSearch = useSearchParams().get("search") ?? "";
+  const [search, setSearch] = useState(urlSearch);
+  const [seenUrlSearch, setSeenUrlSearch] = useState(urlSearch);
+  if (urlSearch !== seenUrlSearch) {
+    setSeenUrlSearch(urlSearch);
+    setSearch(urlSearch);
+  }
   const [stageId, setStageId] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Paginated<Lead> | null>(null);

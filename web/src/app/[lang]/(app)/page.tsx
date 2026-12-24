@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, GraduationCap, GripVertical, Plus, SlidersHorizontal } from "lucide-react";
 import { useSession } from "@/components/AppProviders";
+import { AreaChart, Ring } from "@/components/AreaChart";
 import { api } from "@/lib/api";
-import { buttonClass } from "@/components/ui";
 
 type Tile = {
   key: string;
@@ -20,21 +21,37 @@ type Tile = {
 };
 type ApprovalItem = { id: string; title: string | null; detail?: string | null; amount?: string; start_date?: string; end_date?: string };
 type Approval = { type: string; count: number; link: string; items: ApprovalItem[] };
-type Point = { date: string; value: number };
+type Point = { date: string; value: number | null };
 type Dashboard = {
   date: string;
   tiles: Tile[];
   customised: boolean;
   approvals: Approval[];
-  trends: { enquiries?: Point[]; collections?: Point[] };
+  trends: { enquiries?: Point[]; collections?: Point[]; attendance?: Point[] };
 };
 type LayoutRow = { key: string; visible: boolean };
 
 /** Pages that exist in this web app so far; other tiles show their number without a link. */
 const PAGES = ["/leads"];
 
+/** The four colour cards, in order: blue, green, purple, navy. */
+const CARD_COLOURS = [
+  { bg: "linear-gradient(160deg, #3d8bfd 0%, #1f6fe0 100%)", shadow: "#1f6fe0", dot: "#2f80ed" },
+  { bg: "linear-gradient(160deg, #6cc3a2 0%, #46a684 100%)", shadow: "#46a684", dot: "#4fae8c" },
+  { bg: "linear-gradient(160deg, #9a8cfa 0%, #7a6af0 100%)", shadow: "#7a6af0", dot: "#8b7cf6" },
+  { bg: "linear-gradient(160deg, #3a42c4 0%, #262c96 100%)", shadow: "#262c96", dot: "#2c33a6" },
+];
+
+/** Tinted blocks for what waits on the user's OK. */
+const APPROVAL_TINTS: Record<string, { bg: string; fg: string }> = {
+  refund: { bg: "#fff3ec", fg: "#c85a26" },
+  leave: { bg: "#e8f7f4", fg: "#177a70" },
+  admission: { bg: "#f1effe", fg: "#5a4bd6" },
+  lesson_plan: { bg: "#f4f4f9", fg: "#5d5b78" },
+};
+
 export default function DashboardPage() {
-  const { t, me, locale } = useSession();
+  const { t, me, locale, can } = useSession();
   const d = t.dash;
   const [data, setData] = useState<Dashboard | null>(null);
   const [editing, setEditing] = useState<LayoutRow[] | null>(null);
@@ -42,8 +59,8 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   const number = useCallback(
-    (value: number | string) =>
-      new Intl.NumberFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { maximumFractionDigits: 2 }).format(Number(value)),
+    (value: number | string, digits = 0) =>
+      new Intl.NumberFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value)),
     [locale],
   );
 
@@ -66,8 +83,7 @@ export default function DashboardPage() {
       return next;
     });
 
-  const toggle = (index: number) =>
-    setEditing((rows) => rows && rows.map((row, i) => (i === index ? { ...row, visible: !row.visible } : row)));
+  const toggle = (index: number) => setEditing((rows) => rows && rows.map((row, i) => (i === index ? { ...row, visible: !row.visible } : row)));
 
   const save = () => {
     if (!editing) return;
@@ -90,170 +106,244 @@ export default function DashboardPage() {
       .catch(() => setError(d.saveFailed));
   };
 
-  const subline = (tile: Tile): string | null => {
-    if (tile.amount !== undefined) return `${tile.currency ?? "AED"} ${number(tile.amount)}`;
-    if (tile.of !== undefined && tile.not_marked) return `${tile.not_marked} ${d.notMarked}`;
-    if (tile.this_week !== undefined) return `${number(tile.this_week)} ${d.thisWeek}`;
-    if (tile.overdue) return `${number(tile.overdue)} ${d.overdueCount}`;
-    return null;
+  const money = (tile: Tile) => `${tile.currency ?? "AED"} ${number(tile.amount ?? 0)}`;
+  const pct = (part: number, whole?: number) => (whole ? Math.round((part / whole) * 100) : null);
+
+  /** The big figure, the line under it and the small badge for a tile. */
+  const view = (tile: Tile): { value: string; sub: string | null; badge: string | null } => {
+    switch (tile.key) {
+      case "children_present":
+        return { value: `${number(tile.value)} / ${number(tile.of ?? 0)}`, sub: tile.not_marked ? `${number(tile.not_marked)} ${d.notMarked}` : null, badge: pct(tile.value, tile.of) === null ? null : `${pct(tile.value, tile.of)}%` };
+      case "staff_in":
+        return { value: `${number(tile.value)} / ${number(tile.of ?? 0)}`, sub: null, badge: pct(tile.value, tile.of) === null ? null : `${pct(tile.value, tile.of)}%` };
+      case "fees_overdue":
+        return { value: money(tile), sub: `${number(tile.value)} ${d.invoices}`, badge: null };
+      case "collected_today":
+        return { value: money(tile), sub: `${number(tile.value)} ${d.payments}`, badge: null };
+      case "new_enquiries":
+        return { value: number(tile.value), sub: `${number(tile.this_week ?? 0)} ${d.thisWeek}`, badge: null };
+      case "follow_ups_due":
+        return { value: number(tile.value), sub: tile.overdue ? `${number(tile.overdue)} ${d.overdueCount}` : null, badge: null };
+      default:
+        return { value: number(tile.value), sub: null, badge: null };
+    }
   };
 
-  const visibleTiles = data?.tiles.filter((tile) => tile.visible) ?? [];
+  /** The sparkline under a card's title, where the dashboard sends a 14-day series for it. */
+  const series = (key: string): (number | null)[] | null => {
+    const source = { children_present: data?.trends.attendance, new_enquiries: data?.trends.enquiries, collected_today: data?.trends.collections }[key];
+    return source ? source.map((p) => p.value) : null;
+  };
+
+  const shown = data?.tiles.filter((tile) => tile.visible) ?? [];
+  const cards = shown.slice(0, 4);
+  const stats = shown.slice(4);
+  const waiting = data?.approvals.reduce((sum, group) => sum + group.count, 0) ?? 0;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? d.goodMorning : hour < 17 ? d.goodAfternoon : d.goodEvening;
+  const school = me?.schools.length === 1 ? (locale === "ar" && me.schools[0].name_ar) || me.schools[0].name_en : me?.tenant?.name;
+  const dateLine = data
+    ? new Intl.DateTimeFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dubai" }).format(new Date(`${data.date}T12:00:00+04:00`))
+    : "";
+
+  const cardBody = (tile: Tile, i: number) => {
+    const colour = CARD_COLOURS[i % CARD_COLOURS.length];
+    const v = view(tile);
+    const line = series(tile.key);
+    const ring = !line && tile.of ? tile.value / tile.of : null;
+    return (
+      <div className="relative flex min-h-40 flex-col overflow-hidden rounded-[18px] p-3.5 text-white" style={{ background: colour.bg, boxShadow: `0 14px 24px -16px ${colour.shadow}` }}>
+        <div className="relative z-10 flex items-center justify-between gap-2 text-xs font-semibold">
+          <span>{d.tiles[tile.key] ?? tile.key}</span>
+          {v.badge && <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] tabular-nums" dir="ltr">{v.badge}</span>}
+        </div>
+        {line && <AreaChart values={line} color="#ffffff" height={56} fillOpacity={0.35} strokeWidth={1.6} className="absolute inset-x-0 top-9 w-full" />}
+        {ring !== null && <div className="mx-auto mt-2"><Ring share={ring} /></div>}
+        <div className="relative z-10 mt-auto">
+          <div className="text-2xl font-bold tracking-tight tabular-nums" dir="ltr">{v.value}</div>
+          {v.sub && <div className="text-xs text-white/85">{v.sub}</div>}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <section className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            {t.welcome}, {me?.user.first_name}
-          </h1>
-          {data && <p className="text-sm text-slate-500">{d.today}</p>}
-        </div>
-        {data && !editing && (
-          <button type="button" onClick={startCustomizing} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm hover:bg-slate-50">
-            {d.customize}
-          </button>
-        )}
-      </header>
-
-      {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {!data && !error && <p className="text-slate-500">{t.loading}</p>}
-
-      {editing && (
-        <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
-          <p className="mb-3 text-sm text-slate-600">{d.customizeHelp}</p>
-          <ol className="flex flex-col gap-2">
-            {editing.map((row, index) => (
-              <li
-                key={row.key}
-                draggable
-                onDragStart={() => setDragged(index)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragged !== null && dragged !== index) {
-                    move(dragged, index);
-                    setDragged(index);
-                  }
-                }}
-                onDragEnd={() => setDragged(null)}
-                className={`flex items-center gap-3 rounded-lg border bg-white px-3 py-2 ${dragged === index ? "border-teal-500 shadow" : "border-slate-200"} ${row.visible ? "" : "opacity-60"}`}
-              >
-                <span aria-hidden className="cursor-grab select-none text-slate-400">⠿</span>
-                <label className="flex flex-1 items-center gap-2 text-sm">
-                  <input type="checkbox" checked={row.visible} onChange={() => toggle(index)} aria-label={row.visible ? d.hide : d.show} />
-                  {d.tiles[row.key] ?? row.key}
-                </label>
-                <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={d.moveUp} className="rounded px-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30">
-                  ↑
-                </button>
-                <button type="button" onClick={() => move(index, index + 1)} disabled={index === editing.length - 1} aria-label={d.moveDown} className="rounded px-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30">
-                  ↓
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={save} className={buttonClass}>
-              {d.done}
+    <div className="-m-5 flex flex-wrap sm:-m-7">
+      <section className="flex min-w-0 flex-[1_1_360px] flex-col gap-5 border-e border-[#f0eff6] p-5 sm:p-7 lg:max-w-[440px]">
+        <div className="flex items-center gap-3">
+          <span className="flex size-8 items-center justify-center rounded-[10px] bg-teal-50 text-brand">
+            <GraduationCap className="size-[18px]" aria-hidden />
+          </span>
+          <h1 className="flex-1 truncate text-lg font-semibold">{me?.tenant?.name ?? t.appName}</h1>
+          {data && (
+            <button
+              type="button"
+              onClick={editing ? save : startCustomizing}
+              className={`flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-semibold ${editing ? "bg-brand text-white" : "bg-teal-50 text-brand hover:bg-teal-100"}`}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden />
+              {editing ? d.done : d.customize}
             </button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
-              {t.cancel}
-            </button>
-            {data?.customised && (
-              <button type="button" onClick={reset} className="ms-auto rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
-                {d.reset}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {data && !editing && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {visibleTiles.map((tile) => {
-            const body = (
-              <>
-                <p className="text-sm text-slate-500">{d.tiles[tile.key] ?? tile.key}</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums">
-                  {number(tile.value)}
-                  {tile.of !== undefined && <span className="text-lg font-normal text-slate-400"> / {number(tile.of)}</span>}
-                </p>
-                {subline(tile) && <p className="mt-1 text-sm text-slate-500">{subline(tile)}</p>}
-              </>
-            );
-            const path = tile.link.split("?")[0];
-            return PAGES.includes(path) ? (
-              <Link key={tile.key} href={`/${locale}${tile.link}`} className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-teal-400">
-                {body}
-              </Link>
-            ) : (
-              <div key={tile.key} className="rounded-xl border border-slate-200 bg-white p-5">
-                {body}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {data && !editing && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="mb-3 font-semibold">{d.needsYourOk}</h2>
-          {data.approvals.length === 0 ? (
-            <p className="text-sm text-slate-500">{d.nothingWaiting}</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-slate-100">
-              {data.approvals.map((group) => (
-                <li key={group.type} className="py-3">
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    {d.approvals[group.type] ?? group.type}
-                    <span className="rounded-full bg-amber-100 px-2 text-xs text-amber-800 tabular-nums">{group.count}</span>
-                  </p>
-                  <ul className="mt-1 text-sm text-slate-600">
-                    {group.items.map((item) => (
-                      <li key={item.id}>
-                        {item.title}
-                        {item.amount && ` · AED ${number(item.amount)}`}
-                        {item.start_date && ` · ${item.start_date} → ${item.end_date}`}
-                        {item.detail && ` · ${item.detail}`}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ul>
           )}
         </div>
-      )}
 
-      {data && !editing && (data.trends.enquiries || data.trends.collections) && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {data.trends.enquiries && <Bars title={`${d.enquiries} · ${d.trends}`} points={data.trends.enquiries} format={number} />}
-          {data.trends.collections && <Bars title={`${d.collections} · ${d.trends}`} points={data.trends.collections} format={number} />}
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {!data && !error && <p className="text-sm text-slate-500">{t.loading}</p>}
+
+        {editing && (
+          <div className="flex flex-col gap-2">
+            <p className="mb-1 text-[13px] leading-relaxed text-[#6b6985]">{d.customizeHelp} {d.cardsHint}</p>
+            <ol className="flex flex-col gap-2">
+              {editing.map((row, index) => (
+                <li
+                  key={row.key}
+                  draggable
+                  onDragStart={() => setDragged(index)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragged !== null && dragged !== index) {
+                      move(dragged, index);
+                      setDragged(index);
+                    }
+                  }}
+                  onDragEnd={() => setDragged(null)}
+                  className={`flex items-center gap-2.5 rounded-[14px] border bg-[#f7f6fc] px-3 py-2 ${dragged === index ? "border-brand" : "border-transparent"} ${row.visible ? "" : "opacity-55"}`}
+                >
+                  <GripVertical className="size-4 cursor-grab text-[#a4a2bb]" aria-hidden />
+                  <label className="flex flex-1 items-center gap-2 text-sm">
+                    <input type="checkbox" checked={row.visible} onChange={() => toggle(index)} className="size-4 accent-[#6c5ce7]" />
+                    {d.tiles[row.key] ?? row.key}
+                  </label>
+                  <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={d.moveUp} className="flex size-8 items-center justify-center rounded-lg bg-white text-brand disabled:opacity-30">
+                    <ArrowUp className="size-4" aria-hidden />
+                  </button>
+                  <button type="button" onClick={() => move(index, index + 1)} disabled={index === editing.length - 1} aria-label={d.moveDown} className="flex size-8 items-center justify-center rounded-lg bg-white text-brand disabled:opacity-30">
+                    <ArrowDown className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={save} className="h-10 rounded-xl bg-brand px-5 text-sm font-semibold text-white hover:brightness-110">{d.done}</button>
+              <button type="button" onClick={() => setEditing(null)} className="h-10 rounded-xl px-4 text-sm text-[#6b6985] hover:bg-slate-50">{t.cancel}</button>
+              {data?.customised && <button type="button" onClick={reset} className="ms-auto h-10 rounded-xl px-4 text-sm text-[#6b6985] hover:bg-slate-50">{d.reset}</button>}
+            </div>
+          </div>
+        )}
+
+        {data && !editing && (
+          <>
+            <div className="grid grid-cols-2 gap-3.5">
+              {cards.map((tile, i) =>
+                PAGES.includes(tile.link.split("?")[0]) ? (
+                  <Link key={tile.key} href={`/${locale}${tile.link}`} className="block rounded-[18px] transition hover:-translate-y-0.5">
+                    {cardBody(tile, i)}
+                  </Link>
+                ) : (
+                  <div key={tile.key}>{cardBody(tile, i)}</div>
+                ),
+              )}
+            </div>
+            {stats.length > 0 && (
+              <div>
+                <h2 className="mb-1.5 mt-1 text-[13px] font-medium text-[#8a88a6]">{d.statistics}</h2>
+                <dl className="grid grid-cols-2 gap-x-5">
+                  {stats.map((tile) => {
+                    const v = view(tile);
+                    return (
+                      <div key={tile.key} className="flex flex-col-reverse border-b border-[#efeef5] py-3.5">
+                        <dt className="mt-0.5 text-[13px] text-[#6b6985]">
+                          {d.tiles[tile.key] ?? tile.key}
+                          {v.sub && <span className="text-[#a4a2bb]"> · {v.sub}</span>}
+                        </dt>
+                        <dd className="text-xl font-semibold tabular-nums" dir="ltr">{v.value}</dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="flex min-w-0 flex-[999_1_520px] flex-col">
+        <div className="flex flex-wrap items-center gap-4 border-b border-s-[3px] border-[#f0eff6] border-s-brand px-5 py-6 sm:px-7">
+          <div className="min-w-60 flex-1">
+            <p className="text-[28px] font-semibold leading-tight">{greeting}, {me?.user.first_name}</p>
+            <p className="mt-1.5 text-sm text-[#6b6985]">{[school, dateLine].filter(Boolean).join(" · ")}</p>
+          </div>
+          {can("crm.lead.create") && (
+            <Link href={`/${locale}/leads/new`} className="flex h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:brightness-110">
+              <Plus className="size-4" aria-hidden />
+              {d.newEnquiry}
+            </Link>
+          )}
         </div>
-      )}
-    </section>
+
+        {data && (
+          <div className="flex flex-col gap-6 px-5 py-6 sm:px-7">
+            <div>
+              <div className="mb-3 flex items-baseline gap-2.5">
+                <h2 className="text-lg font-semibold">{d.needsYourOk}</h2>
+                {waiting > 0 && <span className="text-sm text-[#8a88a6]">{number(waiting)} {d.requests}</span>}
+              </div>
+              {data.approvals.length === 0 ? (
+                <p className="rounded-[14px] bg-[#f7f6fc] p-4 text-sm text-[#6b6985]">{d.nothingWaiting}</p>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  {data.approvals.map((group) => {
+                    const tint = APPROVAL_TINTS[group.type] ?? APPROVAL_TINTS.lesson_plan;
+                    return (
+                      <div key={group.type} className="flex flex-col gap-1.5 rounded-[14px] p-4" style={{ background: tint.bg }}>
+                        <p className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: tint.fg }}>
+                          <span aria-hidden className="size-2 rounded-full" style={{ background: tint.fg }} />
+                          <span className="flex-1">{d.approvals[group.type] ?? group.type}</span>
+                          <span className="rounded-full bg-white px-2 text-xs tabular-nums">{number(group.count)}</span>
+                        </p>
+                        <ul className="flex flex-col gap-1">
+                          {group.items.map((item) => (
+                            <li key={item.id} className="text-sm">
+                              <span className="font-medium">{item.title}</span>
+                              {item.amount && <span className="text-[#6b6985]"> · AED {number(item.amount, 2)}</span>}
+                              {item.start_date && <span className="text-[#6b6985]" dir="ltr"> · {item.start_date}{item.end_date && item.end_date !== item.start_date ? ` → ${item.end_date}` : ""}</span>}
+                              {item.detail && <span className="block text-xs text-[#6b6985]">{item.detail}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {(data.trends.enquiries || data.trends.collections) && (
+              <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+                {data.trends.enquiries && <Trend title={`${d.enquiries} · ${d.lastDays}`} points={data.trends.enquiries} total={number(data.trends.enquiries.reduce((s, p) => s + (p.value ?? 0), 0))} />}
+                {data.trends.collections && <Trend title={`${d.collections} · ${d.lastDays}`} points={data.trends.collections} total={number(data.trends.collections.reduce((s, p) => s + (p.value ?? 0), 0))} />}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
-/** A small bar chart: one bar per day, the latest day at the reading end. */
-function Bars({ title, points, format }: { title: string; points: Point[]; format: (v: number) => string }) {
-  const max = Math.max(1, ...points.map((p) => p.value));
-  const total = points.reduce((sum, p) => sum + p.value, 0);
+function Trend({ title, points, total }: { title: string; points: Point[]; total: string }) {
+  const first = points[0]?.date.slice(5).split("-").reverse().join("/");
+  const last = points.at(-1)?.date.slice(5).split("-").reverse().join("/");
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <span className="text-sm text-slate-500 tabular-nums">{format(total)}</span>
+    <div className="rounded-2xl border border-[#f0eff6] p-4">
+      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+        <span className="font-semibold">{title}</span>
+        <span className="text-[#8a88a6] tabular-nums" dir="ltr">{total}</span>
       </div>
-      <div className="flex h-28 items-end gap-1">
-        {points.map((p) => (
-          <div
-            key={p.date}
-            title={`${p.date}: ${format(p.value)}`}
-            className="flex-1 rounded-t bg-teal-500/80"
-            style={{ height: `${Math.max(2, (p.value / max) * 100)}%` }}
-          />
-        ))}
+      <AreaChart values={points.map((p) => p.value)} color="#6c5ce7" height={80} className="mt-2.5 w-full" />
+      <div className="mt-1 flex justify-between text-[11px] text-[#a4a2bb]" dir="ltr">
+        <span>{first}</span>
+        <span>{last}</span>
       </div>
     </div>
   );

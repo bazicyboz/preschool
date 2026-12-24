@@ -22,7 +22,8 @@ it('shows today\'s tiles in the default order with numbers', function () {
         ->and($tiles->firstWhere('key', 'children_present'))->toMatchArray(['value' => 1, 'of' => 2, 'not_marked' => 1, 'visible' => true])
         ->and($tiles->firstWhere('key', 'collected_today')['visible'])->toBeFalse()
         ->and($data['customised'])->toBeFalse()
-        ->and($data['trends'])->toHaveKeys(['enquiries', 'collections']);
+        ->and($data['trends'])->toHaveKeys(['enquiries', 'collections', 'attendance'])
+        ->and(collect($data['trends']['attendance'])->last()['value'])->toEqual(100);
 });
 
 it('saves each user\'s own layout and resets it', function () {

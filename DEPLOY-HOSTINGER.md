@@ -92,6 +92,8 @@ It asks for the school group name, a short sign-in code for the group, the first
 
 The demo data and demo logins are never loaded on a production server.
 
+**Lost a password, or the invite link?** Run `php artisan preschool:reset-link` in the same `api` folder to see each school group's sign-in code and its School Admin emails, then `php artisan preschool:reset-link you@example.com` for a new one-time link (it expires in 30 minutes). Open it and choose a new password.
+
 ## 7. Cron job (once)
 
 hPanel → **Advanced** → **Cron Jobs** → **Custom**, every minute (`* * * * *`):

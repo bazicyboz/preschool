@@ -41,8 +41,8 @@ export function SetPasswordForm({ mode }: { mode: "invite" | "reset" }) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+    <main className="theme-light flex min-h-screen items-center justify-center p-6">
+      <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-4 panel-shadow rounded-[28px] bg-white p-8">
         <h1 className="text-xl font-semibold text-teal-700">{mode === "invite" ? s.inviteTitle : s.resetTitle}</h1>
         {!token ? (
           <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{s.missingToken}</p>
