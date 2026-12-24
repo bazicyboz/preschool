@@ -157,10 +157,10 @@ export default function DashboardPage() {
           <span>{d.tiles[tile.key] ?? tile.key}</span>
           {v.badge && <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] tabular-nums" dir="ltr">{v.badge}</span>}
         </div>
-        {line && <AreaChart values={line} color="#ffffff" height={56} fillOpacity={0.35} strokeWidth={1.6} className="absolute inset-x-0 top-9 w-full" />}
+        {line && <AreaChart values={line} color="#ffffff" height={46} fillOpacity={0.35} strokeWidth={1.6} className="absolute inset-x-0 top-[52px] w-full" />}
         {ring !== null && <div className="mx-auto mt-2"><Ring share={ring} /></div>}
         <div className="relative z-10 mt-auto">
-          <div className="text-2xl font-bold tracking-tight tabular-nums" dir="ltr">{v.value}</div>
+          <div className={`whitespace-nowrap font-bold tracking-tight tabular-nums ${v.value.length > 9 ? "text-xl" : "text-2xl"}`} dir="ltr">{v.value}</div>
           {v.sub && <div className="text-xs text-white/85">{v.sub}</div>}
         </div>
       </div>
@@ -174,7 +174,7 @@ export default function DashboardPage() {
           <span className="flex size-8 items-center justify-center rounded-[10px] bg-teal-50 text-brand">
             <GraduationCap className="size-[18px]" aria-hidden />
           </span>
-          <h1 className="flex-1 truncate text-lg font-semibold">{me?.tenant?.name ?? t.appName}</h1>
+          <h1 className="line-clamp-2 flex-1 text-base font-semibold leading-snug">{me?.tenant?.name ?? t.appName}</h1>
           {data && (
             <button
               type="button"
@@ -247,20 +247,20 @@ export default function DashboardPage() {
             {stats.length > 0 && (
               <div>
                 <h2 className="mb-1.5 mt-1 text-[13px] font-medium text-[#8a88a6]">{d.statistics}</h2>
-                <dl className="grid grid-cols-2 gap-x-5">
+                <ul className="grid grid-cols-2 gap-x-5">
                   {stats.map((tile) => {
                     const v = view(tile);
                     return (
-                      <div key={tile.key} className="flex flex-col-reverse border-b border-[#efeef5] py-3.5">
-                        <dt className="mt-0.5 text-[13px] text-[#6b6985]">
+                      <li key={tile.key} className="border-b border-[#efeef5] py-3.5">
+                        <p className="text-xl font-semibold tabular-nums"><bdi>{v.value}</bdi></p>
+                        <p className="mt-0.5 text-[13px] text-[#6b6985]">
                           {d.tiles[tile.key] ?? tile.key}
                           {v.sub && <span className="text-[#a4a2bb]"> · {v.sub}</span>}
-                        </dt>
-                        <dd className="text-xl font-semibold tabular-nums" dir="ltr">{v.value}</dd>
-                      </div>
+                        </p>
+                      </li>
                     );
                   })}
-                </dl>
+                </ul>
               </div>
             )}
           </>
@@ -270,7 +270,7 @@ export default function DashboardPage() {
       <section className="flex min-w-0 flex-[999_1_520px] flex-col">
         <div className="flex flex-wrap items-center gap-4 border-b border-s-[3px] border-[#f0eff6] border-s-brand px-5 py-6 sm:px-7">
           <div className="min-w-60 flex-1">
-            <p className="text-[28px] font-semibold leading-tight">{greeting}, {me?.user.first_name}</p>
+            <p className="text-[28px] font-semibold leading-tight">{greeting}{locale === "ar" ? "، " : ", "}<bdi>{me?.user.first_name}</bdi></p>
             <p className="mt-1.5 text-sm text-[#6b6985]">{[school, dateLine].filter(Boolean).join(" · ")}</p>
           </div>
           {can("crm.lead.create") && (
@@ -304,9 +304,9 @@ export default function DashboardPage() {
                         <ul className="flex flex-col gap-1">
                           {group.items.map((item) => (
                             <li key={item.id} className="text-sm">
-                              <span className="font-medium">{item.title}</span>
-                              {item.amount && <span className="text-[#6b6985]"> · AED {number(item.amount, 2)}</span>}
-                              {item.start_date && <span className="text-[#6b6985]" dir="ltr"> · {item.start_date}{item.end_date && item.end_date !== item.start_date ? ` → ${item.end_date}` : ""}</span>}
+                              <bdi className="font-medium">{item.title}</bdi>
+                              {item.amount && <span className="text-[#6b6985]"> · <bdi>AED {number(item.amount, 2)}</bdi></span>}
+                              {item.start_date && <span className="text-[#6b6985]"> · <bdi>{item.start_date}{item.end_date && item.end_date !== item.start_date ? ` → ${item.end_date}` : ""}</bdi></span>}
                               {item.detail && <span className="block text-xs text-[#6b6985]">{item.detail}</span>}
                             </li>
                           ))}
