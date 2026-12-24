@@ -162,6 +162,8 @@ export default function DashboardPage() {
   const money = (tile: { amount?: string | null; currency?: string }) => `${tile.currency ?? "AED"} ${number(tile.amount ?? 0)}`;
   const pct = (part: number | null, whole?: number) => (whole && part !== null ? Math.round((part / whole) * 100) : null);
   const badgePct = (part: number | null, whole?: number) => (pct(part, whole) === null ? null : `${pct(part, whole)}%`);
+  /** "1 payment", "3 payments": the word in d.one when the count is one. */
+  const count = (n: number, word: "payments" | "invoices" | "refundsCount" | "children" | "conversations") => `${number(n)} ${n === 1 ? d.one[word] ?? d[word] : d[word]}`;
   const fraction = (tile: Tile) => `${number(tile.value ?? 0)} / ${number(tile.of ?? 0)}`;
   const clock = useCallback(
     (iso: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dubai" }).format(new Date(iso)),
@@ -198,14 +200,14 @@ export default function DashboardPage() {
       case "fees_overdue":
       case "invoices_due_week":
       case "fees_due":
-        return { value: money(tile), sub: tile.key === "fees_due" && tile.next_due ? `${d.nextDue} ${day(tile.next_due)}` : `${number(n)} ${d.invoices}`, badge: null };
+        return { value: money(tile), sub: tile.key === "fees_due" && tile.next_due ? `${d.nextDue} ${day(tile.next_due)}` : count(n, "invoices"), badge: null };
       case "collected_today":
       case "payments_pending":
-        return { value: money(tile), sub: `${number(n)} ${d.payments}`, badge: null };
+        return { value: money(tile), sub: count(n, "payments"), badge: null };
       case "collected_month":
         return { value: money(tile), sub: tile.due ? `AED ${number(tile.due)} ${d.dueThisMonth}` : null, badge: tile.due && Number(tile.due) > 0 ? `${Math.round((Number(tile.amount) / Number(tile.due)) * 100)}%` : null };
       case "refunds_to_pay":
-        return { value: money(tile), sub: `${number(n)} ${d.refundsCount}`, badge: null };
+        return { value: money(tile), sub: count(n, "refundsCount"), badge: null };
       case "new_enquiries":
         return { value: number(n), sub: `${number(tile.this_week ?? 0)} ${d.thisWeek}`, badge: null };
       case "follow_ups_due":
@@ -217,14 +219,14 @@ export default function DashboardPage() {
       case "lesson_plans_next_week":
         return { value: fraction(tile), sub: d.classesPlanned, badge: badgePct(tile.value, tile.of) };
       case "unread_messages":
-        return { value: number(n), sub: tile.conversations ? `${number(tile.conversations)} ${d.conversations}` : null, badge: null };
+        return { value: number(n), sub: tile.conversations ? count(tile.conversations, "conversations") : null, badge: null };
       case "observations_week":
       case "my_observations_week":
         return { value: number(n), sub: tile.shared ? `${number(tile.shared)} ${d.shared}` : null, badge: null };
       case "class_allergies":
         return { value: number(n), sub: tile.severe ? `${number(tile.severe)} ${d.severe}` : null, badge: null };
       case "next_stop":
-        return { value: tile.name ?? d.noTrip, sub: tile.name ? [tile.time, typeof tile.children === "number" ? `${number(tile.children)} ${d.children}` : null].filter(Boolean).join(" · ") : null, badge: null };
+        return { value: tile.name ?? d.noTrip, sub: tile.name ? [tile.time, typeof tile.children === "number" ? count(tile.children, "children") : null].filter(Boolean).join(" · ") : null, badge: null };
       case "children_today": {
         const kids = Array.isArray(tile.children) ? tile.children : [];
         return { value: fraction(tile), sub: kids.map((c) => `${childName(c)}: ${childStatus(c)}`).join(" · ") || null, badge: badgePct(tile.value, tile.of) };
@@ -258,7 +260,10 @@ export default function DashboardPage() {
     const colour = CARD_COLOURS[i % CARD_COLOURS.length];
     const v = view(tile);
     const line = series(tile.key);
-    const ring = !line && tile.of ? Math.min(1, (tile.value ?? 0) / tile.of) : null;
+    // A ring shows how much is done, so for logs still to write it shows the share written.
+    const done = tile.key === "daily_logs_to_write" ? (tile.of ?? 0) - (tile.value ?? 0) : tile.value ?? 0;
+    const ring = !line && tile.of ? Math.min(1, Math.max(0, done / tile.of)) : null;
+    const size = tile.key === "next_stop" ? "line-clamp-2 text-lg leading-tight" : `whitespace-nowrap ${v.value.length > 12 ? "text-lg" : v.value.length > 9 ? "text-xl" : "text-2xl"}`;
     return (
       <div className="relative flex min-h-40 flex-col overflow-hidden rounded-[18px] p-3.5 text-white" style={{ background: colour.bg, boxShadow: `0 14px 24px -16px ${colour.shadow}` }}>
         <div className="relative z-10 flex items-center justify-between gap-2 text-xs font-semibold">
@@ -268,7 +273,7 @@ export default function DashboardPage() {
         {line && <AreaChart values={line} color="#ffffff" height={46} fillOpacity={0.35} strokeWidth={1.6} className="absolute inset-x-0 top-[52px] w-full" />}
         {ring !== null && <div className="mx-auto mt-2"><Ring share={ring} /></div>}
         <div className="relative z-10 mt-auto">
-          <div className={`truncate font-bold tracking-tight tabular-nums ${v.value.length > 9 ? "text-xl" : "text-2xl"}`}><bdi>{v.value}</bdi></div>
+          <div className={`font-bold tracking-tight tabular-nums ${size}`}><bdi>{v.value}</bdi></div>
           {v.sub && <div className="line-clamp-2 text-xs text-white/85">{v.sub}</div>}
         </div>
       </div>
@@ -441,8 +446,8 @@ export default function DashboardPage() {
                               item.kind ? d.kinds[item.kind] ?? item.kind : null,
                               item.amount ? `AED ${number(item.amount, 2)}` : null,
                               item.time ?? when(item.at),
-                              typeof item.children === "number" ? `${number(item.children)} ${d.children}` : null,
-                              item.unread ? `${number(item.unread)}` : null,
+                              typeof item.children === "number" ? count(item.children, "children") : null,
+                              item.unread ? `${number(item.unread)} ${d.newCount}` : null,
                             ].filter(Boolean);
                             return (
                               <li key={item.id} className="text-sm">
