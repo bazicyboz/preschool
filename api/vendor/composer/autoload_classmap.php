@@ -115,6 +115,7 @@ return array(
     'App\\Modules\\Parent\\Http\\Controllers\\PortalAccessController' => $baseDir . '/app/Modules/Parent/Http/Controllers/PortalAccessController.php',
     'App\\Modules\\Parent\\Services\\ParentAccess' => $baseDir . '/app/Modules/Parent/Services/ParentAccess.php',
     'App\\Modules\\Platform\\Console\\InstallSchool' => $baseDir . '/app/Modules/Platform/Console/InstallSchool.php',
+    'App\\Modules\\Platform\\Console\\ResetLink' => $baseDir . '/app/Modules/Platform/Console/ResetLink.php',
     'App\\Modules\\Platform\\Http\\Controllers\\HealthController' => $baseDir . '/app/Modules/Platform/Http/Controllers/HealthController.php',
     'App\\Modules\\Reports\\Console\\PruneExports' => $baseDir . '/app/Modules/Reports/Console/PruneExports.php',
     'App\\Modules\\Reports\\Exports\\ExportWriter' => $baseDir . '/app/Modules/Reports/Exports/ExportWriter.php',

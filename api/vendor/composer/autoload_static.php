@@ -667,6 +667,7 @@ class ComposerStaticInit144d0a89f985abcc04a69d710660faec
         'App\\Modules\\Parent\\Http\\Controllers\\PortalAccessController' => __DIR__ . '/../..' . '/app/Modules/Parent/Http/Controllers/PortalAccessController.php',
         'App\\Modules\\Parent\\Services\\ParentAccess' => __DIR__ . '/../..' . '/app/Modules/Parent/Services/ParentAccess.php',
         'App\\Modules\\Platform\\Console\\InstallSchool' => __DIR__ . '/../..' . '/app/Modules/Platform/Console/InstallSchool.php',
+        'App\\Modules\\Platform\\Console\\ResetLink' => __DIR__ . '/../..' . '/app/Modules/Platform/Console/ResetLink.php',
         'App\\Modules\\Platform\\Http\\Controllers\\HealthController' => __DIR__ . '/../..' . '/app/Modules/Platform/Http/Controllers/HealthController.php',
         'App\\Modules\\Reports\\Console\\PruneExports' => __DIR__ . '/../..' . '/app/Modules/Reports/Console/PruneExports.php',
         'App\\Modules\\Reports\\Exports\\ExportWriter' => __DIR__ . '/../..' . '/app/Modules/Reports/Exports/ExportWriter.php',
