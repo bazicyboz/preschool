@@ -19,6 +19,8 @@ class ExportJob extends Model
 
     protected $guarded = ['id', 'tenant_id'];
 
+    protected $hidden = ['storage_key'];
+
     /** Allowed values of each ENUM column, mirrored from the schema. */
     public const ENUMS = [
         'status' => ['QUEUED', 'RUNNING', 'DONE', 'FAILED', 'EXPIRED'],
