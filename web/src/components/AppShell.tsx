@@ -23,6 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const nav = [
     { href: `/${locale}`, label: t.dashboard, show: true },
     { href: `/${locale}/leads`, label: t.leads, show: can("crm.lead.read") },
+    { href: `/${locale}/reports`, label: t.reports.title, show: can("reports.report.read") },
   ];
 
   return (

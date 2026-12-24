@@ -14,7 +14,7 @@ Database details and passwords go only into `api/.env` on the server. Never put 
 | Part | On Hostinger web hosting |
 | --- | --- |
 | API | PHP 8.3, from `api/public/index.php` through the root `.htaccess` |
-| Web app | Static HTML and JavaScript in `site/` (all current screens work: sign-in, dashboard with Customize, leads, set password) |
+| Web app | Static HTML and JavaScript in `site/` (all current screens work: sign-in, dashboard with Customize, leads, reports with downloads, set password) |
 | Database | Hostinger's MariaDB. The schema and all tests are checked on MariaDB 10.11 in CI |
 | Scheduled jobs and queue | One cron job every minute runs Laravel's scheduler, which also sends queued emails |
 | Not possible on this plan | A long-running queue worker, WebSockets, server-side rendering. None of these are needed today |
@@ -24,7 +24,7 @@ Database details and passwords go only into `api/.env` on the server. Never put 
 hPanel → **Websites** → your site → **Advanced** → **PHP Configuration**:
 
 1. Choose **PHP 8.3**.
-2. Under **PHP extensions**, make sure `intl`, `sodium`, `fileinfo`, `mbstring` and `pdo_mysql` are ticked.
+2. Under **PHP extensions**, make sure `intl`, `sodium`, `fileinfo`, `mbstring`, `pdo_mysql`, `zip` and `gd` are ticked (`zip` and `gd` are for Excel and PDF report downloads).
 
 ## 2. Database (once)
 
@@ -100,7 +100,7 @@ hPanel → **Advanced** → **Cron Jobs** → **Custom**, every minute (`* * * *
 /usr/bin/php /home/<user>/domains/<your-site-folder>/public_html/api/artisan schedule:run >> /dev/null 2>&1
 ```
 
-This sends follow-up reminders, scheduled announcements and queued emails, and marks overdue invoices each night (Dubai time). Use the PHP 8.3 path from step 5 if `/usr/bin/php` is another version.
+This sends follow-up reminders, scheduled announcements and queued emails, builds large report downloads, marks overdue invoices each night and deletes report files older than 7 days (Dubai time). Use the PHP 8.3 path from step 5 if `/usr/bin/php` is another version.
 
 ## 8. SSL (once)
 

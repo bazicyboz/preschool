@@ -8,6 +8,12 @@ return [
     | Shared hosting (Hostinger web hosting) has no long-running worker. With
     | this on, the scheduler drains the database queue every minute.
     */
+    'exports' => [
+        // Exports up to this many rows are made during the request; larger ones go to the queue.
+        'sync_limit' => (int) env('EXPORT_SYNC_LIMIT', 3000),
+        'keep_days' => (int) env('EXPORT_KEEP_DAYS', 7),
+    ],
+
     'queue_via_scheduler' => (bool) env('QUEUE_VIA_SCHEDULER', false),
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),

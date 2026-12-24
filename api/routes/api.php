@@ -29,6 +29,7 @@ use App\Modules\Iam\Http\Controllers\UserController;
 use App\Modules\Parent\Http\Controllers\ParentPortalController;
 use App\Modules\Parent\Http\Controllers\PortalAccessController;
 use App\Modules\Platform\Http\Controllers\HealthController;
+use App\Modules\Reports\Http\Controllers\ReportController;
 use App\Modules\Staff\Http\Controllers\LeaveController;
 use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Students\Http\Controllers\FamilyController;
@@ -318,4 +319,11 @@ Route::middleware('auth:api')->group(function () {
         Route::get('invoices', [ParentPortalController::class, 'invoices'])->middleware('permission:portal.invoice.read');
         Route::post('checkout', [ParentPortalController::class, 'checkout'])->middleware('permission:portal.payment.create');
     });
+
+    // Phase 8: reports and exports
+    Route::get('reports', [ReportController::class, 'index'])->middleware('permission:reports.report.read');
+    Route::get('reports/{key}', [ReportController::class, 'show'])->middleware('permission:reports.report.read');
+    Route::post('reports/{key}/exports', [ReportController::class, 'export'])->middleware('permission:reports.report.export');
+    Route::get('exports', [ReportController::class, 'exports'])->middleware('permission:reports.report.export');
+    Route::get('exports/{exportJob}/download', [ReportController::class, 'download'])->middleware('permission:reports.report.export');
 });

@@ -7,6 +7,24 @@ export const isLocale = (value: string): value is Locale =>
 export const dir = (locale: Locale) => (locale === "ar" ? "rtl" : "ltr");
 
 const en = {
+  reports: {
+    title: "Reports",
+    choose: "Choose a report",
+    from: "From",
+    to: "To",
+    run: "Show report",
+    download: "Download",
+    total: "Total",
+    noRows: "No data for this period.",
+    truncated: "Showing the first 500 rows. Downloads include every row.",
+    preparing: "Your download is being prepared. It will be ready here in a minute or two.",
+    recent: "Your recent downloads",
+    expired: "Expired",
+    failed: "Failed",
+    queued: "Preparing",
+    ready: "Ready",
+    rows: "rows",
+  },
   setPassword: {
     inviteTitle: "Set your password",
     resetTitle: "Choose a new password",
@@ -120,6 +138,24 @@ const en = {
 type Dictionary = typeof en;
 
 const ar: Dictionary = {
+  reports: {
+    title: "التقارير",
+    choose: "اختر تقريراً",
+    from: "من",
+    to: "إلى",
+    run: "عرض التقرير",
+    download: "تنزيل",
+    total: "الإجمالي",
+    noRows: "لا توجد بيانات لهذه الفترة.",
+    truncated: "يُعرض أول 500 صف. يتضمن التنزيل كل الصفوف.",
+    preparing: "يجري تجهيز الملف. سيكون جاهزاً هنا خلال دقيقة أو دقيقتين.",
+    recent: "تنزيلاتك الأخيرة",
+    expired: "منتهي الصلاحية",
+    failed: "تعذّر",
+    queued: "قيد التجهيز",
+    ready: "جاهز",
+    rows: "صفوف",
+  },
   setPassword: {
     inviteTitle: "عيّن كلمة المرور",
     resetTitle: "اختر كلمة مرور جديدة",

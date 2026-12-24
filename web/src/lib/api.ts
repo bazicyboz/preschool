@@ -75,6 +75,23 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
   return body as T;
 }
 
+/** Downloads a file from the API (with the sign-in token) and saves it in the browser. */
+export async function download(path: string, fallbackName: string) {
+  let response = await send(path);
+  if (response.status === 401 && (await refreshSession())) response = await send(path);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, body.message ?? response.statusText);
+  }
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function login(email: string, password: string, tenant?: string) {
   const body = await api<{ access_token: string }>("/auth/login", {
     method: "POST",
