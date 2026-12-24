@@ -9,15 +9,17 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The admin dashboard: today's numbers up top, what waits on the user's OK,
- * then two short trends. Every tile and approval is shown only to users who
- * hold its permission, and counts only the branches they can see.
+ * The dashboard each login opens on: today's numbers up top, what waits on
+ * the user (approvals for managers, a short list for other roles), then two
+ * short trends for the office roles. Which tiles a user gets depends on their
+ * role's view; every tile and approval also needs its permission, and counts
+ * only the branches the user can see. Each user arranges their own layout.
  */
 class DashboardService
 {
     public const LAYOUT_KEY = 'dashboard.layout';
 
-    /** Tile key => [permission, link]. Order here is the default order. */
+    /** Tile key => [permission (any of), link]. */
     public const TILES = [
         'children_present' => ['attendance.student.read', '/attendance'],
         'staff_in' => ['attendance.staff.read', '/attendance/staff'],
@@ -27,10 +29,67 @@ class DashboardService
         'applications_to_review' => ['admissions.application.read', '/applications'],
         'collected_today' => ['finance.payment.read', '/payments'],
         'leave_today' => ['staff.leave.read', '/leave-requests'],
+        'lesson_plans_to_approve' => ['academics.lesson_plan.approve', '/lesson-plans?status=SUBMITTED'],
+        'leave_requests_pending' => ['staff.leave.approve', '/leave-requests?status=PENDING'],
+        'observations_week' => ['academics.observation.read', '/observations'],
+        'converted_month' => ['crm.lead.read', '/leads?status=CONVERTED'],
+        'tours_week' => ['crm.follow_up.read', '/leads?follow_up=visit'],
+        'offers_out' => ['admissions.application.read', '/applications?status=OFFERED'],
+        'waitlisted' => ['admissions.application.read', '/applications?status=WAITLISTED'],
+        'lost_month' => ['crm.lead.read', '/leads?status=LOST'],
+        'collected_month' => ['finance.payment.read', '/payments'],
+        'invoices_due_week' => ['finance.invoice.read', '/invoices?status=ISSUED'],
+        'invoices_draft' => ['finance.invoice.read', '/invoices?status=DRAFT'],
+        'refunds_to_pay' => ['finance.refund.read', '/refunds?status=APPROVED'],
+        'discounts_pending' => ['finance.discount.read', '/discounts?status=PENDING'],
+        'payments_pending' => ['finance.payment.read', '/payments?status=PENDING'],
+        'class_present' => ['attendance.student.read', '/attendance'],
+        'daily_logs_to_write' => ['academics.daily_log.create', '/daily-logs'],
+        'unread_messages' => [['communication.message.read', 'portal.message.read'], '/messages'],
+        'my_observations_week' => ['academics.observation.read', '/observations'],
+        'lesson_plans_next_week' => ['academics.lesson_plan.read', '/lesson-plans'],
+        'class_allergies' => ['students.medical.read', '/students'],
+        'class_picked_up' => ['attendance.student.read', '/attendance'],
+        'picked_up' => ['attendance.student.read', '/attendance'],
+        'late_arrivals' => ['attendance.student.read', '/attendance?status=LATE'],
+        'tours_today' => ['crm.follow_up.read', '/leads?follow_up=visit'],
+        'trips_today' => ['transport.trip.read', '/driver'],
+        'children_on_board' => ['transport.trip.read', '/driver'],
+        'next_stop' => ['transport.trip.read', '/driver'],
+        'not_riding' => ['transport.trip.read', '/driver'],
+        'children_today' => ['portal.child.read', '/portal'],
+        'fees_due' => ['portal.invoice.read', '/portal/invoices'],
+        'daily_logs_week' => ['portal.child.read', '/portal'],
+        'attendance_term' => ['portal.child.read', '/portal'],
     ];
 
-    /** Shown by default; the rest start hidden until the user turns them on. */
-    public const DEFAULT_VISIBLE = ['children_present', 'staff_in', 'fees_overdue', 'new_enquiries', 'follow_ups_due', 'applications_to_review'];
+    /**
+     * Each login's dashboard: its tiles in their default order, and how many
+     * of them show before the user customises it.
+     */
+    public const VIEWS = [
+        'admin' => ['visible' => 6, 'tiles' => ['children_present', 'staff_in', 'fees_overdue', 'new_enquiries', 'follow_ups_due', 'applications_to_review', 'collected_today', 'leave_today']],
+        'principal' => ['visible' => 8, 'tiles' => ['children_present', 'staff_in', 'applications_to_review', 'lesson_plans_to_approve', 'leave_requests_pending', 'observations_week', 'fees_overdue', 'leave_today', 'collected_today', 'new_enquiries']],
+        'admissions' => ['visible' => 8, 'tiles' => ['new_enquiries', 'follow_ups_due', 'applications_to_review', 'converted_month', 'tours_week', 'offers_out', 'waitlisted', 'lost_month']],
+        'accounts' => ['visible' => 8, 'tiles' => ['collected_today', 'fees_overdue', 'collected_month', 'invoices_due_week', 'refunds_to_pay', 'discounts_pending', 'invoices_draft', 'payments_pending']],
+        'teacher' => ['visible' => 7, 'tiles' => ['class_present', 'daily_logs_to_write', 'unread_messages', 'my_observations_week', 'lesson_plans_next_week', 'class_allergies', 'class_picked_up']],
+        'reception' => ['visible' => 6, 'tiles' => ['children_present', 'picked_up', 'late_arrivals', 'new_enquiries', 'follow_ups_due', 'tours_today']],
+        'driver' => ['visible' => 4, 'tiles' => ['trips_today', 'children_on_board', 'next_stop', 'not_riding']],
+        'parent' => ['visible' => 5, 'tiles' => ['children_today', 'fees_due', 'unread_messages', 'daily_logs_week', 'attendance_term']],
+    ];
+
+    /** Which dashboard a role opens on; a user with several roles gets the first that matches. */
+    public const ROLE_VIEWS = [
+        'school_admin' => 'admin', 'principal' => 'principal', 'accountant' => 'accounts', 'admission_officer' => 'admissions',
+        'receptionist' => 'reception', 'teacher' => 'teacher', 'driver' => 'driver', 'parent' => 'parent',
+    ];
+
+    /** Views that show the 14-day charts. */
+    private const TREND_VIEWS = ['admin', 'principal', 'admissions', 'accounts'];
+
+    private ?string $view = null;
+
+    private ?RoleBoards $boards = null;
 
     private string $tenantId;
 
@@ -48,8 +107,10 @@ class DashboardService
     /** The tiles this user may see, in their saved order, each marked visible or not. */
     public function layout(): array
     {
-        $allowed = array_values(array_filter(array_keys(self::TILES), fn ($key) => $this->can(self::TILES[$key][0])));
-        $saved = UserPreference::query()->where('user_id', $this->user->id)->where('key', self::LAYOUT_KEY)->value('value');
+        $view = self::VIEWS[$this->view()];
+        $allowed = array_values(array_filter($view['tiles'], fn ($key) => $this->can(self::TILES[$key][0])));
+        $defaults = array_slice($view['tiles'], 0, $view['visible']);
+        $saved = UserPreference::query()->where('user_id', $this->user->id)->where('key', $this->layoutKey())->value('value');
 
         $rows = [];
         foreach ($saved['tiles'] ?? [] as $tile) {
@@ -59,16 +120,16 @@ class DashboardService
         }
         // Tiles the user has never arranged (new ones, or a first visit) go at the end with the default visibility.
         foreach ($allowed as $key) {
-            $rows[$key] ??= ['key' => $key, 'visible' => in_array($key, self::DEFAULT_VISIBLE, true)];
+            $rows[$key] ??= ['key' => $key, 'visible' => in_array($key, $defaults, true)];
         }
 
-        return ['tiles' => array_values($rows), 'customised' => $saved !== null];
+        return ['view' => $this->view(), 'tiles' => array_values($rows), 'customised' => $saved !== null];
     }
 
     public function saveLayout(array $tiles): array
     {
         UserPreference::query()->updateOrCreate(
-            ['user_id' => $this->user->id, 'key' => self::LAYOUT_KEY],
+            ['user_id' => $this->user->id, 'key' => $this->layoutKey()],
             ['value' => ['tiles' => array_map(fn ($t) => ['key' => $t['key'], 'visible' => (bool) $t['visible']], $tiles)]],
         );
 
@@ -77,7 +138,7 @@ class DashboardService
 
     public function resetLayout(): array
     {
-        UserPreference::query()->where('user_id', $this->user->id)->where('key', self::LAYOUT_KEY)->delete();
+        UserPreference::query()->where('user_id', $this->user->id)->where('key', $this->layoutKey())->delete();
 
         return $this->layout();
     }
@@ -92,11 +153,52 @@ class DashboardService
 
         return [
             'date' => $this->today,
+            'view' => $layout['view'],
             'tiles' => $tiles,
             'customised' => $layout['customised'],
             'approvals' => $this->approvals(),
-            'trends' => $this->trends(),
+            'lists' => array_map(fn ($group) => ['items' => array_map(fn ($item) => $this->isoTimes($item), $group['items'])] + $group, $this->boards()->lists($this->view())),
+            'trends' => in_array($this->view(), self::TREND_VIEWS, true) ? $this->trends() : (object) [],
         ];
+    }
+
+    /** The dashboard this user opens on, from their roles; a custom role gets the admin view, showing only what it may see. */
+    public function view(): string
+    {
+        if ($this->view !== null) {
+            return $this->view;
+        }
+        $roles = $this->user->roleKeys();
+        foreach (self::ROLE_VIEWS as $role => $view) {
+            if ($roles->contains($role)) {
+                return $this->view = $view;
+            }
+        }
+
+        return $this->view = 'admin';
+    }
+
+    /** Every view keeps its own layout, so a user given a new role starts that dashboard fresh. */
+    private function layoutKey(): string
+    {
+        return $this->view() === 'admin' ? self::LAYOUT_KEY : self::LAYOUT_KEY.'.'.$this->view();
+    }
+
+    private function boards(): RoleBoards
+    {
+        return $this->boards ??= new RoleBoards($this->user, $this->schoolIds);
+    }
+
+    /** Stored UTC date-times go out as ISO 8601 with a Z, so the browser shows them in Dubai time; plain dates stay as they are. */
+    private function isoTimes(array $item): array
+    {
+        foreach (['at', 'check_in_at', 'check_out_at'] as $field) {
+            if (isset($item[$field]) && is_string($item[$field]) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $item[$field])) {
+                $item[$field] = Carbon::parse($item[$field], 'UTC')->toIso8601ZuluString();
+            }
+        }
+
+        return $item;
     }
 
     private function tile(string $key): array
@@ -110,6 +212,7 @@ class DashboardService
             'applications_to_review' => ['value' => $this->schoolFilter(DB::table('admission_applications')->where('tenant_id', $this->tenantId)->whereNull('deleted_at')->whereIn('status', ['SUBMITTED', 'UNDER_REVIEW', 'ASSESSMENT_SCHEDULED']))->count()],
             'collected_today' => $this->collectedToday(),
             'leave_today' => $this->leaveToday(),
+            default => $this->boards()->tile($key),
         };
     }
 
@@ -269,9 +372,15 @@ class DashboardService
         return $this->schoolIds === null ? $q : $q->whereIn($column, $this->schoolIds);
     }
 
-    private function can(string $permission): bool
+    private function can(string|array $permission): bool
     {
-        return $this->user->hasPermission($permission);
+        foreach ((array) $permission as $key) {
+            if ($this->user->hasPermission($key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Start and end of a Dubai calendar day, in UTC as stored. */

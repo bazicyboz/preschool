@@ -22,6 +22,7 @@ it('shows today\'s tiles in the default order with numbers', function () {
         ->and($tiles->firstWhere('key', 'children_present'))->toMatchArray(['value' => 1, 'of' => 2, 'not_marked' => 1, 'visible' => true])
         ->and($tiles->firstWhere('key', 'collected_today')['visible'])->toBeFalse()
         ->and($data['customised'])->toBeFalse()
+        ->and($data['view'])->toBe('admin')
         ->and($data['trends'])->toHaveKeys(['enquiries', 'collections', 'attendance'])
         ->and(collect($data['trends']['attendance'])->last()['value'])->toEqual(100);
 });
@@ -46,12 +47,13 @@ it('saves each user\'s own layout and resets it', function () {
     $as()->putJson('/api/v1/dashboard/layout', ['tiles' => [['key' => 'not_a_tile', 'visible' => true]]])->assertStatus(422);
 });
 
-it('shows only the tiles a role may see and keeps teachers out', function () {
+it('opens the accountant on the fees dashboard', function () {
     $accountant = $this->userWithRole($this->tenant, 'accountant', $this->school->id);
-    $keys = collect($this->actingAsUser($accountant)->getJson('/api/v1/dashboard')->assertOk()->json('data.tiles'))->pluck('key')->all();
-    expect($keys)->toEqualCanonicalizing(['fees_overdue', 'collected_today']);
-
-    $this->actingAsUser($this->s->teacherUser)->getJson('/api/v1/dashboard')->assertForbidden();
+    $data = $this->actingAsUser($accountant)->getJson('/api/v1/dashboard')->assertOk()->json('data');
+    expect($data['view'])->toBe('accounts')
+        ->and(collect($data['tiles'])->pluck('key')->take(2)->all())->toBe(['collected_today', 'fees_overdue'])
+        ->and(collect($data['tiles'])->pluck('key'))->not->toContain('children_present', 'new_enquiries')
+        ->and($data['trends'])->toHaveKey('collections')->not->toHaveKey('enquiries');
 });
 
 it('lists leave requests waiting on the principal, not their own', function () {

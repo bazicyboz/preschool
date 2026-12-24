@@ -7,26 +7,54 @@ import { useSession } from "@/components/AppProviders";
 import { AreaChart, Ring } from "@/components/AreaChart";
 import { api } from "@/lib/api";
 
+type ChildToday = { id: string; name_en: string; name_ar: string | null; status: string | null; check_in_at: string | null; check_out_at: string | null };
 type Tile = {
   key: string;
   visible: boolean;
-  value: number;
+  value: number | null;
   of?: number;
   not_marked?: number;
   amount?: string;
   currency?: string;
   this_week?: number;
   overdue?: number;
+  shared?: number;
+  severe?: number;
+  conversations?: number;
+  due?: string;
+  next_due?: string | null;
+  name?: string;
+  time?: string | null;
+  children?: number | ChildToday[];
+  marked?: number;
   link: string;
 };
+type ListItem = {
+  id: string;
+  title: string | null;
+  title_ar?: string | null;
+  detail?: string | null;
+  kind?: string | null;
+  note?: string | null;
+  amount?: string | null;
+  at?: string | null;
+  time?: string | null;
+  late?: boolean;
+  unread?: number;
+  children?: number;
+  name?: string;
+};
+type List = { type: string; count: number; link: string; items: ListItem[] };
 type ApprovalItem = { id: string; title: string | null; detail?: string | null; amount?: string; start_date?: string; end_date?: string };
 type Approval = { type: string; count: number; link: string; items: ApprovalItem[] };
 type Point = { date: string; value: number | null };
 type Dashboard = {
   date: string;
+  view: string;
   tiles: Tile[];
   customised: boolean;
   approvals: Approval[];
+  lists: List[];
   trends: { enquiries?: Point[]; collections?: Point[]; attendance?: Point[] };
 };
 type LayoutRow = { key: string; visible: boolean };
@@ -42,13 +70,38 @@ const CARD_COLOURS = [
   { bg: "linear-gradient(160deg, #3a42c4 0%, #262c96 100%)", shadow: "#262c96", dot: "#2c33a6" },
 ];
 
-/** Tinted blocks for what waits on the user's OK. */
-const APPROVAL_TINTS: Record<string, { bg: string; fg: string }> = {
-  refund: { bg: "#fff3ec", fg: "#c85a26" },
-  leave: { bg: "#e8f7f4", fg: "#177a70" },
-  admission: { bg: "#f1effe", fg: "#5a4bd6" },
-  lesson_plan: { bg: "#f4f4f9", fg: "#5d5b78" },
+/** Tints for the blocks on the right: what waits on the user's OK, and each role's lists. */
+const TINT = {
+  orange: { bg: "#fff3ec", fg: "#c85a26" },
+  teal: { bg: "#e8f7f4", fg: "#177a70" },
+  purple: { bg: "#f1effe", fg: "#5a4bd6" },
+  grey: { bg: "#f4f4f9", fg: "#5d5b78" },
+  red: { bg: "#fdecef", fg: "#c0264a" },
+  blue: { bg: "#eaf2fe", fg: "#1f5fc0" },
 };
+const APPROVAL_TINTS: Record<string, { bg: string; fg: string }> = {
+  refund: TINT.orange,
+  leave: TINT.teal,
+  admission: TINT.purple,
+  lesson_plan: TINT.grey,
+};
+const LIST_TINTS: Record<string, { bg: string; fg: string }> = {
+  follow_ups: TINT.purple,
+  tours: TINT.teal,
+  late: TINT.orange,
+  refunds_to_pay: TINT.orange,
+  overdue: TINT.red,
+  drafts: TINT.purple,
+  allergies: TINT.red,
+  activities: TINT.teal,
+  messages: TINT.purple,
+  stops: TINT.blue,
+  daily_logs: TINT.teal,
+  invoices: TINT.orange,
+};
+
+/** Views whose right-hand blocks are approvals; the others show a list for the day. */
+const APPROVER_VIEWS = ["admin", "principal"];
 
 export default function DashboardPage() {
   const { t, me, locale, can } = useSession();
@@ -106,26 +159,80 @@ export default function DashboardPage() {
       .catch(() => setError(d.saveFailed));
   };
 
-  const money = (tile: Tile) => `${tile.currency ?? "AED"} ${number(tile.amount ?? 0)}`;
-  const pct = (part: number, whole?: number) => (whole ? Math.round((part / whole) * 100) : null);
+  const money = (tile: { amount?: string | null; currency?: string }) => `${tile.currency ?? "AED"} ${number(tile.amount ?? 0)}`;
+  const pct = (part: number | null, whole?: number) => (whole && part !== null ? Math.round((part / whole) * 100) : null);
+  const badgePct = (part: number | null, whole?: number) => (pct(part, whole) === null ? null : `${pct(part, whole)}%`);
+  const fraction = (tile: Tile) => `${number(tile.value ?? 0)} / ${number(tile.of ?? 0)}`;
+  const clock = useCallback(
+    (iso: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dubai" }).format(new Date(iso)),
+    [locale],
+  );
+  const day = useCallback(
+    (date: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dubai" }).format(new Date(`${date.slice(0, 10)}T12:00:00+04:00`)),
+    [locale],
+  );
+  /** A list item's time: a clock time for today, otherwise the date. */
+  const when = (at?: string | null) => {
+    if (!at) return null;
+    if (!at.includes("T")) return day(at);
+    return at.slice(0, 10) === data?.date || new Date(at).toDateString() === new Date().toDateString() ? clock(at) : day(at);
+  };
+  const childName = (c: ChildToday) => (locale === "ar" && c.name_ar) || c.name_en;
+  const childStatus = (c: ChildToday) => {
+    if (c.check_out_at) return `${d.kinds.PICKED_UP} ${c.check_out_at}`;
+    if (!c.status) return d.kinds.NOT_MARKED;
+    return `${d.kinds[c.status] ?? c.status}${c.check_in_at ? ` ${c.check_in_at}` : ""}`;
+  };
 
   /** The big figure, the line under it and the small badge for a tile. */
   const view = (tile: Tile): { value: string; sub: string | null; badge: string | null } => {
+    const n = tile.value ?? 0;
     switch (tile.key) {
       case "children_present":
-        return { value: `${number(tile.value)} / ${number(tile.of ?? 0)}`, sub: tile.not_marked ? `${number(tile.not_marked)} ${d.notMarked}` : null, badge: pct(tile.value, tile.of) === null ? null : `${pct(tile.value, tile.of)}%` };
+      case "class_present":
+        return { value: fraction(tile), sub: tile.not_marked ? `${number(tile.not_marked)} ${d.notMarked}` : null, badge: badgePct(tile.value, tile.of) };
       case "staff_in":
-        return { value: `${number(tile.value)} / ${number(tile.of ?? 0)}`, sub: null, badge: pct(tile.value, tile.of) === null ? null : `${pct(tile.value, tile.of)}%` };
+      case "trips_today":
+      case "children_on_board":
+        return { value: fraction(tile), sub: null, badge: badgePct(tile.value, tile.of) };
       case "fees_overdue":
-        return { value: money(tile), sub: `${number(tile.value)} ${d.invoices}`, badge: null };
+      case "invoices_due_week":
+      case "fees_due":
+        return { value: money(tile), sub: tile.key === "fees_due" && tile.next_due ? `${d.nextDue} ${day(tile.next_due)}` : `${number(n)} ${d.invoices}`, badge: null };
       case "collected_today":
-        return { value: money(tile), sub: `${number(tile.value)} ${d.payments}`, badge: null };
+      case "payments_pending":
+        return { value: money(tile), sub: `${number(n)} ${d.payments}`, badge: null };
+      case "collected_month":
+        return { value: money(tile), sub: tile.due ? `AED ${number(tile.due)} ${d.dueThisMonth}` : null, badge: tile.due && Number(tile.due) > 0 ? `${Math.round((Number(tile.amount) / Number(tile.due)) * 100)}%` : null };
+      case "refunds_to_pay":
+        return { value: money(tile), sub: `${number(n)} ${d.refundsCount}`, badge: null };
       case "new_enquiries":
-        return { value: number(tile.value), sub: `${number(tile.this_week ?? 0)} ${d.thisWeek}`, badge: null };
+        return { value: number(n), sub: `${number(tile.this_week ?? 0)} ${d.thisWeek}`, badge: null };
       case "follow_ups_due":
-        return { value: number(tile.value), sub: tile.overdue ? `${number(tile.overdue)} ${d.overdueCount}` : null, badge: null };
+        return { value: number(n), sub: tile.overdue ? `${number(tile.overdue)} ${d.overdueCount}` : null, badge: null };
+      case "converted_month":
+        return { value: fraction(tile), sub: d.ofLeads, badge: badgePct(tile.value, tile.of) };
+      case "daily_logs_to_write":
+        return { value: number(n), sub: tile.of ? `${number((tile.of ?? 0) - n)} / ${number(tile.of)} ${d.written}` : null, badge: null };
+      case "lesson_plans_next_week":
+        return { value: fraction(tile), sub: d.classesPlanned, badge: badgePct(tile.value, tile.of) };
+      case "unread_messages":
+        return { value: number(n), sub: tile.conversations ? `${number(tile.conversations)} ${d.conversations}` : null, badge: null };
+      case "observations_week":
+      case "my_observations_week":
+        return { value: number(n), sub: tile.shared ? `${number(tile.shared)} ${d.shared}` : null, badge: null };
+      case "class_allergies":
+        return { value: number(n), sub: tile.severe ? `${number(tile.severe)} ${d.severe}` : null, badge: null };
+      case "next_stop":
+        return { value: tile.name ?? d.noTrip, sub: tile.name ? [tile.time, typeof tile.children === "number" ? `${number(tile.children)} ${d.children}` : null].filter(Boolean).join(" · ") : null, badge: null };
+      case "children_today": {
+        const kids = Array.isArray(tile.children) ? tile.children : [];
+        return { value: fraction(tile), sub: kids.map((c) => `${childName(c)}: ${childStatus(c)}`).join(" · ") || null, badge: badgePct(tile.value, tile.of) };
+      }
+      case "attendance_term":
+        return { value: tile.value === null ? "—" : `${number(n)}%`, sub: tile.marked ? `${number(tile.marked)} ${d.marked}` : null, badge: null };
       default:
-        return { value: number(tile.value), sub: null, badge: null };
+        return { value: number(n), sub: null, badge: null };
     }
   };
 
@@ -138,7 +245,8 @@ export default function DashboardPage() {
   const shown = data?.tiles.filter((tile) => tile.visible) ?? [];
   const cards = shown.slice(0, 4);
   const stats = shown.slice(4);
-  const waiting = data?.approvals.reduce((sum, group) => sum + group.count, 0) ?? 0;
+  const approver = APPROVER_VIEWS.includes(data?.view ?? "admin");
+  const waiting = (data?.approvals.reduce((sum, group) => sum + group.count, 0) ?? 0) + (data?.lists.reduce((sum, group) => sum + group.count, 0) ?? 0);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? d.goodMorning : hour < 17 ? d.goodAfternoon : d.goodEvening;
   const school = me?.schools.length === 1 ? (locale === "ar" && me.schools[0].name_ar) || me.schools[0].name_en : me?.tenant?.name;
@@ -150,7 +258,7 @@ export default function DashboardPage() {
     const colour = CARD_COLOURS[i % CARD_COLOURS.length];
     const v = view(tile);
     const line = series(tile.key);
-    const ring = !line && tile.of ? tile.value / tile.of : null;
+    const ring = !line && tile.of ? Math.min(1, (tile.value ?? 0) / tile.of) : null;
     return (
       <div className="relative flex min-h-40 flex-col overflow-hidden rounded-[18px] p-3.5 text-white" style={{ background: colour.bg, boxShadow: `0 14px 24px -16px ${colour.shadow}` }}>
         <div className="relative z-10 flex items-center justify-between gap-2 text-xs font-semibold">
@@ -160,8 +268,8 @@ export default function DashboardPage() {
         {line && <AreaChart values={line} color="#ffffff" height={46} fillOpacity={0.35} strokeWidth={1.6} className="absolute inset-x-0 top-[52px] w-full" />}
         {ring !== null && <div className="mx-auto mt-2"><Ring share={ring} /></div>}
         <div className="relative z-10 mt-auto">
-          <div className={`whitespace-nowrap font-bold tracking-tight tabular-nums ${v.value.length > 9 ? "text-xl" : "text-2xl"}`} dir="ltr">{v.value}</div>
-          {v.sub && <div className="text-xs text-white/85">{v.sub}</div>}
+          <div className={`truncate font-bold tracking-tight tabular-nums ${v.value.length > 9 ? "text-xl" : "text-2xl"}`}><bdi>{v.value}</bdi></div>
+          {v.sub && <div className="line-clamp-2 text-xs text-white/85">{v.sub}</div>}
         </div>
       </div>
     );
@@ -174,7 +282,10 @@ export default function DashboardPage() {
           <span className="flex size-8 items-center justify-center rounded-[10px] bg-teal-50 text-brand">
             <GraduationCap className="size-[18px]" aria-hidden />
           </span>
-          <h1 className="line-clamp-2 flex-1 text-base font-semibold leading-snug">{me?.tenant?.name ?? t.appName}</h1>
+          <h1 className="flex-1 leading-snug">
+            <span className="line-clamp-2 text-base font-semibold">{me?.tenant?.name ?? t.appName}</span>
+            {data && <span className="block text-xs text-[#8a88a6]">{d.views[data.view] ?? ""}</span>}
+          </h1>
           {data && (
             <button
               type="button"
@@ -285,11 +396,11 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-6 px-5 py-6 sm:px-7">
             <div>
               <div className="mb-3 flex items-baseline gap-2.5">
-                <h2 className="text-lg font-semibold">{d.needsYourOk}</h2>
-                {waiting > 0 && <span className="text-sm text-[#8a88a6]">{number(waiting)} {d.requests}</span>}
+                <h2 className="text-lg font-semibold">{approver ? d.needsYourOk : d.forToday}</h2>
+                {waiting > 0 && <span className="text-sm text-[#8a88a6]">{number(waiting)} {approver ? d.requests : d.items}</span>}
               </div>
-              {data.approvals.length === 0 ? (
-                <p className="rounded-[14px] bg-[#f7f6fc] p-4 text-sm text-[#6b6985]">{d.nothingWaiting}</p>
+              {data.approvals.length === 0 && data.lists.length === 0 ? (
+                <p className="rounded-[14px] bg-[#f7f6fc] p-4 text-sm text-[#6b6985]">{approver ? d.nothingWaiting : d.nothingToday}</p>
               ) : (
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   {data.approvals.map((group) => {
@@ -310,6 +421,38 @@ export default function DashboardPage() {
                               {item.detail && <span className="block text-xs text-[#6b6985]">{item.detail}</span>}
                             </li>
                           ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                  {data.lists.map((group) => {
+                    const tint = LIST_TINTS[group.type] ?? TINT.grey;
+                    return (
+                      <div key={group.type} className="flex flex-col gap-1.5 rounded-[14px] p-4" style={{ background: tint.bg }}>
+                        <p className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: tint.fg }}>
+                          <span aria-hidden className="size-2 rounded-full" style={{ background: tint.fg }} />
+                          <span className="flex-1">{d.lists[group.type] ?? group.type}</span>
+                          <span className="rounded-full bg-white px-2 text-xs tabular-nums">{number(group.count)}</span>
+                        </p>
+                        <ul className="flex flex-col gap-1.5">
+                          {group.items.map((item) => {
+                            const title = (locale === "ar" && item.title_ar) || item.title || item.name;
+                            const meta = [
+                              item.kind ? d.kinds[item.kind] ?? item.kind : null,
+                              item.amount ? `AED ${number(item.amount, 2)}` : null,
+                              item.time ?? when(item.at),
+                              typeof item.children === "number" ? `${number(item.children)} ${d.children}` : null,
+                              item.unread ? `${number(item.unread)}` : null,
+                            ].filter(Boolean);
+                            return (
+                              <li key={item.id} className="text-sm">
+                                <bdi className="font-medium">{title}</bdi>
+                                {meta.length > 0 && <span className="text-[#6b6985]"> · <bdi>{meta.join(" · ")}</bdi></span>}
+                                {item.late && <span className="font-medium" style={{ color: TINT.red.fg }}> · {d.late}</span>}
+                                {item.detail && <span className="block text-xs text-[#6b6985]"><bdi>{item.detail}</bdi></span>}
+                              </li>
+                            );
+                          })}
                         </ul>
                       </div>
                     );

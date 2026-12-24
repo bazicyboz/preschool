@@ -272,11 +272,12 @@ Route::middleware('auth:api')->group(function () {
     Route::post('refunds/{refund}/approve', [PaymentController::class, 'decideRefund'])->middleware('permission:finance.refund.approve');
     Route::post('refunds/{refund}/process', [PaymentController::class, 'processRefund'])->middleware('permission:finance.refund.create');
 
-    // Admin dashboard: today's tiles, approvals, trends and the user's saved layout
-    Route::get('dashboard', [DashboardController::class, 'show'])->middleware('permission:reports.dashboard.read');
-    Route::get('dashboard/layout', [DashboardController::class, 'layout'])->middleware('permission:reports.dashboard.read');
-    Route::put('dashboard/layout', [DashboardController::class, 'saveLayout'])->middleware('permission:reports.dashboard.read');
-    Route::delete('dashboard/layout', [DashboardController::class, 'resetLayout'])->middleware('permission:reports.dashboard.read');
+    // Each login's dashboard: today's tiles, approvals or lists, trends and the user's saved layout.
+    // Open to every signed-in user; each tile checks its own permission and scope.
+    Route::get('dashboard', [DashboardController::class, 'show']);
+    Route::get('dashboard/layout', [DashboardController::class, 'layout']);
+    Route::put('dashboard/layout', [DashboardController::class, 'saveLayout']);
+    Route::delete('dashboard/layout', [DashboardController::class, 'resetLayout']);
 
     // Phase 7: transport
     Route::get('vehicles', [TransportController::class, 'vehicles'])->middleware('permission:transport.route.read');
