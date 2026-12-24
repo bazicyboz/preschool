@@ -619,6 +619,7 @@ class ComposerStaticInit144d0a89f985abcc04a69d710660faec
         'App\\Modules\\Dashboard\\Http\\Controllers\\DashboardController' => __DIR__ . '/../..' . '/app/Modules/Dashboard/Http/Controllers/DashboardController.php',
         'App\\Modules\\Dashboard\\Models\\UserPreference' => __DIR__ . '/../..' . '/app/Modules/Dashboard/Models/UserPreference.php',
         'App\\Modules\\Dashboard\\Services\\DashboardService' => __DIR__ . '/../..' . '/app/Modules/Dashboard/Services/DashboardService.php',
+        'App\\Modules\\Dashboard\\Services\\RoleBoards' => __DIR__ . '/../..' . '/app/Modules/Dashboard/Services/RoleBoards.php',
         'App\\Modules\\Documents\\Http\\Controllers\\DocumentController' => __DIR__ . '/../..' . '/app/Modules/Documents/Http/Controllers/DocumentController.php',
         'App\\Modules\\Documents\\Models\\Document' => __DIR__ . '/../..' . '/app/Modules/Documents/Models/Document.php',
         'App\\Modules\\Documents\\Models\\ExportJob' => __DIR__ . '/../..' . '/app/Modules/Documents/Models/ExportJob.php',

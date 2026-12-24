@@ -67,6 +67,7 @@ return array(
     'App\\Modules\\Dashboard\\Http\\Controllers\\DashboardController' => $baseDir . '/app/Modules/Dashboard/Http/Controllers/DashboardController.php',
     'App\\Modules\\Dashboard\\Models\\UserPreference' => $baseDir . '/app/Modules/Dashboard/Models/UserPreference.php',
     'App\\Modules\\Dashboard\\Services\\DashboardService' => $baseDir . '/app/Modules/Dashboard/Services/DashboardService.php',
+    'App\\Modules\\Dashboard\\Services\\RoleBoards' => $baseDir . '/app/Modules/Dashboard/Services/RoleBoards.php',
     'App\\Modules\\Documents\\Http\\Controllers\\DocumentController' => $baseDir . '/app/Modules/Documents/Http/Controllers/DocumentController.php',
     'App\\Modules\\Documents\\Models\\Document' => $baseDir . '/app/Modules/Documents/Models/Document.php',
     'App\\Modules\\Documents\\Models\\ExportJob' => $baseDir . '/app/Modules/Documents/Models/ExportJob.php',
