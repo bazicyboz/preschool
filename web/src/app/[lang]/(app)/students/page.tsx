@@ -88,7 +88,7 @@ function AddStudent({ onClose, onAdded }: { onClose: () => void; onAdded: (id: s
     const body = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v === "" ? null : v]));
     api<{ data: Student }>("/students", { method: "POST", body: JSON.stringify(body) })
       .then((r) => onAdded(r.data.id))
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));
   };
 

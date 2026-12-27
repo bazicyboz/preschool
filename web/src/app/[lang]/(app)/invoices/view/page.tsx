@@ -36,7 +36,7 @@ export default function InvoicePage() {
     setMessage(null);
     api<{ data: Invoice }>(path, { method: "POST", body: JSON.stringify(body) })
       .then(() => { setMessage(done); setReason(""); return load(); })
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));
   };
   const open = ["ISSUED", "PARTIALLY_PAID", "OVERDUE"].includes(invoice.status) && Number(invoice.balance_due) > 0;
@@ -115,7 +115,7 @@ export default function InvoicePage() {
               )}
               {open && can("finance.payment.create") && <button type="button" onClick={() => setPaying(true)} className={primary}>{fe.recordPayment}</button>}
               {invoice.status !== "DRAFT" && (
-                <button type="button" onClick={() => openPage(`/invoices/${id}/print`).catch((e) => setError(errorText(e, t.dash.saveFailed)))} className={secondary}>{fe.printInvoice}</button>
+                <button type="button" onClick={() => openPage(`/invoices/${id}/print`).catch((e) => setError(errorText(e, t.m.common.failed)))} className={secondary}>{fe.printInvoice}</button>
               )}
             </div>
             <div className="mt-3"><Notice error={error} message={message} /></div>

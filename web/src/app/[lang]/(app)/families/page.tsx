@@ -61,7 +61,7 @@ function AddFamily({ onClose, onAdded }: { onClose: () => void; onAdded: (id: st
     setError(null);
     api<{ data: Family }>("/families", { method: "POST", body: JSON.stringify(Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v || null]))) })
       .then((r) => onAdded(r.data.id))
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)));
+      .catch((e) => setError(errorText(e, t.m.common.failed)));
   };
   return (
     <Drawer title={fm.newFamily} onClose={onClose}>

@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { FeesNav } from "@/components/FeesNav";
+import { FeesNav } from "@/components/SubNav";
 import { Chips, errorText, field, Notice, Pager, PageHeader, Pill, primary, quiet, secondary, Table, useFormat } from "@/components/kit";
 import { PaymentPanel } from "@/components/payments";
 import { api, type Paginated } from "@/lib/api";
@@ -40,7 +40,7 @@ export default function RefundsPage() {
     setMessage(null);
     api(path, { method: "POST", body: JSON.stringify(body) })
       .then(() => { setMessage(done); setReload((n) => n + 1); })
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(""));
   };
 

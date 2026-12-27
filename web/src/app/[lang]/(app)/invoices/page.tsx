@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { FeesNav } from "@/components/FeesNav";
+import { FeesNav } from "@/components/SubNav";
 import { AddButton, Chips, Drawer, errorText, field, Label, Notice, Pager, PageHeader, Pill, primary, SearchBox, secondary, Table, textarea, useFormat } from "@/components/kit";
 import { fill, Picker } from "@/components/pickers";
 import { api, type Paginated } from "@/lib/api";
@@ -108,7 +108,7 @@ function NewInvoice({ onClose, onSaved }: { onClose: () => void; onSaved: (id: s
     const body = { student_id: studentId, ...dates, notes: dates.notes || null, lines: lines.map((l) => ({ ...l, discount_amount: l.discount_amount || null, quantity: l.quantity || null })) };
     api<{ data: Invoice }>("/invoices", { method: "POST", body: JSON.stringify(body) })
       .then((r) => onSaved(r.data.id))
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));
   };
 
@@ -183,7 +183,7 @@ function RunInvoices({ onClose, onDone }: { onClose: () => void; onDone: () => v
         setPreviewed(dryRun);
         if (!dryRun) onDone();
       })
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));
   };
   const change = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); setPreviewed(false); };

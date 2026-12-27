@@ -39,11 +39,11 @@ export default function FamilyPage() {
     const req = editing.id
       ? api(`/guardians/${editing.id}`, { method: "PATCH", body: JSON.stringify(body) })
       : api(`/families/${family.id}/guardians`, { method: "POST", body: JSON.stringify(body) });
-    req.then(() => { setEditing(null); setNotice(m.common.saved); load(); }).catch((e) => setError(errorText(e, t.dash.saveFailed)));
+    req.then(() => { setEditing(null); setNotice(m.common.saved); load(); }).catch((e) => setError(errorText(e, t.m.common.failed)));
   };
   const portal = (g: Guardian) => {
     setError(null);
-    api(`/guardians/${g.id}/portal-access`, { method: "POST" }).then(() => { setNotice(m.students.portalSent); load(); }).catch((e) => setError(errorText(e, t.dash.saveFailed)));
+    api(`/guardians/${g.id}/portal-access`, { method: "POST" }).then(() => { setNotice(m.students.portalSent); load(); }).catch((e) => setError(errorText(e, t.m.common.failed)));
   };
 
   return (

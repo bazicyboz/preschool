@@ -87,7 +87,7 @@ function AddClass({ onClose, onAdded }: { onClose: () => void; onAdded: () => vo
     setError(null);
     api("/class-sections", { method: "POST", body: JSON.stringify({ ...form, academic_year_id: year, capacity: Number(form.capacity), room: form.room || null }) })
       .then(onAdded)
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)));
+      .catch((e) => setError(errorText(e, t.m.common.failed)));
   };
   return (
     <Drawer title={`${m.common.add} ${m.common.class.toLowerCase()}`} onClose={onClose}>

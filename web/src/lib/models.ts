@@ -136,3 +136,44 @@ export type FeeHead = { id: string; code: string; name_en: string; name_ar: stri
 export type FeeStructure = { id: string; school_id: string; academic_year_id: string; program_id: string; name: string; currency: string; approved_ref: string | null; is_active: boolean; program?: { id: string; code: string; name_en: string }; items: { id: string; fee_head_id: string; amount: string; frequency: string; is_mandatory: boolean; fee_head?: { id: string; code: string; name_en: string; name_ar: string | null } }[] };
 export type InstallmentPlan = { id: string; name: string; is_active: boolean; items: { id: string; sequence: number; label: string; percentage: string; due_date: string }[] };
 export type Discount = { id: string; code: string; name: string; category: string; type: string; value: string; fee_head_id: string | null; sibling_order: number | null; requires_approval: boolean; valid_from: string | null; valid_to: string | null; is_active: boolean };
+
+export type StaffMember = {
+  id: string;
+  school_id: string;
+  user_id: string | null;
+  department_id: string | null;
+  employee_no: string;
+  first_name_en: string;
+  last_name_en: string | null;
+  first_name_ar: string | null;
+  last_name_ar: string | null;
+  designation: string;
+  gender: string | null;
+  date_of_birth: string | null;
+  nationality?: string | null;
+  email: string | null;
+  phone: string | null;
+  emirates_id_last_4?: string | null;
+  visa_expiry: string | null;
+  teaching_license_no: string | null;
+  license_expiry: string | null;
+  driving_license_expiry: string | null;
+  employment_type: string | null;
+  join_date: string;
+  leave_date: string | null;
+  status: string;
+  department?: { id: string; name: string } | null;
+  user?: { id: string; email: string; status: string } | null;
+};
+export const STAFF_TONE: Record<string, Tone> = { ACTIVE: "green", ON_LEAVE: "orange", RESIGNED: "grey", TERMINATED: "grey" };
+
+export type LeaveType = { id: string; name: string; days_per_year: number | null; is_paid: boolean };
+export type LeaveRequest = { id: string; staff_id: string; leave_type_id: string; start_date: string; end_date: string; days: string; reason: string | null; status: string; decided_at: string | null; created_at: string; staff?: { id: string; first_name_en: string; last_name_en: string | null; school_id: string }; leave_type?: { id: string; name: string } };
+export const LEAVE_TONE: Record<string, Tone> = { PENDING: "orange", APPROVED: "green", REJECTED: "red", CANCELLED: "grey" };
+
+export type LessonPlan = { id: string; class_section_id: string; learning_area_id: string | null; week_start: string; title: string; objectives: string | null; content: Record<string, string> | null; resources: string | null; status: string; author_id: string; class_section?: { id: string; name: string }; learning_area?: { id: string; code: string; name_en: string; name_ar: string | null } | null; author?: { id: string; first_name: string; last_name: string | null } };
+export const PLAN_TONE: Record<string, Tone> = { DRAFT: "grey", SUBMITTED: "orange", APPROVED: "green" };
+
+export type DailyLog = { id: string; student_id: string; log_date: string; mood: string | null; meals: { meal: string; amount: string }[] | null; nap_start: string | null; nap_end: string | null; toileting: unknown; activities: string | null; teacher_note: string | null; published_at: string | null };
+export type Observation = { id: string; student_id: string; domain_id: string; observed_on: string; milestone: string | null; rating: string | null; note: string; shared_with_parent: boolean; domain?: { id: string; key: string; name_en: string; name_ar: string | null }; observer?: { id: string; first_name: string; last_name: string | null } };
+export const RATING_TONE: Record<string, Tone> = { EMERGING: "orange", DEVELOPING: "blue", SECURE: "green", EXCEEDING: "purple" };

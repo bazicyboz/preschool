@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { FeesNav } from "@/components/FeesNav";
+import { FeesNav } from "@/components/SubNav";
 import { AddButton, Chips, Notice, Pager, PageHeader, Pill, SearchBox, Table, useFormat } from "@/components/kit";
 import { PaymentPanel, RecordPayment } from "@/components/payments";
 import { api, type Paginated } from "@/lib/api";

@@ -39,7 +39,7 @@ export function RecordPayment({ schoolId, familyId, invoice, onClose, onSaved }:
     };
     api<{ data: Payment }>("/payments", { method: "POST", body: JSON.stringify(body) })
       .then((r) => onSaved(r.data))
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));
   };
 
@@ -126,7 +126,7 @@ export function PaymentPanel({ id, onClose, onChanged }: { id: string; onClose: 
     setError(null);
     api("/refunds", { method: "POST", body: JSON.stringify({ payment_id: id, amount: refund.amount, reason: refund.reason, invoice_id: refund.invoice_id || null }) })
       .then(() => { setMessage(fe.refundRequested); setAsking(false); setRefund({ amount: "", reason: "", invoice_id: "" }); onChanged(); return load(); })
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));
   };
 
@@ -155,7 +155,7 @@ export function PaymentPanel({ id, onClose, onChanged }: { id: string; onClose: 
               </li>
             ))}
           </ul>
-          {payment.receipt_no && <button type="button" onClick={() => openPage(`/payments/${id}/receipt`).catch((e) => setError(errorText(e, t.dash.saveFailed)))} className={secondary}>{fe.receipt}</button>}
+          {payment.receipt_no && <button type="button" onClick={() => openPage(`/payments/${id}/receipt`).catch((e) => setError(errorText(e, t.m.common.failed)))} className={secondary}>{fe.receipt}</button>}
           {payment.refunds && payment.refunds.length > 0 && (
             <>
               <h3 className="text-sm font-semibold">{fe.refunds}</h3>

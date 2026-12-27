@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -43,6 +43,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: `/${locale}/families`, label: t.m.nav.families, icon: House, show: can("students.family.read") },
     { href: `/${locale}/classes`, label: t.m.nav.classes, icon: Shapes, show: can("academics.class.read") },
     { href: `/${locale}/attendance`, label: t.m.nav.attendance, icon: CalendarCheck, show: can("attendance.student.read") || can("attendance.staff.read") },
+    { href: `/${locale}/lesson-plans`, label: t.m.nav.classroom, icon: NotebookPen, show: can("academics.lesson_plan.read") || can("academics.daily_log.read"), also: ["/daily-logs", "/observations"] },
+    { href: `/${locale}/staff`, label: t.m.nav.staff, icon: IdCard, show: can("staff.staff.read") || can("staff.leave.read"), also: ["/leave-requests"] },
     { href: `/${locale}/invoices`, label: t.m.nav.fees, icon: Receipt, show: can("finance.invoice.read") || can("finance.payment.read"), also: ["/payments", "/refunds", "/fees"] },
     { href: `/${locale}/users`, label: t.users.title, icon: UserCog, show: can("iam.user.read") },
     { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },

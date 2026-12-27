@@ -72,7 +72,7 @@ function Register({ desk }: { desk: boolean }) {
       setNotice(m.common.saved);
       load();
     } catch (e) {
-      setError(errorText(e, t.dash.saveFailed));
+      setError(errorText(e, t.m.common.failed));
     } finally {
       setBusy(false);
     }
@@ -208,7 +208,7 @@ function StaffDay() {
     const records = Object.entries(draft).filter(([, v]) => v).map(([staff_id, status]) => ({ staff_id, status }));
     api("/attendance/staff", { method: "PUT", body: JSON.stringify({ school_id: school, date, records }) })
       .then(() => { setNotice(m.common.saved); load(); })
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)));
+      .catch((e) => setError(errorText(e, t.m.common.failed)));
   };
 
   return (

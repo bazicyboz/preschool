@@ -44,7 +44,7 @@ export default function StudentPage() {
       load();
       return true;
     } catch (e) {
-      setError(errorText(e, t.dash.saveFailed));
+      setError(errorText(e, t.m.common.failed));
       return false;
     } finally {
       setBusy(false);

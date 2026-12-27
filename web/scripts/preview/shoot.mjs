@@ -65,4 +65,20 @@ await page.goto("http://localhost:4173/en/invoices/view/?id=i1", { waitUntil: "n
 await page.getByRole("button", { name: "Record a payment" }).click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b2-en-record-payment.png", fullPage: true });
+// Batch 3: staff and classroom.
+for (const lang of ["en", "ar"]) {
+  for (const path of ["staff/", "staff/view/?id=st1", "leave-requests/", "lesson-plans/", "daily-logs/", "observations/"]) {
+    await page.goto(`http://localhost:4173/${lang}/${path}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/b3-${lang}-${path.replace(/[/?=]+/g, "-").replace(/-$/, "")}.png`, fullPage: true });
+  }
+}
+await page.goto("http://localhost:4173/en/lesson-plans/", { waitUntil: "networkidle" });
+await page.getByText("Counting with bears").click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b3-en-plan-open.png", fullPage: true });
+await page.goto("http://localhost:4173/en/observations/", { waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Maitha Al Nuaimi" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b3-en-observations-child.png", fullPage: true });
 await browser.close();

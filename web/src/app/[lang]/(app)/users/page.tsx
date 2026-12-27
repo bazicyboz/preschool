@@ -260,7 +260,7 @@ function UserDrawer({ draft: initial, user, roles, onClose, onSaved }: { draft: 
 
   const fail = (e: unknown) => {
     if (e instanceof ApiError) setError(Object.values(e.errors)[0]?.[0] ?? e.message);
-    else setError(t.dash.saveFailed);
+    else setError(t.m.common.failed);
   };
 
   const save = async () => {
@@ -482,7 +482,7 @@ function Roles({ roles, onChanged }: { roles: Role[]; onChanged: () => void }) {
         setChecked(null);
         onChanged();
       })
-      .catch((e: unknown) => setError(e instanceof ApiError ? Object.values(e.errors)[0]?.[0] ?? e.message : t.dash.saveFailed));
+      .catch((e: unknown) => setError(e instanceof ApiError ? Object.values(e.errors)[0]?.[0] ?? e.message : t.m.common.failed));
   };
 
   return (

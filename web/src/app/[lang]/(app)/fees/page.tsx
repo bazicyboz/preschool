@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { FeesNav } from "@/components/FeesNav";
+import { FeesNav } from "@/components/SubNav";
 import { AddButton, Card, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, secondary, Table, Tabs, useFormat } from "@/components/kit";
 import { api } from "@/lib/api";
 import { type Program, useLookup, type Year } from "@/lib/lookups";
@@ -146,7 +146,7 @@ function AddSetup({ tab, heads, taxes, title, onClose, onSaved }: { tab: Tab; he
       : clean;
     api(PATHS[tab], { method: "POST", body: JSON.stringify(body) })
       .then(onSaved)
-      .catch((e) => setError(errorText(e, t.dash.saveFailed)))
+      .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));
   };
 

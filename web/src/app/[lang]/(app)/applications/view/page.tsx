@@ -52,7 +52,7 @@ export default function ApplicationPage() {
       setNotice(message);
       load();
     } catch (e) {
-      setError(errorText(e, t.dash.saveFailed));
+      setError(errorText(e, t.m.common.failed));
     } finally {
       setBusy(false);
     }
