@@ -71,7 +71,7 @@ export default function PortalChildPage() {
                 {l.meals && l.meals.length > 0 && (
                   <p>{l.meals.map((x) => `${c.meals[x.meal] ?? x.meal}: ${c.amounts[x.amount] ?? x.amount}`).join(" · ")}</p>
                 )}
-                {l.nap_start && <p>{c.nap}: <span dir="ltr">{f.time(l.nap_start)}{l.nap_end && ` – ${f.time(l.nap_end)}`}</span></p>}
+                {l.nap_start && <p>{c.nap}: <bdi dir="ltr">{f.time(l.nap_start)}{l.nap_end && ` – ${f.time(l.nap_end)}`}</bdi></p>}
                 {l.activities && <p className="whitespace-pre-line"><bdi>{l.activities}</bdi></p>}
                 {l.teacher_note && <p className="rounded-xl bg-[#f1effe] p-3 text-[#4b3fc0]"><bdi>{l.teacher_note}</bdi></p>}
               </div>
@@ -85,7 +85,7 @@ export default function PortalChildPage() {
             <li key={d.date} className="flex flex-wrap items-center gap-3 rounded-xl bg-[#f7f6fc] px-3 py-2.5">
               <span className="w-32 font-semibold">{f.date(d.date)}</span>
               <Pill label={m.attendance.statuses[d.status] ?? d.status} tone={ATTENDANCE_TONE[d.status]} />
-              <span className="flex-1 text-xs text-[#6b6985]" dir="ltr">{[d.check_in_at && f.time(d.check_in_at), d.check_out_at && f.time(d.check_out_at)].filter(Boolean).join(" – ")}</span>
+              <bdi className="flex-1 text-xs text-[#6b6985]" dir="ltr">{[d.check_in_at && f.time(d.check_in_at), d.check_out_at && f.time(d.check_out_at)].filter(Boolean).join(" – ")}</bdi>
               {d.absence_reason && <bdi className="text-xs text-[#6b6985]">{d.absence_reason}</bdi>}
             </li>
           ))}
