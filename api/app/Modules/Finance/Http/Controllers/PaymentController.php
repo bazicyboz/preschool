@@ -33,7 +33,7 @@ class PaymentController extends ApiController
     {
         $this->authorize($payment->school_id);
 
-        return new ModelResource($payment->load(['allocations', 'refunds']));
+        return new ModelResource($payment->load(['allocations.invoice:id,invoice_no,installment_label', 'refunds']));
     }
 
     public function store(Request $request): JsonResponse
