@@ -46,7 +46,7 @@ export default function PaymentsPage() {
         <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder={fe.searchPayments} />
       </div>
       <div className="mb-2"><Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: "", label: m.common.all }, ...Object.keys(fe.paymentStatuses).map((k) => ({ value: k, label: fe.paymentStatuses[k] }))]} /></div>
-      <div className="mb-4"><Chips value={method} onChange={(v) => { setMethod(v); setPage(1); }} options={[{ value: "", label: fe.method }, ...Object.keys(fe.methods).map((k) => ({ value: k, label: fe.methods[k] }))]} /></div>
+      <div className="mb-4"><Chips value={method} onChange={(v) => { setMethod(v); setPage(1); }} options={[{ value: "", label: fe.anyMethod }, ...Object.keys(fe.methods).map((k) => ({ value: k, label: fe.methods[k] }))]} /></div>
       <div className="mb-3"><Notice message={message} /></div>
       <Table
         rows={result?.data ?? null}
