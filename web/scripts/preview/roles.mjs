@@ -27,7 +27,7 @@ export function roles(days) {
 
   return {
     admin: {
-      me: me("Aisha", "Al Mansoori", [...office, "attendance.staff.read", "finance.invoice.read", "finance.payment.read", "admissions.application.read", "staff.leave.read"]),
+      me: me("Aisha", "Al Mansoori", [...office, "iam.user.read", "iam.user.create", "iam.user.update", "iam.role.read", "iam.role.create", "iam.role.update", "attendance.staff.read", "finance.invoice.read", "finance.payment.read", "admissions.application.read", "staff.leave.read"]),
       dashboard: board("admin", [
         t("children_present", { value: 96, of: 104, not_marked: 3 }), t("staff_in", { value: 21, of: 23 }),
         t("fees_overdue", { value: 14, amount: "48250.00", currency: "AED" }), t("new_enquiries", { value: 5, this_week: 27 }),

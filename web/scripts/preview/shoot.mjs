@@ -19,4 +19,18 @@ await fetch("http://localhost:4173/__role/teacher");
 await page.goto("http://localhost:4173/en/", { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "Customize" }).click();
 await page.screenshot({ path: "screenshots/teacher-customize-en.png", fullPage: true });
+await fetch("http://localhost:4173/__role/admin");
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/users/`, { waitUntil: "networkidle" });
+  await page.waitForSelector("table");
+  await page.screenshot({ path: `screenshots/users-${lang}.png`, fullPage: true });
+  await page.getByRole("button", { name: lang === "ar" ? "تعديل" : "Edit" }).nth(1).click();
+  await page.screenshot({ path: `screenshots/users-edit-${lang}.png`, fullPage: true });
+}
+await page.goto("http://localhost:4173/en/users/", { waitUntil: "networkidle" });
+await page.getByRole("tab", { name: "Roles" }).click();
+await page.waitForSelector("text=Enquiries and leads");
+await page.screenshot({ path: "screenshots/users-roles-en.png", fullPage: true });
+await page.getByRole("button", { name: "Add user" }).click();
+await page.screenshot({ path: "screenshots/users-add-en.png", fullPage: true });
 await browser.close();

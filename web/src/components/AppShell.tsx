@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -38,6 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const nav = [
     { href: `/${locale}`, label: t.dashboard, icon: LayoutGrid, show: true },
     { href: `/${locale}/leads`, label: t.leads, icon: Users, show: can("crm.lead.read") },
+    { href: `/${locale}/users`, label: t.users.title, icon: UserCog, show: can("iam.user.read") },
     { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },
   ].filter((item) => item.show);
   const isActive = (href: string) => (href === `/${locale}` ? pathname === href || pathname === `${href}/` : pathname.startsWith(href));

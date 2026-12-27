@@ -30,6 +30,7 @@ class UserResource extends JsonResource
                 'role_name_ar' => $a->role?->name_ar,
                 'school_id' => $a->school_id,
             ])->values()),
+            'linked_children' => $this->when($this->resource->relationLoaded('linkedChildren'), fn () => $this->resource->getRelation('linkedChildren')),
             'created_at' => $this->created_at?->toIso8601ZuluString('millisecond'),
             'updated_at' => $this->updated_at?->toIso8601ZuluString('millisecond'),
         ];

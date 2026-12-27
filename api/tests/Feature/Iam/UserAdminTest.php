@@ -97,3 +97,26 @@ it('soft deletes a user and signs them out', function () {
     $this->assertSoftDeleted('users', ['id' => $user->id]);
     $this->actingAsUser($user)->getJson('/api/v1/me')->assertUnauthorized();
 });
+
+it('emails an active user a password link and refuses one for invited or suspended logins', function () {
+    Notification::fake();
+    $teacher = $this->userWithRole($this->tenant, 'teacher', $this->school->id, ['status' => 'ACTIVE']);
+    $as = fn () => $this->actingAsUser($this->admin);
+
+    $as()->postJson("/api/v1/users/{$teacher->id}/password-link")->assertStatus(202);
+    Notification::assertSentTo($teacher, AuthLinkNotification::class);
+    $this->assertDatabaseHas('audit_logs', ['action' => 'UPDATE', 'entity_type' => 'User', 'entity_id' => $teacher->id]);
+
+    $invited = $this->userWithRole($this->tenant, 'teacher', $this->school->id, ['status' => 'INVITED']);
+    $as()->postJson("/api/v1/users/{$invited->id}/password-link")->assertStatus(422);
+    $as()->patchJson("/api/v1/users/{$teacher->id}", ['status' => 'SUSPENDED'])->assertOk();
+    $as()->postJson("/api/v1/users/{$teacher->id}/password-link")->assertStatus(422);
+
+    // A teacher may not send links to others.
+    $other = $this->userWithRole($this->tenant, 'teacher', $this->school->id, ['status' => 'ACTIVE']);
+    $this->actingAsUser($other)->postJson("/api/v1/users/{$invited->id}/password-link")->assertForbidden();
+});
+
+it('answers a guest without a JSON header with 401, not an error page', function () {
+    $this->get('/api/v1/me')->assertUnauthorized();
+});

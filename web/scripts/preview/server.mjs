@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { roles } from "./roles.mjs";
+import * as people from "./users.mjs";
 
 const root = new URL("../../out/", import.meta.url).pathname;
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".ico": "image/x-icon", ".txt": "text/plain", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -17,6 +18,9 @@ const api = () => ({
   "GET /me": { data: boards[current].me },
   "GET /dashboard": { data: boards[current].dashboard },
   "GET /exports": { data: [] },
+  "GET /users": people.users,
+  "GET /roles": { data: people.roles },
+  "GET /permissions": { data: people.permissions },
   "GET /notifications": { data: [], unread: 3 },
 });
 
