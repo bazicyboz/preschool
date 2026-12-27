@@ -60,7 +60,7 @@ type Dashboard = {
 type LayoutRow = { key: string; visible: boolean };
 
 /** Pages that exist in this web app so far; other tiles show their number without a link. */
-const PAGES = ["/leads", "/applications", "/students", "/attendance", "/users", "/invoices", "/payments", "/refunds", "/leave-requests", "/lesson-plans", "/daily-logs", "/observations", "/driver", "/messages"];
+const PAGES = ["/leads", "/applications", "/students", "/attendance", "/users", "/invoices", "/payments", "/refunds", "/leave-requests", "/lesson-plans", "/daily-logs", "/observations", "/driver", "/messages", "/portal", "/portal/invoices", "/teacher"];
 
 /** The four colour cards, in order: blue, green, purple, navy. */
 const CARD_COLOURS = [

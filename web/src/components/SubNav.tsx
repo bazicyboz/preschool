@@ -13,7 +13,9 @@ export function SubNav({ label, links }: { label: string; links: { href: string;
   return (
     <nav aria-label={label} className="mb-4 flex flex-wrap gap-2">
       {shown.map((l) => {
-        const active = pathname.startsWith(`/${locale}${l.href}`);
+        const base = `/${locale}${l.href}`;
+        const deeper = shown.some((o) => o.href !== l.href && o.href.startsWith(`${l.href}/`) && pathname.startsWith(`/${locale}${o.href}`));
+        const active = pathname.startsWith(base) && !deeper;
         return (
           <Link key={l.href} href={`/${locale}${l.href}`} aria-current={active ? "page" : undefined} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${active ? "bg-[#1f1d3a] text-white" : "bg-[#f4f4f9] text-[#4b4966] hover:bg-[#ecebf5]"}`}>
             {l.label}

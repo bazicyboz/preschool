@@ -77,7 +77,7 @@ export function roles(days) {
       }),
     },
     teacher: {
-      me: me("Fatima", "Khan", ["attendance.student.read", "academics.daily_log.create", "communication.message.read", "students.medical.read"]),
+      me: me("Fatima", "Khan", ["attendance.student.read", "academics.class.read", "academics.daily_log.read", "academics.daily_log.update", "academics.daily_log.create", "communication.message.read", "students.medical.read"]),
       dashboard: board("teacher", [
         t("class_present", { value: 18, of: 20, not_marked: 0 }), t("daily_logs_to_write", { value: 6, of: 18 }),
         t("unread_messages", { value: 3, conversations: 2 }), t("my_observations_week", { value: 11, shared: 7 }),
@@ -117,7 +117,7 @@ export function roles(days) {
       }),
     },
     parent: {
-      me: me("Amna", "Al Nuaimi", ["portal.child.read", "portal.invoice.read", "portal.message.read"]),
+      me: me("Amna", "Al Nuaimi", ["portal.child.read", "portal.invoice.read", "portal.message.read", "portal.message.create", "portal.payment.create"]),
       dashboard: board("parent", [
         t("children_today", { value: 2, of: 2, children: [
           { id: "c1", name_en: "Maitha", name_ar: "ميثاء", status: "PRESENT", check_in_at: "07:52", check_out_at: null },

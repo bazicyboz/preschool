@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon, Sun, HeartHandshake, Wallet } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -38,6 +38,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const nav = [
     { href: `/${locale}`, label: t.dashboard, icon: LayoutGrid, show: true },
     { href: `/${locale}/leads`, label: t.leads, icon: Users, show: can("crm.lead.read") },
+    { href: `/${locale}/teacher`, label: t.m.nav.myDay, icon: Sun, show: can("academics.daily_log.update") && !can("academics.class.create") },
+    { href: `/${locale}/portal`, label: t.m.nav.portal, icon: HeartHandshake, show: can("portal.child.read") },
+    { href: `/${locale}/portal/invoices`, label: t.m.portal.invoices, icon: Wallet, show: can("portal.invoice.read") },
     { href: `/${locale}/applications`, label: t.m.nav.admissions, icon: ClipboardList, show: can("admissions.application.read") },
     { href: `/${locale}/students`, label: t.m.nav.students, icon: Baby, show: can("students.student.read") },
     { href: `/${locale}/families`, label: t.m.nav.families, icon: House, show: can("students.family.read") },
@@ -53,7 +56,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },
   ].filter((item) => item.show);
   const isActive = (href: string) => (href === `/${locale}` ? pathname === href || pathname === `${href}/` : pathname.startsWith(href));
-  const on = (item: (typeof nav)[number]) => isActive(item.href) || ("also" in item && Boolean(item.also?.some((p) => isActive(`/${locale}${p}`))));
+  const on = (item: (typeof nav)[number]) =>
+    (isActive(item.href) && !nav.some((o) => o !== item && o.href.startsWith(`${item.href}/`) && isActive(o.href))) ||
+    ("also" in item && Boolean(item.also?.some((p) => isActive(`/${locale}${p}`))));
   const current = nav.find(on);
   const initials = `${me.user.first_name?.[0] ?? ""}${me.user.last_name?.[0] ?? ""}`.toUpperCase();
 

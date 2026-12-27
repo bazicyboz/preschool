@@ -107,5 +107,29 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.goto("http://localhost:4173/en/driver/", { waitUntil: "networkidle" });
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b4-en-driver-phone.png", fullPage: true });
+await page.setViewportSize({ width: 1440, height: 900 });
+await fetch("http://localhost:4173/__role/parent");
+for (const lang of ["en", "ar"]) {
+  for (const path of ["portal/", "portal/child/?id=s1", "portal/invoices/"]) {
+    await page.goto(`http://localhost:4173/${lang}/${path}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/b5-${lang}-${path.replace(/[/?=]+/g, "-").replace(/-$/, "")}.png`, fullPage: true });
+  }
+}
+await page.goto("http://localhost:4173/en/portal/child/?id=s1", { waitUntil: "networkidle" });
+await page.getByRole("tab", { name: "Details" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b5-en-portal-details.png", fullPage: true });
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto("http://localhost:4173/en/portal/", { waitUntil: "networkidle" });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b5-en-portal-phone.png", fullPage: true });
+await page.setViewportSize({ width: 1440, height: 900 });
+await fetch("http://localhost:4173/__role/teacher");
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/teacher/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `screenshots/b5-${lang}-teacher.png`, fullPage: true });
+}
 await fetch("http://localhost:4173/__role/admin");
 await browser.close();
