@@ -56,6 +56,14 @@ return [
             'staff' => [...$crud],
             'leave' => ['read', 'create', 'approve'],
         ],
+        'facility' => [
+            'room' => [...$crud, 'staff'],
+            'care' => ['read', 'create', 'delete'],
+            'incident' => ['read', 'create', 'update', 'approve'],
+            'safety' => ['read', 'create', 'update'],
+            'maintenance' => ['read', 'create', 'update'],
+            'equipment' => [...$crud],
+        ],
         'finance' => [
             'fee_structure' => [...$crud],
             'invoice' => ['read', 'create', 'update', 'approve', 'export'],
@@ -100,12 +108,12 @@ return [
         'school_admin' => [
             'name_en' => 'School Admin', 'name_ar' => 'مدير المدرسة',
             'description' => 'Everything in the tenant: users, roles, settings, all modules.',
-            'permissions' => ['iam.*', 'tenancy.*', 'crm.*', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'finance.*', 'transport.*', 'communication.*', 'reports.*'],
+            'permissions' => ['iam.*', 'tenancy.*', 'crm.*', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'facility.*', 'finance.*', 'transport.*', 'communication.*', 'reports.*'],
         ],
         'principal' => [
             'name_en' => 'Principal', 'name_ar' => 'المدير',
             'description' => 'Reads all modules; approves admissions, discounts, refunds and withdrawals.',
-            'permissions' => ['iam.user.read', 'iam.audit_log.read', 'tenancy.*.read', 'crm.*.read', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'finance.*.read', 'finance.*.approve', 'transport.*.read', 'communication.*', 'reports.*'],
+            'permissions' => ['iam.user.read', 'iam.audit_log.read', 'tenancy.*.read', 'crm.*.read', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'facility.*', 'finance.*.read', 'finance.*.approve', 'transport.*.read', 'communication.*', 'reports.*'],
         ],
         'admission_officer' => [
             'name_en' => 'Admission Officer', 'name_ar' => 'مسؤول القبول',
@@ -120,7 +128,7 @@ return [
         'teacher' => [
             'name_en' => 'Teacher', 'name_ar' => 'المعلم',
             'description' => 'Own classes: roster, attendance, daily logs, observations, lesson plans, parent messages.',
-            'permissions' => ['students.student.read', 'students.medical.read', 'academics.class.read', 'academics.lesson_plan.read', 'academics.lesson_plan.create', 'academics.lesson_plan.update', 'academics.daily_log.*', 'academics.observation.*', 'attendance.student.*', 'communication.message.*', 'staff.leave.read', 'staff.leave.create', 'students.document.read'],
+            'permissions' => ['students.student.read', 'students.medical.read', 'academics.class.read', 'academics.lesson_plan.read', 'academics.lesson_plan.create', 'academics.lesson_plan.update', 'academics.daily_log.*', 'academics.observation.*', 'attendance.student.*', 'communication.message.*', 'staff.leave.read', 'staff.leave.create', 'students.document.read', 'facility.room.read', 'facility.room.staff', 'facility.care.*', 'facility.incident.read', 'facility.incident.create', 'facility.incident.update', 'facility.safety.read', 'facility.safety.create', 'facility.safety.update', 'facility.maintenance.read', 'facility.maintenance.create', 'facility.equipment.read'],
         ],
         'receptionist' => [
             'name_en' => 'Receptionist', 'name_ar' => 'موظف الاستقبال',
