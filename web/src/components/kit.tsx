@@ -10,7 +10,7 @@ import { Plus, Search, X } from "lucide-react";
 import { useSession } from "@/components/AppProviders";
 import { ApiError } from "@/lib/api";
 
-export const field = "h-10 w-full rounded-[10px] border border-[#e4e3ee] bg-white px-3 text-sm text-[#1f1d3a] outline-none focus:border-brand";
+export const field = "h-10 rounded-[10px] border border-[#e4e3ee] bg-white px-3 text-sm text-[#1f1d3a] outline-none focus:border-brand";
 export const textarea = "min-h-20 w-full rounded-[10px] border border-[#e4e3ee] bg-white px-3 py-2 text-sm text-[#1f1d3a] outline-none focus:border-brand";
 export const primary = "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60";
 export const secondary = "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#f1effe] px-4 text-sm font-semibold text-brand hover:bg-[#e7e3fd] disabled:opacity-60";

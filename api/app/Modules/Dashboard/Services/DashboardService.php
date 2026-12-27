@@ -22,7 +22,7 @@ class DashboardService
     /** Tile key => [permission (any of), link]. */
     public const TILES = [
         'children_present' => ['attendance.student.read', '/attendance'],
-        'staff_in' => ['attendance.staff.read', '/attendance/staff'],
+        'staff_in' => ['attendance.staff.read', '/attendance'],
         'fees_overdue' => ['finance.invoice.read', '/invoices?status=OVERDUE'],
         'new_enquiries' => ['crm.lead.read', '/leads'],
         'follow_ups_due' => ['crm.follow_up.read', '/leads?follow_up=due'],
