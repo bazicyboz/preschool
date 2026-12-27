@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToGroup('api', RequestContext::class);
         $middleware->throttleApi();
         $middleware->alias(['permission' => RequirePermission::class]);
+        // There is no web sign-in route: a guest gets a JSON 401, never a redirect to one.
+        $middleware->redirectGuestsTo(fn () => null);
         $middleware->encryptCookies(except: ['refresh_token']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

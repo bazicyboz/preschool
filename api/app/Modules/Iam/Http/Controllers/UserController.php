@@ -16,6 +16,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -33,13 +34,58 @@ class UserController extends ApiController
             $query->whereHas('roles', fn ($q) => $q->where('key', $roleKey));
         }
 
-        return UserResource::collection($this->listQuery(
+        $page = $this->listQuery(
             $request, $query,
             filters: ['status', 'preferred_locale'],
             sorts: ['created_at', 'first_name', 'last_name', 'email', 'last_login_at'],
             searchable: ['first_name', 'last_name', 'email', 'phone'],
             defaultSort: 'first_name',
-        ));
+        );
+        $this->attachChildren($page->getCollection());
+
+        return UserResource::collection($page);
+    }
+
+    /** POST /users/{user}/password-link: email a one-time link to set a new password (forgotten password). */
+    public function sendPasswordLink(Request $request, User $user): JsonResponse
+    {
+        if ($user->status !== 'ACTIVE') {
+            return response()->json(['message' => $user->status === 'INVITED' ? __('messages.use_invite') : __('messages.account_not_active')], 422);
+        }
+        if (! $user->email) {
+            return response()->json(['message' => __('messages.no_email')], 422);
+        }
+
+        $token = $this->links->create($user, 'PASSWORD_RESET');
+        $user->notify(new AuthLinkNotification('reset', $this->links->url('reset-password', $token)));
+        AuditLogger::write('UPDATE', 'User', $user->id, $user->tenant_id, null, ['password_link_sent_by' => $request->user()->id]);
+
+        return response()->json(['message' => __('messages.password_link_sent')], 202);
+    }
+
+    /**
+     * Parent logins carry the children they are linked to through their
+     * guardian record, so the users list can show them.
+     *
+     * @param  Collection<int, User>  $users
+     */
+    private function attachChildren($users): void
+    {
+        $ids = $users->pluck('id');
+        if ($ids->isEmpty()) {
+            return;
+        }
+        $rows = DB::table('guardians')->join('student_guardians', 'student_guardians.guardian_id', '=', 'guardians.id')
+            ->join('students', 'students.id', '=', 'student_guardians.student_id')
+            ->where('guardians.tenant_id', TenantContext::current()->id())->whereIn('guardians.user_id', $ids)
+            ->whereNull('guardians.deleted_at')->whereNull('students.deleted_at')
+            ->get(['guardians.user_id', 'students.id', 'students.first_name_en', 'students.last_name_en', 'students.first_name_ar'])
+            ->groupBy('user_id');
+        foreach ($users as $user) {
+            // Kept as a relation so it is never written back to the users table.
+            $user->setRelation('linkedChildren', ($rows[$user->id] ?? collect())->unique('id')
+                ->map(fn ($r) => ['id' => $r->id, 'name_en' => trim($r->first_name_en.' '.$r->last_name_en), 'name_ar' => $r->first_name_ar])->values());
+        }
     }
 
     public function store(Request $request): JsonResponse
@@ -79,6 +125,8 @@ class UserController extends ApiController
 
     public function show(User $user): UserResource
     {
+        $this->attachChildren(collect([$user]));
+
         return new UserResource($user->load('roleAssignments.role'));
     }
 

@@ -1,6 +1,6 @@
-:HL["/_next/static/chunks/1nrapswrm03hi.css","style"]
+:HL["/_next/static/chunks/0x1k1zwzhc-m5.css","style"]
 4:[["children",{"s":"__PAGE__","h":160}]]
 3:[["children",{"s":"reports","h":96,"c":"$Q4"}]]
 2:[["children",{"s":"(app)","h":96,"c":"$Q3"}]]
 1:[["children",{"s":{"n":"lang","t":"d","k":"ar","s":[]},"h":112,"c":"$Q2"}]]
-0:{"b":"dHfltI933SXZ61Lhc-B3v","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"koseS1dOJSHI0g_ysE8iV","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

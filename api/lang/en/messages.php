@@ -23,4 +23,8 @@ return [
     'already_enrolled' => 'This application has already been enrolled.',
     'class_full' => 'This class section is full.',
     'merge_same_lead' => 'A lead cannot be merged into itself.',
+    'use_invite' => 'This person has not accepted their invite yet. Send the invite again instead.',
+    'account_not_active' => 'This login is suspended or disabled. Turn access back on first.',
+    'no_email' => 'This login has no email address to send the link to.',
+    'password_link_sent' => 'A link to set a new password has been emailed.',
 ];
