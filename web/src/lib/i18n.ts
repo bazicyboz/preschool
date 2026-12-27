@@ -1,3 +1,4 @@
+import { modulesAr, modulesEn } from "./i18n-modules";
 export const locales = ["en", "ar"] as const;
 export type Locale = (typeof locales)[number];
 
@@ -266,6 +267,7 @@ const en = {
       portal: "Parent portal",
     } as Record<string, string>,
   },
+  m: modulesEn,
   appName: "Little Stars",
   signIn: "Sign in",
   signingIn: "Signing in…",
@@ -590,6 +592,7 @@ const ar: Dictionary = {
       portal: "بوابة أولياء الأمور",
     } as Record<string, string>,
   },
+  m: modulesAr,
   appName: "النجوم الصغيرة",
   signIn: "تسجيل الدخول",
   signingIn: "جارٍ تسجيل الدخول…",

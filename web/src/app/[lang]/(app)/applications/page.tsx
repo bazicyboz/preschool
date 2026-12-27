@@ -1,0 +1,57 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useSession } from "@/components/AppProviders";
+import { Chips, Pager, PageHeader, Pill, SearchBox, Table, useFormat } from "@/components/kit";
+import { api, type Paginated } from "@/lib/api";
+import { APPLICATION_TONE, type Application } from "@/lib/models";
+
+export default function ApplicationsPage() {
+  const { t, locale, can } = useSession();
+  const m = t.m;
+  const f = useFormat();
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<Paginated<Application> | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams({ page: String(page), per_page: "25", sort: "-created_at" });
+    if (search) params.set("search", search);
+    if (status) params.set("filter[status]", status);
+    const timer = setTimeout(() => api<Paginated<Application>>(`/applications?${params}`).then(setResult).catch(() => setResult({ data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 25 } })), 250);
+    return () => clearTimeout(timer);
+  }, [search, status, page]);
+
+  if (!can("admissions.application.read")) return <p className="text-sm text-[#6b6985]">{m.common.noAccess}</p>;
+  const statuses = ["SUBMITTED", "UNDER_REVIEW", "ASSESSMENT_SCHEDULED", "OFFERED", "WAITLISTED", "ACCEPTED", "ENROLLED", "REJECTED"];
+
+  return (
+    <div>
+      <PageHeader title={m.admissions.title} lead={m.admissions.lead} />
+      <div className="mb-3 flex flex-wrap gap-2.5">
+        <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder={m.admissions.search} />
+      </div>
+      <div className="mb-4">
+        <Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: "", label: m.common.all }, ...statuses.map((s) => ({ value: s, label: m.admissions.statuses[s] }))]} />
+      </div>
+      <Table
+        rows={result?.data ?? null}
+        rowKey={(a) => a.id}
+        empty={m.admissions.noApplications}
+        onRow={(a) => router.push(`/${locale}/applications/view?id=${a.id}`)}
+        columns={[
+          { label: "#", cell: (a) => <span className="font-medium tabular-nums" dir="ltr">{a.application_no}</span> },
+          { label: m.admissions.child, cell: (a) => <bdi className="font-semibold">{f.name(`${a.child_first_name_en ?? ""} ${a.child_last_name_en ?? ""}`.trim(), [a.child_first_name_ar, a.child_last_name_ar].filter(Boolean).join(" "))}</bdi> },
+          { label: m.common.program, cell: (a) => (a.program ? f.name(a.program.name_en, a.program.name_ar) : "") },
+          { label: m.admissions.startDate, cell: (a) => f.date(a.preferred_start_date) },
+          { label: m.admissions.applied, cell: (a) => f.date(a.submitted_at ?? a.created_at) },
+          { label: m.common.status, cell: (a) => <Pill label={m.admissions.statuses[a.status] ?? a.status} tone={APPLICATION_TONE[a.status]} /> },
+        ]}
+      />
+      <Pager page={page} last={result?.meta.last_page ?? 1} onPage={setPage} />
+    </div>
+  );
+}

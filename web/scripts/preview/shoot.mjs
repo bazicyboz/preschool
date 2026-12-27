@@ -33,4 +33,21 @@ await page.waitForSelector("text=Enquiries and leads");
 await page.screenshot({ path: "screenshots/users-roles-en.png", fullPage: true });
 await page.getByRole("button", { name: "Add user" }).click();
 await page.screenshot({ path: "screenshots/users-add-en.png", fullPage: true });
+// Batch 1 screens, in English and Arabic.
+const batch1 = ["applications/", "applications/view/?id=a1", "students/", "students/view/?id=s1", "families/", "families/view/?id=f1", "classes/", "attendance/"];
+for (const lang of ["en", "ar"]) {
+  for (const path of batch1) {
+    await page.goto(`http://localhost:4173/${lang}/${path}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/b1-${lang}-${path.replace(/[/?=]+/g, "-").replace(/-$/, "")}.png`, fullPage: true });
+  }
+}
+await page.goto("http://localhost:4173/en/students/view/?id=s1", { waitUntil: "networkidle" });
+await page.getByRole("tab", { name: "Medical" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b1-en-student-medical.png", fullPage: true });
+await page.goto("http://localhost:4173/en/attendance/", { waitUntil: "networkidle" });
+await page.getByRole("tab", { name: "Check-in and pickup" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b1-en-attendance-desk.png", fullPage: true });
 await browser.close();

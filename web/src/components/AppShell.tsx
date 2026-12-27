@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -38,6 +38,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const nav = [
     { href: `/${locale}`, label: t.dashboard, icon: LayoutGrid, show: true },
     { href: `/${locale}/leads`, label: t.leads, icon: Users, show: can("crm.lead.read") },
+    { href: `/${locale}/applications`, label: t.m.nav.admissions, icon: ClipboardList, show: can("admissions.application.read") },
+    { href: `/${locale}/students`, label: t.m.nav.students, icon: Baby, show: can("students.student.read") },
+    { href: `/${locale}/families`, label: t.m.nav.families, icon: House, show: can("students.family.read") },
+    { href: `/${locale}/classes`, label: t.m.nav.classes, icon: Shapes, show: can("academics.class.read") },
+    { href: `/${locale}/attendance`, label: t.m.nav.attendance, icon: CalendarCheck, show: can("attendance.student.read") || can("attendance.staff.read") },
     { href: `/${locale}/users`, label: t.users.title, icon: UserCog, show: can("iam.user.read") },
     { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },
   ].filter((item) => item.show);
@@ -48,8 +53,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="theme-light min-h-screen p-3 sm:p-6 lg:p-8">
       <div className="panel-shadow mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1440px] flex-wrap overflow-hidden rounded-[28px] bg-white">
-        <nav aria-label={t.dash.menu} className="hidden w-[76px] shrink-0 flex-col items-center gap-2.5 border-e border-[#f0eff6] py-7 md:flex">
-          <span className="mb-14 flex size-11 items-center justify-center rounded-xl bg-brand text-white" title={me.tenant?.name ?? t.appName}>
+        <nav aria-label={t.dash.menu} className="hidden w-[76px] shrink-0 flex-col items-center gap-2.5 overflow-y-auto border-e border-[#f0eff6] py-7 md:flex">
+          <span className="mb-8 flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white" title={me.tenant?.name ?? t.appName}>
             <GraduationCap className="size-5" aria-hidden />
           </span>
           {nav.map((item) => {
@@ -62,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={item.label}
                 title={item.label}
                 aria-current={active ? "page" : undefined}
-                className={`flex size-11 items-center justify-center rounded-xl transition ${active ? "bg-teal-50 text-brand" : "text-[#a4a2bb] hover:bg-slate-50 hover:text-[#6b6985]"}`}
+                className={`flex size-11 shrink-0 items-center justify-center rounded-xl transition ${active ? "bg-teal-50 text-brand" : "text-[#a4a2bb] hover:bg-slate-50 hover:text-[#6b6985]"}`}
               >
                 <Icon className="size-5" aria-hidden />
               </Link>

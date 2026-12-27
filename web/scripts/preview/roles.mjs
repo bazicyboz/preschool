@@ -27,7 +27,7 @@ export function roles(days) {
 
   return {
     admin: {
-      me: me("Aisha", "Al Mansoori", [...office, "iam.user.read", "iam.user.create", "iam.user.update", "iam.role.read", "iam.role.create", "iam.role.update", "attendance.staff.read", "finance.invoice.read", "finance.payment.read", "admissions.application.read", "staff.leave.read"]),
+      me: me("Aisha", "Al Mansoori", [...office, "admissions.application.read", "admissions.application.update", "admissions.application.approve", "admissions.assessment.read", "admissions.assessment.create", "admissions.assessment.update", "students.student.read", "students.student.create", "students.student.update", "students.family.read", "students.family.create", "students.family.update", "students.medical.read", "students.medical.update", "students.document.read", "students.document.create", "academics.class.read", "academics.class.create", "attendance.student.create", "attendance.student.update", "attendance.staff.update", "iam.user.read", "iam.user.create", "iam.user.update", "iam.role.read", "iam.role.create", "iam.role.update", "attendance.staff.read", "finance.invoice.read", "finance.payment.read", "admissions.application.read", "staff.leave.read"]),
       dashboard: board("admin", [
         t("children_present", { value: 96, of: 104, not_marked: 3 }), t("staff_in", { value: 21, of: 23 }),
         t("fees_overdue", { value: 14, amount: "48250.00", currency: "AED" }), t("new_enquiries", { value: 5, this_week: 27 }),
