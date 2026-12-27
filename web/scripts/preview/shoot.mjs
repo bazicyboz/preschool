@@ -81,4 +81,31 @@ await page.goto("http://localhost:4173/en/observations/", { waitUntil: "networki
 await page.getByRole("button", { name: "Maitha Al Nuaimi" }).click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b3-en-observations-child.png", fullPage: true });
+// Batch 4: transport, driver, messages, announcements.
+for (const lang of ["en", "ar"]) {
+  for (const path of ["transport/", "messages/", "announcements/"]) {
+    await page.goto(`http://localhost:4173/${lang}/${path}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/b4-${lang}-${path.replace(/[/?=]+/g, "-").replace(/-$/, "")}.png`, fullPage: true });
+  }
+}
+await page.goto("http://localhost:4173/en/transport/", { waitUntil: "networkidle" });
+await page.getByText("Jumeirah and JLT").click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b4-en-manifest.png", fullPage: true });
+await page.goto("http://localhost:4173/en/messages/", { waitUntil: "networkidle" });
+await page.getByText("Pickup on Thursday").click();
+await page.waitForTimeout(400);
+await page.screenshot({ path: "screenshots/b4-en-thread.png", fullPage: true });
+await fetch("http://localhost:4173/__role/driver");
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/driver/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `screenshots/b4-${lang}-driver.png`, fullPage: true });
+}
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto("http://localhost:4173/en/driver/", { waitUntil: "networkidle" });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b4-en-driver-phone.png", fullPage: true });
+await fetch("http://localhost:4173/__role/admin");
 await browser.close();

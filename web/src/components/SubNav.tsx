@@ -59,3 +59,13 @@ export function ClassroomNav() {
     ]} />
   );
 }
+
+export function MessagesNav() {
+  const { t, can } = useSession();
+  return (
+    <SubNav label={t.m.nav.messages} links={[
+      { href: "/messages", label: t.m.messages.title, show: can("communication.message.read") || can("portal.message.read") },
+      { href: "/announcements", label: t.m.announcements.title, show: can("communication.announcement.read") },
+    ]} />
+  );
+}

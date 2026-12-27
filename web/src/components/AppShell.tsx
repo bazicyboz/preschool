@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -46,6 +46,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: `/${locale}/lesson-plans`, label: t.m.nav.classroom, icon: NotebookPen, show: can("academics.lesson_plan.read") || can("academics.daily_log.read"), also: ["/daily-logs", "/observations"] },
     { href: `/${locale}/staff`, label: t.m.nav.staff, icon: IdCard, show: can("staff.staff.read") || can("staff.leave.read"), also: ["/leave-requests"] },
     { href: `/${locale}/invoices`, label: t.m.nav.fees, icon: Receipt, show: can("finance.invoice.read") || can("finance.payment.read"), also: ["/payments", "/refunds", "/fees"] },
+    { href: `/${locale}/transport`, label: t.m.nav.transport, icon: Bus, show: can("transport.route.read") },
+    { href: `/${locale}/driver`, label: t.m.nav.driver, icon: RouteIcon, show: can("transport.trip.update") && !can("transport.route.read") },
+    { href: `/${locale}/${can("communication.message.read") || can("portal.message.read") ? "messages" : "announcements"}`, label: t.m.nav.messages, icon: MessagesSquare, show: can("communication.message.read") || can("portal.message.read") || can("communication.announcement.read"), also: ["/messages", "/announcements"] },
     { href: `/${locale}/users`, label: t.users.title, icon: UserCog, show: can("iam.user.read") },
     { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },
   ].filter((item) => item.show);
