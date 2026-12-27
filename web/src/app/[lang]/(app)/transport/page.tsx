@@ -49,7 +49,7 @@ export default function TransportPage() {
           : (
             <div className="grid gap-4 md:grid-cols-2">
               {routes.map((r) => (
-                <button key={r.id} type="button" onClick={() => setOpen(r)} className="text-start">
+                <button key={r.id} type="button" onClick={() => setOpen(r)} className="block w-full self-start text-start">
                   <Card title={r.name} action={<Pill label={r.code} tone={r.is_active ? "purple" : "grey"} />}>
                     <dl className="mb-3 grid grid-cols-2 gap-2 text-sm">
                       <div><dt className="text-xs text-[#8a88a6]">{tr.vehicle}</dt><dd dir="ltr" className="text-start">{r.vehicle?.plate_no ?? "—"}</dd></div>
