@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { Chips, Pager, PageHeader, Pill, SearchBox, Table, useFormat } from "@/components/kit";
@@ -13,7 +13,7 @@ export default function ApplicationsPage() {
   const f = useFormat();
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(useSearchParams().get("status") ?? "");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Paginated<Application> | null>(null);
 

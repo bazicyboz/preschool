@@ -6,6 +6,7 @@ import { extname, join, normalize } from "node:path";
 import { roles } from "./roles.mjs";
 import * as people from "./users.mjs";
 import { batch1 } from "./batch1.mjs";
+import { batch2 } from "./batch2.mjs";
 
 const root = new URL("../../out/", import.meta.url).pathname;
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".ico": "image/x-icon", ".txt": "text/plain", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -23,6 +24,7 @@ const api = () => ({
   "GET /roles": { data: people.roles },
   "GET /permissions": { data: people.permissions },
   ...batch1,
+  ...batch2,
   "GET /notifications": { data: [], unread: 3 },
 });
 

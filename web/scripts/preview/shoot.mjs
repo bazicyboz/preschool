@@ -50,4 +50,19 @@ await page.goto("http://localhost:4173/en/attendance/", { waitUntil: "networkidl
 await page.getByRole("tab", { name: "Check-in and pickup" }).click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b1-en-attendance-desk.png", fullPage: true });
+// Batch 2: fees.
+for (const lang of ["en", "ar"]) {
+  for (const path of ["invoices/", "invoices/view/?id=i1", "payments/", "refunds/", "fees/"]) {
+    await page.goto(`http://localhost:4173/${lang}/${path}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/b2-${lang}-${path.replace(/[/?=]+/g, "-").replace(/-$/, "")}.png`, fullPage: true });
+  }
+}
+await page.goto("http://localhost:4173/en/payments/?id=p1", { waitUntil: "networkidle" });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b2-en-payment-panel.png", fullPage: true });
+await page.goto("http://localhost:4173/en/invoices/view/?id=i1", { waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Record a payment" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b2-en-record-payment.png", fullPage: true });
 await browser.close();

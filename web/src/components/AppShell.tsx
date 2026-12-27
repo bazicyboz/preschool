@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -43,11 +43,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: `/${locale}/families`, label: t.m.nav.families, icon: House, show: can("students.family.read") },
     { href: `/${locale}/classes`, label: t.m.nav.classes, icon: Shapes, show: can("academics.class.read") },
     { href: `/${locale}/attendance`, label: t.m.nav.attendance, icon: CalendarCheck, show: can("attendance.student.read") || can("attendance.staff.read") },
+    { href: `/${locale}/invoices`, label: t.m.nav.fees, icon: Receipt, show: can("finance.invoice.read") || can("finance.payment.read"), also: ["/payments", "/refunds", "/fees"] },
     { href: `/${locale}/users`, label: t.users.title, icon: UserCog, show: can("iam.user.read") },
     { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },
   ].filter((item) => item.show);
   const isActive = (href: string) => (href === `/${locale}` ? pathname === href || pathname === `${href}/` : pathname.startsWith(href));
-  const current = nav.find((item) => isActive(item.href));
+  const on = (item: (typeof nav)[number]) => isActive(item.href) || ("also" in item && Boolean(item.also?.some((p) => isActive(`/${locale}${p}`))));
+  const current = nav.find(on);
   const initials = `${me.user.first_name?.[0] ?? ""}${me.user.last_name?.[0] ?? ""}`.toUpperCase();
 
   return (
@@ -59,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           {nav.map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.href);
+            const active = on(item);
             return (
               <Link
                 key={item.href}
@@ -127,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Small screens: the rail's links as a row. */}
           <nav className="flex gap-2 overflow-x-auto px-5 pt-3 md:hidden" aria-label={t.dash.menu}>
             {nav.map((item) => (
-              <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm ${isActive(item.href) ? "bg-brand text-white" : "bg-[#f4f4f9] text-[#6b6985]"}`}>
+              <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm ${on(item) ? "bg-brand text-white" : "bg-[#f4f4f9] text-[#6b6985]"}`}>
                 {item.label}
               </Link>
             ))}

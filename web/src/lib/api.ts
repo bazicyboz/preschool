@@ -118,3 +118,19 @@ export type Paginated<T> = {
   data: T[];
   meta: { current_page: number; last_page: number; total: number; per_page: number };
 };
+
+/** Opens a printable page from the API (invoice, receipt) in a new tab, with the sign-in token. */
+export async function openPage(path: string) {
+  const tab = window.open("", "_blank");
+  let response = await send(path);
+  if (response.status === 401 && (await refreshSession())) response = await send(path);
+  if (!response.ok) {
+    tab?.close();
+    const body = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, body.message ?? response.statusText);
+  }
+  const url = URL.createObjectURL(new Blob([await response.text()], { type: "text/html" }));
+  if (tab) tab.location.href = url;
+  else window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

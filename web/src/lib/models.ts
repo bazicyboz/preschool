@@ -78,3 +78,61 @@ export type Family = {
   students?: { id: string; student_no: string; first_name_en: string; last_name_en: string | null; status: string; school_id: string }[];
 };
 export type DocumentRow = { id: string; category: string; file_name: string; mime_type: string; size_bytes: number; expires_on: string | null; created_at: string };
+
+export type InvoiceLine = { id: string; fee_head_id: string; description: string; quantity: string; unit_amount: string; discount_amount: string; tax_rate_percent: string; tax_amount: string; line_total: string; sequence: number };
+export type Allocation = { id: string; payment_id: string; invoice_id: string; amount: string; created_at?: string; invoice?: { id: string; invoice_no: string; installment_label: string | null } };
+export type Invoice = {
+  id: string;
+  invoice_no: string;
+  school_id: string;
+  student_id: string | null;
+  family_id: string | null;
+  academic_year_id: string | null;
+  installment_label: string | null;
+  issue_date: string;
+  due_date: string;
+  currency: string;
+  subtotal: string;
+  discount_total: string;
+  tax_total: string;
+  total: string;
+  amount_paid: string;
+  balance_due: string;
+  status: string;
+  notes: string | null;
+  void_reason: string | null;
+  student?: { id: string; student_no: string; first_name_en: string; last_name_en: string | null } | null;
+  family?: { id: string; family_no: string; name: string } | null;
+  lines?: InvoiceLine[];
+  allocations?: Allocation[];
+};
+export const INVOICE_TONE: Record<string, Tone> = { DRAFT: "grey", ISSUED: "blue", PARTIALLY_PAID: "purple", PAID: "green", OVERDUE: "red", VOID: "grey" };
+
+export type Refund = { id: string; refund_no: string; payment_id: string; invoice_id: string | null; amount: string; reason: string; status: string; method: string; requested_by_id: string | null; approved_at: string | null; processed_at: string | null; gateway_refund_id: string | null; created_at: string };
+export const REFUND_TONE: Record<string, Tone> = { REQUESTED: "orange", APPROVED: "blue", REJECTED: "grey", PROCESSED: "green" };
+
+export type Payment = {
+  id: string;
+  school_id: string;
+  receipt_no: string | null;
+  family_id: string | null;
+  amount: string;
+  currency: string;
+  method: string;
+  status: string;
+  reference: string | null;
+  cheque_date: string | null;
+  bank_name: string | null;
+  paid_at: string | null;
+  notes: string | null;
+  family?: { id: string; family_no: string; name: string } | null;
+  allocations?: Allocation[];
+  refunds?: Refund[];
+};
+export const PAYMENT_TONE: Record<string, Tone> = { PENDING: "orange", SUCCEEDED: "green", FAILED: "red", PARTIALLY_REFUNDED: "purple", REFUNDED: "grey" };
+
+export type TaxRate = { id: string; code: string; name: string; rate: string; is_active: boolean };
+export type FeeHead = { id: string; code: string; name_en: string; name_ar: string | null; tax_rate_id: string | null; is_refundable: boolean; is_discountable: boolean; is_active: boolean };
+export type FeeStructure = { id: string; school_id: string; academic_year_id: string; program_id: string; name: string; currency: string; approved_ref: string | null; is_active: boolean; program?: { id: string; code: string; name_en: string }; items: { id: string; fee_head_id: string; amount: string; frequency: string; is_mandatory: boolean; fee_head?: { id: string; code: string; name_en: string; name_ar: string | null } }[] };
+export type InstallmentPlan = { id: string; name: string; is_active: boolean; items: { id: string; sequence: number; label: string; percentage: string; due_date: string }[] };
+export type Discount = { id: string; code: string; name: string; category: string; type: string; value: string; fee_head_id: string | null; sibling_order: number | null; requires_approval: boolean; valid_from: string | null; valid_to: string | null; is_active: boolean };
