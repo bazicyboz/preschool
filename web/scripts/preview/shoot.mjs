@@ -132,4 +132,24 @@ for (const lang of ["en", "ar"]) {
   await page.screenshot({ path: `screenshots/b5-${lang}-teacher.png`, fullPage: true });
 }
 await fetch("http://localhost:4173/__role/admin");
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/facility/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `screenshots/b6-${lang}-rooms.png`, fullPage: true });
+  for (const [key, name] of [["care", lang === "en" ? "Care log" : "سجل الرعاية"], ["incidents", lang === "en" ? "Incidents" : "الحوادث"], ["safety", lang === "en" ? "Safety checks" : "فحوص السلامة"], ["repairs", lang === "en" ? "Repairs and equipment" : "الإصلاحات والمعدات"]]) {
+    await page.goto(`http://localhost:4173/${lang}/facility/?tab=${key}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `screenshots/b6-${lang}-${key}.png`, fullPage: true });
+  }
+}
+await page.goto("http://localhost:4173/en/facility/?tab=incidents", { waitUntil: "networkidle" });
+await page.getByText("Tripped on the slide steps").first().click();
+await page.waitForTimeout(400);
+await page.screenshot({ path: "screenshots/b6-en-incident.png", fullPage: true });
+await fetch("http://localhost:4173/__role/parent");
+await page.goto("http://localhost:4173/en/portal/child/?id=s1", { waitUntil: "networkidle" });
+await page.getByRole("tab", { name: "Care and incidents" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b6-en-portal-care.png", fullPage: true });
+await fetch("http://localhost:4173/__role/admin");
 await browser.close();

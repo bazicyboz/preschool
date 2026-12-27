@@ -4,6 +4,8 @@ namespace App\Modules\Parent\Http\Controllers;
 
 use App\Modules\Academics\Models\DailyLog;
 use App\Modules\Attendance\Models\StudentAttendance;
+use App\Modules\Facility\Models\CareEntry;
+use App\Modules\Facility\Models\Incident;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\PaymentAllocation;
@@ -74,6 +76,36 @@ class ParentPortalController
 
         return response()->json(['data' => DevelopmentObservation::query()->where('student_id', $student->id)->where('shared_with_parent', true)
             ->with('domain:id,key,name_en,name_ar')->orderByDesc('observed_on')->get(['id', 'domain_id', 'observed_on', 'milestone', 'rating', 'note'])]);
+    }
+
+    /** GET /parent/children/{id}/incidents: accident, incident and illness reports for the child. */
+    public function incidents(Request $request, Student $student): JsonResponse
+    {
+        $this->access->ensureChild($request->user(), $student->id);
+
+        return response()->json(['data' => Incident::query()->where('student_id', $student->id)->orderByDesc('occurred_at')->limit(50)
+            ->get(['id', 'kind', 'occurred_at', 'location', 'description', 'injury', 'first_aid', 'parent_notified_at', 'parent_acknowledged_at', 'status'])]);
+    }
+
+    /** POST /parent/incidents/{id}/acknowledge: the parent confirms they have read the report. */
+    public function acknowledgeIncident(Request $request, Incident $incident): JsonResponse
+    {
+        $this->access->ensureChild($request->user(), $incident->student_id);
+        if (! $incident->parent_acknowledged_at) {
+            $incident->forceFill(['parent_acknowledged_at' => now(), 'parent_acknowledged_by_id' => $request->user()->id])->save();
+        }
+
+        return response()->json(['data' => $incident->only(['id', 'parent_acknowledged_at'])]);
+    }
+
+    /** GET /parent/children/{id}/care: nappy, toilet and sleep entries for one day. */
+    public function care(Request $request, Student $student): JsonResponse
+    {
+        $this->access->ensureChild($request->user(), $student->id);
+        $date = $request->validate(['date' => ['nullable', 'date']])['date'] ?? now()->toDateString();
+
+        return response()->json(['data' => CareEntry::query()->where('student_id', $student->id)->whereDate('occurred_at', $date)
+            ->orderBy('occurred_at')->get(['id', 'kind', 'occurred_at', 'note'])]);
     }
 
     /** POST /parent/children/{id}/emergency-contacts: add someone allowed to call or collect. */

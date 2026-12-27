@@ -18,6 +18,7 @@ use App\Modules\Crm\Http\Controllers\LookupController;
 use App\Modules\Crm\Http\Controllers\PublicEnquiryController;
 use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
+use App\Modules\Facility\Http\Controllers\FacilityController;
 use App\Modules\Finance\Http\Controllers\FeeSetupController;
 use App\Modules\Finance\Http\Controllers\InvoiceController;
 use App\Modules\Finance\Http\Controllers\PaymentController;
@@ -191,6 +192,33 @@ Route::middleware('auth:api')->group(function () {
     Route::post('students/{student}/transfer', [StudentController::class, 'transfer'])->middleware('permission:students.student.update');
     Route::post('students/{student}/withdraw', [StudentController::class, 'withdraw'])->middleware('permission:students.student.update');
 
+    // Daycare facility: rooms and ratios, care log, incidents, safety, repairs, equipment
+    Route::get('facility/summary', [FacilityController::class, 'summary'])->middleware('permission:facility.room.read');
+    Route::get('facility/rooms', [FacilityController::class, 'rooms'])->middleware('permission:facility.room.read');
+    Route::post('facility/rooms', [FacilityController::class, 'storeRoom'])->middleware('permission:facility.room.create');
+    Route::patch('facility/rooms/{room}', [FacilityController::class, 'updateRoom'])->middleware('permission:facility.room.update');
+    Route::delete('facility/rooms/{room}', [FacilityController::class, 'destroyRoom'])->middleware('permission:facility.room.delete');
+    Route::post('facility/rooms/{room}/staff', [FacilityController::class, 'roomStaff'])->middleware('permission:facility.room.staff');
+    Route::get('facility/rooms/{room}/children', [FacilityController::class, 'roomChildren'])->middleware('permission:facility.care.read');
+    Route::get('care-entries', [FacilityController::class, 'careEntries'])->middleware('permission:facility.care.read');
+    Route::post('care-entries', [FacilityController::class, 'storeCareEntry'])->middleware('permission:facility.care.create');
+    Route::delete('care-entries/{entry}', [FacilityController::class, 'destroyCareEntry'])->middleware('permission:facility.care.delete');
+    Route::get('incidents', [FacilityController::class, 'incidents'])->middleware('permission:facility.incident.read');
+    Route::post('incidents', [FacilityController::class, 'storeIncident'])->middleware('permission:facility.incident.create');
+    Route::get('incidents/{incident}', [FacilityController::class, 'showIncident'])->middleware('permission:facility.incident.read');
+    Route::patch('incidents/{incident}', [FacilityController::class, 'updateIncident'])->middleware('permission:facility.incident.update');
+    Route::post('incidents/{incident}/review', [FacilityController::class, 'reviewIncident'])->middleware('permission:facility.incident.approve');
+    Route::get('safety-checks', [FacilityController::class, 'safetyChecks'])->middleware('permission:facility.safety.read');
+    Route::post('safety-checks', [FacilityController::class, 'storeSafetyCheck'])->middleware('permission:facility.safety.create');
+    Route::patch('safety-checks/{check}', [FacilityController::class, 'updateSafetyCheck'])->middleware('permission:facility.safety.update');
+    Route::get('maintenance-requests', [FacilityController::class, 'maintenance'])->middleware('permission:facility.maintenance.read');
+    Route::post('maintenance-requests', [FacilityController::class, 'storeMaintenance'])->middleware('permission:facility.maintenance.create');
+    Route::patch('maintenance-requests/{item}', [FacilityController::class, 'updateMaintenance'])->middleware('permission:facility.maintenance.update');
+    Route::get('equipment', [FacilityController::class, 'equipment'])->middleware('permission:facility.equipment.read');
+    Route::post('equipment', [FacilityController::class, 'storeEquipment'])->middleware('permission:facility.equipment.create');
+    Route::patch('equipment/{item}', [FacilityController::class, 'updateEquipment'])->middleware('permission:facility.equipment.update');
+    Route::delete('equipment/{item}', [FacilityController::class, 'destroyEquipment'])->middleware('permission:facility.equipment.delete');
+
     // Phase 5: staff and leave
     Route::get('departments', [StaffController::class, 'departments'])->middleware('permission:staff.staff.read');
     Route::post('departments', [StaffController::class, 'storeDepartment'])->middleware('permission:staff.staff.create');
@@ -318,6 +346,9 @@ Route::middleware('auth:api')->group(function () {
         Route::get('children/{student}/daily-logs', [ParentPortalController::class, 'dailyLogs'])->middleware('permission:portal.child.read');
         Route::get('children/{student}/observations', [ParentPortalController::class, 'observations'])->middleware('permission:portal.child.read');
         Route::post('children/{student}/emergency-contacts', [ParentPortalController::class, 'addEmergencyContact'])->middleware('permission:portal.child.read');
+        Route::get('children/{student}/incidents', [ParentPortalController::class, 'incidents'])->middleware('permission:portal.child.read');
+        Route::get('children/{student}/care', [ParentPortalController::class, 'care'])->middleware('permission:portal.child.read');
+        Route::post('incidents/{incident}/acknowledge', [ParentPortalController::class, 'acknowledgeIncident'])->middleware('permission:portal.child.read');
         Route::get('invoices', [ParentPortalController::class, 'invoices'])->middleware('permission:portal.invoice.read');
         Route::post('checkout', [ParentPortalController::class, 'checkout'])->middleware('permission:portal.payment.create');
     });

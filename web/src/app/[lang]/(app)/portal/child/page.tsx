@@ -15,7 +15,9 @@ type Child = {
   emergency_contacts?: { id: string; name: string; relation: string; phone: string; can_pickup: boolean }[];
 };
 type Day = { date: string; status: string; check_in_at: string | null; check_out_at: string | null; picked_up_by: string | null; absence_reason: string | null };
-type TabKey = "day" | "attendance" | "progress" | "details";
+type TabKey = "day" | "care" | "attendance" | "progress" | "details";
+type Care = { id: string; kind: string; occurred_at: string; note: string | null };
+type Report = { id: string; kind: string; occurred_at: string; location: string | null; description: string; injury: string | null; first_aid: string | null; parent_acknowledged_at: string | null; status: string };
 
 export default function PortalChildPage() {
   const id = useSearchParams().get("id") ?? "";
@@ -30,6 +32,9 @@ export default function PortalChildPage() {
   const [logs, setLogs] = useState<DailyLog[] | null>(null);
   const [days, setDays] = useState<Day[] | null>(null);
   const [notes, setNotes] = useState<Observation[] | null>(null);
+  const [care, setCare] = useState<Care[] | null>(null);
+  const [reports, setReports] = useState<Report[] | null>(null);
+  const [readTick, setReadTick] = useState(0);
   const [contact, setContact] = useState({ name: "", relation: "", phone: "", can_pickup: false });
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -40,7 +45,11 @@ export default function PortalChildPage() {
     api<{ data: DailyLog[] }>(`/parent/children/${id}/daily-logs`).then((r) => setLogs(r.data)).catch(() => setLogs([]));
     api<{ data: Day[] }>(`/parent/children/${id}/attendance`).then((r) => setDays(r.data)).catch(() => setDays([]));
     api<{ data: Observation[] }>(`/parent/children/${id}/observations`).then((r) => setNotes(r.data)).catch(() => setNotes([]));
+    api<{ data: Care[] }>(`/parent/children/${id}/care`).then((r) => setCare(r.data)).catch(() => setCare([]));
   }, [id]);
+  useEffect(() => {
+    api<{ data: Report[] }>(`/parent/children/${id}/incidents`).then((r) => setReports(r.data)).catch(() => setReports([]));
+  }, [id, readTick]);
 
   if (!can("portal.child.read")) return <p className="text-sm text-[#6b6985]">{m.common.noAccess}</p>;
   if (missing) return <p className="text-sm text-[#6b6985]">{m.common.notFound}</p>;
@@ -79,6 +88,41 @@ export default function PortalChildPage() {
           ))}
         </div>
       ))}
+      {tab === "care" && (
+        <div className="flex flex-col gap-5">
+          <section>
+            <h2 className="mb-2 text-sm font-semibold">{p.careToday}</h2>
+            {care === null ? <p className="text-sm text-[#8a88a6]">{t.loading}</p> : care.length === 0 ? empty(p.noCare) : (
+              <ul className="flex flex-col divide-y divide-[#f0eff6] rounded-2xl border border-[#f0eff6] px-4 text-sm">
+                {care.map((e) => <li key={e.id} className="flex gap-3 py-2"><span className="tabular-nums text-[#8a88a6]">{f.time(e.occurred_at)}</span><span>{m.facility.kinds[e.kind] ?? e.kind}</span>{e.note && <bdi className="text-[#6b6985]">{e.note}</bdi>}</li>)}
+              </ul>
+            )}
+          </section>
+          <section>
+            <h2 className="mb-2 text-sm font-semibold">{p.incidents}</h2>
+            {reports === null ? <p className="text-sm text-[#8a88a6]">{t.loading}</p> : reports.length === 0 ? empty(p.noIncidents) : (
+              <div className="flex flex-col gap-3">
+                {reports.map((r) => (
+                  <article key={r.id} className="rounded-2xl border border-[#f0eff6] p-4">
+                    <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                      <Pill label={m.facility.incidentKinds[r.kind] ?? r.kind} tone={r.kind === "ACCIDENT" ? "orange" : "blue"} />
+                      <span className="text-xs text-[#8a88a6]">{f.dateTime(r.occurred_at)}{r.location ? ` · ${r.location}` : ""}</span>
+                    </div>
+                    <p className="whitespace-pre-line text-sm"><bdi>{r.description}</bdi></p>
+                    {r.injury && <p className="mt-1 text-sm"><span className="text-[#6b6985]">{m.facility.injury}: </span><bdi>{r.injury}</bdi></p>}
+                    {r.first_aid && <p className="mt-1 text-sm"><span className="text-[#6b6985]">{m.facility.firstAid}: </span><bdi>{r.first_aid}</bdi></p>}
+                    <div className="mt-3">
+                      {r.parent_acknowledged_at ? <span className="text-xs text-[#177a70]">{p.youRead.replace("{date}", f.dateTime(r.parent_acknowledged_at))}</span> : (
+                        <button type="button" onClick={() => api(`/parent/incidents/${r.id}/acknowledge`, { method: "POST" }).then(() => setReadTick((n) => n + 1)).catch((e) => setError(errorText(e, m.common.failed)))} className={primary}>{p.readIt}</button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
       {tab === "attendance" && (days === null ? <p className="text-sm text-[#8a88a6]">{t.loading}</p> : days.length === 0 ? empty(p.noAttendance) : (
         <ul className="flex flex-col gap-1.5 text-sm">
           {days.map((d) => (
