@@ -167,6 +167,7 @@ Route::middleware('auth:api')->group(function () {
     // Phase 4: admissions
     Route::get('applications', [ApplicationController::class, 'index'])->middleware('permission:admissions.application.read');
     Route::post('applications', [ApplicationController::class, 'store'])->middleware('permission:admissions.application.create');
+    Route::post('applications/full', [ApplicationController::class, 'storeFull'])->middleware('permission:admissions.application.create');
     Route::get('applications/{application}', [ApplicationController::class, 'show'])->middleware('permission:admissions.application.read');
     Route::get('applications/{application}/photo', [ApplicationController::class, 'photo'])->middleware('permission:admissions.application.read');
     Route::get('registration-forms', [RegistrationFormController::class, 'index'])->middleware('permission:admissions.registration_form.read');
@@ -179,6 +180,7 @@ Route::middleware('auth:api')->group(function () {
     Route::patch('assessments/{assessment}', [ApplicationController::class, 'updateAssessment'])->middleware('permission:admissions.assessment.update');
     Route::post('applications/{application}/enroll', [ApplicationController::class, 'enroll'])->middleware('permission:admissions.application.approve');
     Route::post('applications/{application}/route', [ApplicationController::class, 'route'])->middleware('permission:admissions.application.update');
+    Route::post('applications/{application}/full', [ApplicationController::class, 'updateFull'])->middleware('permission:admissions.application.update');
     Route::get('applications/{application}/form', [ApplicationController::class, 'form'])->middleware('permission:admissions.application.read');
 
     // Phase 5: programs and classes

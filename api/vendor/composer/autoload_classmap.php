@@ -26,6 +26,7 @@ return array(
     'App\\Modules\\Admissions\\Models\\ApplicationStatusHistory' => $baseDir . '/app/Modules/Admissions/Models/ApplicationStatusHistory.php',
     'App\\Modules\\Admissions\\Models\\RegistrationForm' => $baseDir . '/app/Modules/Admissions/Models/RegistrationForm.php',
     'App\\Modules\\Admissions\\Services\\AdmissionService' => $baseDir . '/app/Modules/Admissions/Services/AdmissionService.php',
+    'App\\Modules\\Admissions\\Services\\RegistrationAnswers' => $baseDir . '/app/Modules/Admissions/Services/RegistrationAnswers.php',
     'App\\Modules\\Attendance\\Http\\Controllers\\AttendanceController' => $baseDir . '/app/Modules/Attendance/Http/Controllers/AttendanceController.php',
     'App\\Modules\\Attendance\\Models\\StaffAttendance' => $baseDir . '/app/Modules/Attendance/Models/StaffAttendance.php',
     'App\\Modules\\Attendance\\Models\\StudentAttendance' => $baseDir . '/app/Modules/Attendance/Models/StudentAttendance.php',

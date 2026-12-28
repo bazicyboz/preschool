@@ -16,7 +16,7 @@
     $age = $app->date_of_birth ? (int) floor($app->date_of_birth->diffInYears(now())) : null;
     $health = ($h['declaration'] ?? null) === 'CONDITION' ? $L('Has a condition or takes medicine', 'لديه حالة صحية أو يتناول دواء').(! empty($h['details']) ? ': '.$h['details'] : '') : (($h['declaration'] ?? null) === 'FIT' ? $L('No medical condition', 'لا توجد حالة صحية') : '');
     $days = [1 => ['Monday', 'الاثنين'], 2 => ['Tuesday', 'الثلاثاء'], 3 => ['Wednesday', 'الأربعاء'], 4 => ['Thursday', 'الخميس'], 5 => ['Friday', 'الجمعة'], 6 => ['Saturday', 'السبت'], 7 => ['Sunday', 'الأحد']];
-    $booked = $daycare?->weekdays ?? [];
+    $booked = $daysNeeded ?: ($daycare?->weekdays ?? []);
     // Keeps numbers, dates and emails left to right inside Arabic text (works in the PDF too).
     $ltr = "\u{202A}";
     $end = "\u{202C}";
