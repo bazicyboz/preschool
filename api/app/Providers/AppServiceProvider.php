@@ -69,5 +69,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('otp-verify', fn (Request $request) => Limit::perMinute(10)->by('ip:'.$request->ip()));
 
         RateLimiter::for('public-enquiry', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('public-registration', fn (Request $request) => [Limit::perMinute(5)->by($request->ip()), Limit::perHour(30)->by($request->ip())]);
     }
 }

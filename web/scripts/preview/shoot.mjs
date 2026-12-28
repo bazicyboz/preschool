@@ -151,5 +151,34 @@ await page.goto("http://localhost:4173/en/portal/child/?id=s1", { waitUntil: "ne
 await page.getByRole("tab", { name: "Care and incidents" }).click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b6-en-portal-care.png", fullPage: true });
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/register/?form=demo`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `screenshots/b7-${lang}-register.png`, fullPage: true });
+}
+await page.goto("http://localhost:4173/en/register/?form=demo", { waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Next" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b7-en-register-errors.png", fullPage: true });
+await page.getByRole("button", { name: "Parents" }).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b7-en-register-parents.png", fullPage: true });
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto("http://localhost:4173/ar/register/?form=demo", { waitUntil: "networkidle" });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b7-ar-register-phone.png", fullPage: true });
+await page.setViewportSize({ width: 1440, height: 900 });
+await fetch("http://localhost:4173/__role/admin");
+await page.goto("http://localhost:4173/en/applications/", { waitUntil: "networkidle" });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b7-en-applications.png", fullPage: true });
+await page.getByRole("button", { name: "Online registration form" }).click();
+await page.waitForTimeout(400);
+await page.screenshot({ path: "screenshots/b7-en-forms.png", fullPage: true });
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/applications/view/?id=a2`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `screenshots/b7-${lang}-application.png`, fullPage: true });
+}
 await fetch("http://localhost:4173/__role/admin");
 await browser.close();

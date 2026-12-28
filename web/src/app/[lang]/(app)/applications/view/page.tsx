@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { Card, errorText, Facts, field, Label, Notice, PageHeader, Pill, primary, secondary, textarea, useFormat } from "@/components/kit";
+import { OnlineAnswers } from "@/components/registration";
 import { api } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
 import { APPLICATION_TONE, type Application } from "@/lib/models";
@@ -92,6 +93,7 @@ export default function ApplicationPage() {
               [a.rejection, app.rejection_reason],
             ]} />
           </Card>
+          {app.source === "ONLINE_FORM" && <OnlineAnswers app={app} />}
 
           <Card title={a.assessments}>
             {(app.assessments ?? []).length === 0 ? (

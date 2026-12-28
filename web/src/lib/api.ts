@@ -120,6 +120,14 @@ export type Paginated<T> = {
 };
 
 /** Opens a printable page from the API (invoice, receipt) in a new tab, with the sign-in token. */
+/** A file from the API (such as a photo) that needs the signed-in session. */
+export async function fetchBlob(path: string): Promise<Blob> {
+  let response = await send(path);
+  if (response.status === 401 && (await refreshSession())) response = await send(path);
+  if (!response.ok) throw new ApiError(response.status, response.statusText);
+  return response.blob();
+}
+
 export async function openPage(path: string) {
   const tab = window.open("", "_blank");
   let response = await send(path);

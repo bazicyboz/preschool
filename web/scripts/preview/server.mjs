@@ -11,6 +11,7 @@ import { batch3 } from "./batch3.mjs";
 import { batch4 } from "./batch4.mjs";
 import { batch5 } from "./batch5.mjs";
 import { batch6 } from "./batch6.mjs";
+import { batch7 } from "./batch7.mjs";
 
 const root = new URL("../../out/", import.meta.url).pathname;
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".ico": "image/x-icon", ".txt": "text/plain", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -33,6 +34,7 @@ const api = () => ({
   ...batch4,
   ...batch5,
   ...batch6,
+  ...batch7,
   "GET /notifications": { data: [], unread: 3 },
 });
 

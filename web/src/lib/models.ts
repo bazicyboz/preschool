@@ -1,6 +1,14 @@
 import type { Tone } from "@/components/kit";
 
 /** Shapes the module screens read from the API. */
+export type OnlineParent = { name: string; nationality?: string; occupation?: string; phone?: string; email?: string };
+export type OnlineAnswers = {
+  child?: { full_name_en?: string; full_name_ar?: string; religion?: string; mother_tongue?: string; other_languages?: string; position_in_family?: string; position_other?: string; passport_last_4?: string; photo_path?: string };
+  father?: OnlineParent | null; mother?: OnlineParent | null; home_address?: string | null;
+  emergency_contacts?: { name: string; relation: string; phone: string }[];
+  health?: { allergies?: string; declaration?: string; details?: string };
+  confirmation?: { name: string; at: string };
+};
 export type Application = {
   id: string;
   application_no: string;
@@ -18,6 +26,9 @@ export type Application = {
   gender: string | null;
   nationality: string | null;
   preferred_start_date: string | null;
+  source?: string | null;
+  emirates_id_last_4?: string | null;
+  form_data?: OnlineAnswers | null;
   status: string;
   submitted_at: string | null;
   decision_at: string | null;

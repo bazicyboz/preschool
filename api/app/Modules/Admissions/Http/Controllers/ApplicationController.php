@@ -14,8 +14,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicationController extends ApiController
 {
@@ -31,7 +33,7 @@ class ApplicationController extends ApiController
 
         return ModelResource::collection($this->listQuery(
             $request, $query,
-            filters: ['status', 'school_id', 'academic_year_id', 'program_id', 'assigned_to_id', 'lead_id'],
+            filters: ['status', 'school_id', 'academic_year_id', 'program_id', 'assigned_to_id', 'lead_id', 'source'],
             sorts: ['created_at', 'submitted_at', 'application_no', 'date_of_birth', 'child_first_name_en'],
             searchable: ['application_no', 'child_first_name_en', 'child_last_name_en', 'child_first_name_ar', 'child_last_name_ar'],
         ));
@@ -158,6 +160,16 @@ class ApplicationController extends ApiController
                 'student' => $student->refresh()->load(['guardians', 'enrollments']),
             ],
         ], 201);
+    }
+
+    /** GET /applications/{id}/photo: the child's photo sent with the online form. */
+    public function photo(AdmissionApplication $application): StreamedResponse
+    {
+        $this->authorizeApplication($application);
+        $path = $application->form_data['child']['photo_path'] ?? null;
+        abort_unless($path && str_starts_with($path, 'registration-photos/') && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, max-age=300']);
     }
 
     private function load(AdmissionApplication $application): AdmissionApplication
