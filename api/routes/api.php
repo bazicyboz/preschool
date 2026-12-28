@@ -178,6 +178,7 @@ Route::middleware('auth:api')->group(function () {
     Route::patch('assessments/{assessment}', [ApplicationController::class, 'updateAssessment'])->middleware('permission:admissions.assessment.update');
     Route::post('applications/{application}/enroll', [ApplicationController::class, 'enroll'])->middleware('permission:admissions.application.approve');
     Route::post('applications/{application}/route', [ApplicationController::class, 'route'])->middleware('permission:admissions.application.update');
+    Route::get('applications/{application}/form', [ApplicationController::class, 'form'])->middleware('permission:admissions.application.read');
 
     // Phase 5: programs and classes
     Route::get('programs', [ProgramController::class, 'index'])->middleware('permission:academics.program.read');

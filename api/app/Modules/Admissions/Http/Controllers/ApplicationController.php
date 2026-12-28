@@ -8,16 +8,21 @@ use App\Modules\Admissions\Models\AdmissionAssessment;
 use App\Modules\Admissions\Services\AdmissionService;
 use App\Modules\Daycare\Models\DaycareEnrolment;
 use App\Modules\Iam\Models\User;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Audit\AuditLogger;
 use App\Support\Http\ApiController;
 use App\Support\Http\ModelResource;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicationController extends ApiController
@@ -175,6 +180,68 @@ class ApplicationController extends ApiController
         $application->forceFill(['enrol_route' => $data['route']])->save();
 
         return new ModelResource($this->load($application));
+    }
+
+    /**
+     * GET /applications/{id}/form?format=html|pdf&lang=en|ar: the registration
+     * form laid out for printing. Emirates ID and passport are masked unless
+     * the viewer may read identity documents.
+     */
+    public function form(Request $request, AdmissionApplication $application): Response
+    {
+        $this->authorizeApplication($application);
+        $data = $request->validate(['format' => ['nullable', Rule::in(['html', 'pdf'])], 'lang' => ['nullable', Rule::in(['en', 'ar'])]]);
+        $lang = $data['lang'] ?? 'en';
+        $application->load(['program', 'school']);
+        $full = $request->user()->hasPermission('students.identity.read', $application->school_id);
+        $digits = preg_replace('/\D+/', '', (string) $application->emirates_id_encrypted);
+        $passport = (string) $application->passport_encrypted;
+        $tenant = Tenant::query()->find($application->tenant_id);
+        $country = function (?string $code) use ($lang): string {
+            if (! $code) {
+                return '';
+            }
+
+            return class_exists(\Locale::class) ? (\Locale::getDisplayRegion('-'.$code, $lang) ?: $code) : $code;
+        };
+        $image = function (?string $path, string $prefix): ?string {
+            if (! $path || ! str_starts_with($path, $prefix) || ! Storage::disk('local')->exists($path)) {
+                return null;
+            }
+
+            return 'data:'.(Storage::disk('local')->mimeType($path) ?: 'image/png').';base64,'.base64_encode(Storage::disk('local')->get($path));
+        };
+        $school = $application->school ? (($lang === 'ar' && $application->school->name_ar) ? $application->school->name_ar : $application->school->name_en) : ($tenant?->name ?? '');
+
+        $html = view('admissions.application', [
+            'app' => $application, 'lang' => $lang, 'school' => $school, 'country' => $country,
+            'nationality' => $country($application->nationality),
+            'emiratesId' => $digits === '' ? '' : ($full && strlen($digits) === 15 ? substr($digits, 0, 3).'-'.substr($digits, 3, 4).'-'.substr($digits, 7, 7).'-'.substr($digits, 14) : '•••• '.substr($digits, -4)),
+            'passport' => $passport === '' ? '' : ($full ? $passport : '•••• '.substr($passport, -4)),
+            'logo' => $image($tenant?->logo_path, 'logos/'),
+            'photo' => $image($application->form_data['child']['photo_path'] ?? null, 'registration-photos/'),
+            'daycare' => DaycareEnrolment::query()->where('application_id', $application->id)->first(['weekdays']),
+        ])->render();
+
+        if ($full && $digits !== '') {
+            AuditLogger::write('VIEW_SENSITIVE', 'AdmissionApplication', $application->id, $application->tenant_id, after: ['application_no' => $application->application_no, 'fields' => ['emirates_id', 'passport']]);
+        }
+        if (($data['format'] ?? 'html') !== 'pdf') {
+            return response($html)->header('Content-Type', 'text/html; charset=utf-8')->header('Cache-Control', 'private, no-store');
+        }
+
+        $tempDir = storage_path('framework/cache/mpdf');
+        is_dir($tempDir) || mkdir($tempDir, 0775, true);
+        $mpdf = new Mpdf(['mode' => 'utf-8', 'format' => 'A4', 'tempDir' => $tempDir, 'margin_left' => 10, 'margin_right' => 10, 'margin_top' => 10, 'margin_bottom' => 10, 'autoScriptToLang' => true, 'autoLangToFont' => true, 'autoArabic' => true]);
+        $mpdf->SetDirectionality($lang === 'ar' ? 'rtl' : 'ltr');
+        $mpdf->SetTitle('Application '.$application->application_no);
+        $mpdf->WriteHTML($html);
+        AuditLogger::write('EXPORT', 'AdmissionApplication', $application->id, $application->tenant_id, after: ['application_no' => $application->application_no, 'format' => 'pdf']);
+
+        return response($mpdf->Output('', Destination::STRING_RETURN))
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="application-'.$application->application_no.'.pdf"')
+            ->header('Cache-Control', 'private, no-store');
     }
 
     /** GET /applications/{id}/photo: the child's photo sent with the online form. */
