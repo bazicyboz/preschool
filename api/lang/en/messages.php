@@ -17,6 +17,7 @@ return [
     'system_role_locked' => 'System roles cannot be changed. Clone the role to adjust it.',
     'role_in_use' => 'This role is assigned to users and cannot be deleted.',
     'school_not_allowed' => 'You do not have access to this school.',
+    'import_expired' => 'This check has expired. Please upload the file again.',
     'enquiry_received' => 'Thank you. We have received your enquiry and will be in touch soon.',
     'origin_not_allowed' => 'This form cannot be submitted from this website.',
     'invalid_transition' => 'An application cannot move from :from to :to.',

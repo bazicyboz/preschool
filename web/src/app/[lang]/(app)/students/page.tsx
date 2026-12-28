@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { AddButton, Chips, Drawer, errorText, field, Label, Notice, Pager, PageHeader, Pill, primary, SearchBox, Table, useFormat } from "@/components/kit";
+import { AddButton, Chips, Drawer, errorText, field, Label, Notice, Pager, PageHeader, Pill, primary, SearchBox, secondary, Table, useFormat } from "@/components/kit";
 import { api, type Paginated } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
 import { type Family, STUDENT_TONE, type Student } from "@/lib/models";
@@ -32,7 +33,7 @@ export default function StudentsPage() {
 
   return (
     <div>
-      <PageHeader title={s.title} lead={s.lead} action={can("students.student.create") ? <AddButton label={s.newStudent} onClick={() => setAdding(true)} /> : undefined} />
+      <PageHeader title={s.title} lead={s.lead} action={can("students.student.create") ? <div className="flex flex-wrap gap-2"><Link href={`/${locale}/students/import`} className={secondary}>{t.m.studentImport.button}</Link><AddButton label={s.newStudent} onClick={() => setAdding(true)} /></div> : undefined} />
       <div className="mb-3 flex flex-wrap gap-2.5">
         <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder={s.search} />
       </div>
