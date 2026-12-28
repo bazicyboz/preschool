@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Audit\AuditLogger;
 use App\Support\Auth\RefreshTokenService;
 use App\Support\Auth\TokenResponder;
+use App\Support\Phone\PhoneNumber;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -134,7 +135,7 @@ class AuthController
         return response()->json([
             'data' => [
                 'user' => new UserResource($user),
-                'tenant' => $tenant?->only(['id', 'name', 'slug', 'default_locale', 'default_currency', 'timezone']),
+                'tenant' => $tenant?->only(['id', 'name', 'name_ar', 'slug', 'default_locale', 'default_currency', 'timezone']),
                 'schools' => School::query()
                     ->when($schoolIds !== null, fn ($q) => $q->whereIn('id', $schoolIds))
                     ->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_ar']),
@@ -150,7 +151,11 @@ class AuthController
             'first_name' => ['sometimes', 'string', 'max:100'],
             'last_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'preferred_locale' => ['sometimes', Rule::in(User::ENUMS['preferred_locale'])],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = PhoneNumber::normalize($data['phone']) ?? $data['phone'];
+        }
 
         $user = $request->user();
         $user->fill($data)->save();

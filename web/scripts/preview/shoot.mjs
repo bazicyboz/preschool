@@ -181,4 +181,16 @@ for (const lang of ["en", "ar"]) {
   await page.screenshot({ path: `screenshots/b7-${lang}-application.png`, fullPage: true });
 }
 await fetch("http://localhost:4173/__role/admin");
+for (const lang of ["en", "ar"]) {
+  for (const tab of ["org", "branches", "years", "me", "audit", "instagram"]) {
+    await page.goto(`http://localhost:4173/${lang}/settings/?tab=${tab}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: `screenshots/b8-${lang}-${tab}.png`, fullPage: true });
+  }
+}
+await page.goto("http://localhost:4173/en/settings/?tab=audit", { waitUntil: "networkidle" });
+await page.getByText("School", { exact: true }).first().click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b8-en-audit-open.png", fullPage: true });
+await fetch("http://localhost:4173/__role/admin");
 await browser.close();

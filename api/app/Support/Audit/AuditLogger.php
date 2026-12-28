@@ -3,6 +3,7 @@
 namespace App\Support\Audit;
 
 use App\Modules\Iam\Models\AuditLog;
+use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,9 @@ class AuditLogger
             action: $action,
             entityType: class_basename($model),
             entityId: (string) $model->getKey(),
-            tenantId: $model->getAttribute('tenant_id') ?? app(TenantContext::class)->id(),
+            tenantId: (array_key_exists('tenant_id', $model->getAttributes()) ? $model->getAttribute('tenant_id') : null)
+                ?? ($model instanceof Tenant ? (string) $model->getKey() : null)
+                ?? app(TenantContext::class)->id(),
             before: $before === null ? null : static::redact($before, $redact),
             after: $after === null ? null : static::redact($after, $redact),
         );

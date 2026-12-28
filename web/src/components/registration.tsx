@@ -50,6 +50,7 @@ export function RegistrationForms({ onClose }: { onClose: () => void }) {
           <code dir="ltr" className="mb-2.5 block break-all rounded-lg bg-[#f7f6fc] px-2.5 py-1.5 text-xs text-[#3b3957]">{linkFor(locale, x.public_key)}</code>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => copy(x, locale)} className={secondary}>{o.copy}</button>
+            <button type="button" onClick={() => navigator.clipboard.writeText(`${linkFor(locale, x.public_key)}&source=instagram`).then(() => setMessage(o.copied)).catch(() => setMessage(`${linkFor(locale, x.public_key)}&source=instagram`))} className={quiet}>{o.copyInstagram}</button>
             <a href={linkFor(locale, x.public_key)} target="_blank" rel="noreferrer" className={quiet}>{o.open}</a>
             {edit && <button type="button" onClick={() => toggle(x)} className={quiet}>{x.is_active ? o.close : o.reopen}</button>}
           </div>

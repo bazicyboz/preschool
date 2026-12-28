@@ -5,12 +5,15 @@ namespace App\Modules\Admissions\Http\Controllers;
 use App\Modules\Academics\Models\Program;
 use App\Modules\Admissions\Models\RegistrationForm;
 use App\Modules\Admissions\Services\AdmissionService;
+use App\Modules\Tenancy\Http\Controllers\OrganisationController;
+use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Phone\PhoneNumber;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Public registration form (no sign-in). Each submission becomes a
@@ -20,6 +23,9 @@ use Illuminate\Validation\Rule;
 class PublicRegistrationController
 {
     public const CONSENT_VERSION = 'registration-v1';
+
+    /** Where the parent found the link, from ?source= on the link. */
+    public const CHANNELS = ['instagram', 'facebook', 'whatsapp', 'website', 'google', 'other'];
 
     public function __construct(private AdmissionService $admissions) {}
 
@@ -32,6 +38,8 @@ class PublicRegistrationController
             'year' => $form->academicYear()->first(['id', 'name']),
             'intro_en' => $form->intro_en,
             'intro_ar' => $form->intro_ar,
+            'has_logo' => (bool) Tenant::query()->whereKey($form->tenant_id)->value('logo_path'),
+            'organisation' => Tenant::query()->whereKey($form->tenant_id)->first(['name', 'name_ar']),
             'consent_version' => self::CONSENT_VERSION,
             'programs' => Program::query()->where('is_active', true)->orderBy('sequence')
                 ->get(['id', 'code', 'name_en', 'name_ar', 'min_age_months', 'max_age_months']),
@@ -71,6 +79,7 @@ class PublicRegistrationController
                 'preferred_start_date' => $data['preferred_start_date'],
                 'status' => 'SUBMITTED',
                 'source' => 'ONLINE_FORM',
+                'channel' => $data['channel'] ?? null,
                 'registration_form_id' => $form->id,
                 'emirates_id_encrypted' => $eid,
                 'emirates_id_last_4' => substr($eid, -4),
@@ -101,6 +110,13 @@ class PublicRegistrationController
 
             return response()->json(['message' => __('messages.enquiry_received'), 'reference' => $application->application_no], 201);
         });
+    }
+
+    public function logo(string $formKey): StreamedResponse
+    {
+        $form = $this->form($formKey);
+
+        return OrganisationController::stream(Tenant::query()->whereKey($form->tenant_id)->value('logo_path'));
     }
 
     private function rules(string $tenant): array
@@ -148,6 +164,7 @@ class PublicRegistrationController
             'signed_name' => ['required', 'string', 'max:150'],
             'consent_version' => ['required', Rule::in([self::CONSENT_VERSION])],
             'locale' => ['nullable', Rule::in(['en', 'ar'])],
+            'channel' => ['nullable', Rule::in(self::CHANNELS)],
             'website' => ['prohibited'], // honeypot: real people never see this field
         ];
     }

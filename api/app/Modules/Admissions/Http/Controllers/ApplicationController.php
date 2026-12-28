@@ -33,7 +33,7 @@ class ApplicationController extends ApiController
 
         return ModelResource::collection($this->listQuery(
             $request, $query,
-            filters: ['status', 'school_id', 'academic_year_id', 'program_id', 'assigned_to_id', 'lead_id', 'source'],
+            filters: ['status', 'school_id', 'academic_year_id', 'program_id', 'assigned_to_id', 'lead_id', 'source', 'channel'],
             sorts: ['created_at', 'submitted_at', 'application_no', 'date_of_birth', 'child_first_name_en'],
             searchable: ['application_no', 'child_first_name_en', 'child_last_name_en', 'child_first_name_ar', 'child_last_name_ar'],
         ));

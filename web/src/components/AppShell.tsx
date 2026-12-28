@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon, Sun, HeartHandshake, Wallet, Building2 } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon, Sun, HeartHandshake, Wallet, Building2, Settings } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -53,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: `/${locale}/transport`, label: t.m.nav.transport, icon: Bus, show: can("transport.route.read") },
     { href: `/${locale}/driver`, label: t.m.nav.driver, icon: RouteIcon, show: can("transport.trip.update") && !can("transport.route.read") },
     { href: `/${locale}/${can("communication.message.read") || can("portal.message.read") ? "messages" : "announcements"}`, label: t.m.nav.messages, icon: MessagesSquare, show: can("communication.message.read") || can("portal.message.read") || can("communication.announcement.read"), also: ["/messages", "/announcements"] },
+    { href: `/${locale}/settings`, label: t.m.nav.settings, icon: Settings, show: can("tenancy.setting.read") || can("tenancy.school.read") || can("iam.audit_log.read") || can("crm.setting.read") },
     { href: `/${locale}/users`, label: t.users.title, icon: UserCog, show: can("iam.user.read") },
     { href: `/${locale}/reports`, label: t.reports.title, icon: BarChart3, show: can("reports.report.read") },
   ].filter((item) => item.show);
@@ -120,9 +121,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#f0476a] px-1 text-[10px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>
               )}
             </span>
-            <span className="flex size-10 items-center justify-center rounded-full bg-[#1f1d3a] text-[13px] font-semibold text-white" title={`${me.user.first_name} · ${me.tenant?.name ?? ""}`}>
+            <Link href={`/${locale}/settings?tab=me`} aria-label={t.m.settings.tabs.me} className="flex size-10 items-center justify-center rounded-full bg-[#1f1d3a] text-[13px] font-semibold text-white" title={`${me.user.first_name} · ${me.tenant?.name ?? ""}`}>
               {initials || "•"}
-            </span>
+            </Link>
             <button
               type="button"
               aria-label={t.signOut}

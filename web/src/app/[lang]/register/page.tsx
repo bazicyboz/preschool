@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { ApiError, api } from "@/lib/api";
+import { API_URL, ApiError, api } from "@/lib/api";
 
 type Program = { id: string; code: string; name_en: string; name_ar: string | null; min_age_months: number | null; max_age_months: number | null };
-type FormInfo = { school: { id: string; name_en: string; name_ar: string | null }; year: { id: string; name: string } | null; intro_en: string | null; intro_ar: string | null; consent_version: string; programs: Program[] };
+type FormInfo = { school: { id: string; name_en: string; name_ar: string | null }; year: { id: string; name: string } | null; has_logo?: boolean; organisation?: { name: string; name_ar: string | null } | null; intro_en: string | null; intro_ar: string | null; consent_version: string; programs: Program[] };
 type Values = Record<string, string | boolean>;
 type Field = { k: string; label: string; kind?: "text" | "select" | "choice" | "check" | "photo" | "textarea"; type?: string; req?: boolean; dir?: "ltr" | "rtl"; ph?: string; hint?: string; wide?: boolean; options?: [string, string][] };
 
@@ -20,6 +20,8 @@ function RegisterForm() {
   const r = t.m.register;
   const params = useSearchParams();
   const key = params.get("form") ?? "";
+  const channel = ["instagram", "facebook", "whatsapp", "website", "google"].includes(params.get("source") ?? "") ? params.get("source") : null;
+  const qs = `form=${encodeURIComponent(key)}${channel ? `&source=${channel}` : ""}`;
   const ar = locale === "ar";
   const [info, setInfo] = useState<FormInfo | null>(null);
   const [missing, setMissing] = useState(false);
@@ -118,6 +120,7 @@ function RegisterForm() {
     if (photo) body.append("photo", photo);
     body.append("consent_version", info?.consent_version ?? "");
     body.append("locale", locale);
+    if (channel) body.append("channel", channel);
     try {
       const res = await api<{ reference: string }>(`/public/registration/${encodeURIComponent(key)}`, { method: "POST", body });
       setDone(res.reference);
@@ -146,16 +149,19 @@ function RegisterForm() {
 
   const header = (
     <header className="mb-5 flex flex-wrap items-center gap-3">
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-brand text-white">
+      {info?.has_logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`${API_URL}/public/registration/${encodeURIComponent(key)}/logo`} alt="" className="size-12 rounded-2xl bg-white object-contain" />
+      ) : <span className="flex size-12 items-center justify-center rounded-2xl bg-brand text-white">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM5 10.5V16c0 1.5 3 3 7 3s7-1.5 7-3v-5.5" /></svg>
-      </span>
+      </span>}
       <div className="me-auto">
         <div className="text-[17px] font-bold"><bdi>{info ? name(info.school.name_en, info.school.name_ar) : r.title}</bdi></div>
         {info?.year && <div className="text-[13px] text-[#6b6985]">{r.yearFor.replace("{year}", info.year.name)}</div>}
       </div>
       <nav aria-label="Language" className="flex rounded-xl bg-white p-1 text-[13px] shadow-sm">
-        <Link href={`/en/register/?form=${encodeURIComponent(key)}`} className={`rounded-lg px-3 py-1 ${ar ? "text-[#8a88a6]" : "bg-[#f1effe] text-[#5a4bd6]"}`}>EN</Link>
-        <Link href={`/ar/register/?form=${encodeURIComponent(key)}`} className={`rounded-lg px-3 py-1 ${ar ? "bg-[#f1effe] text-[#5a4bd6]" : "text-[#8a88a6]"}`}>عربي</Link>
+        <Link href={`/en/register/?${qs}`} className={`rounded-lg px-3 py-1 ${ar ? "text-[#8a88a6]" : "bg-[#f1effe] text-[#5a4bd6]"}`}>EN</Link>
+        <Link href={`/ar/register/?${qs}`} className={`rounded-lg px-3 py-1 ${ar ? "bg-[#f1effe] text-[#5a4bd6]" : "text-[#8a88a6]"}`}>عربي</Link>
       </nav>
     </header>
   );

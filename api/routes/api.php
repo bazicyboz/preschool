@@ -17,6 +17,8 @@ use App\Modules\Communication\Http\Controllers\NotificationController;
 use App\Modules\Crm\Http\Controllers\ActivityController;
 use App\Modules\Crm\Http\Controllers\LeadController;
 use App\Modules\Crm\Http\Controllers\LookupController;
+use App\Modules\Crm\Http\Controllers\MetaConnectionController;
+use App\Modules\Crm\Http\Controllers\MetaLeadWebhookController;
 use App\Modules\Crm\Http\Controllers\PublicEnquiryController;
 use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
@@ -38,6 +40,7 @@ use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Students\Http\Controllers\FamilyController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Tenancy\Http\Controllers\AcademicYearController;
+use App\Modules\Tenancy\Http\Controllers\OrganisationController;
 use App\Modules\Tenancy\Http\Controllers\SchoolController;
 use App\Modules\Tenancy\Http\Controllers\SettingController;
 use App\Modules\Tenancy\Http\Controllers\TermController;
@@ -72,6 +75,9 @@ Route::post('public/registration/{formKey}', [PublicRegistrationController::clas
 
 // Phase 6: payment provider callbacks (signature-checked, no sign-in)
 Route::post('webhooks/payments/{gateway}', WebhookController::class)->middleware('throttle:120,1');
+Route::get('webhooks/meta-leads', [MetaLeadWebhookController::class, 'verify'])->middleware('throttle:60,1');
+Route::post('webhooks/meta-leads', [MetaLeadWebhookController::class, 'receive'])->middleware('throttle:300,1');
+Route::get('public/registration/{formKey}/logo', [PublicRegistrationController::class, 'logo'])->middleware('throttle:public-enquiry');
 
 Route::middleware('auth:api')->group(function () {
     Route::get('me', [AuthController::class, 'me']);
@@ -98,6 +104,15 @@ Route::middleware('auth:api')->group(function () {
     Route::put('roles/{role}/permissions', [RoleController::class, 'syncPermissions'])->middleware('permission:iam.role.update');
 
     Route::get('audit-logs', [AuditLogController::class, 'index'])->middleware('permission:iam.audit_log.read');
+    Route::get('audit-logs/export', [AuditLogController::class, 'export'])->middleware('permission:iam.audit_log.read');
+    Route::get('organisation', [OrganisationController::class, 'show'])->middleware('permission:tenancy.setting.read');
+    Route::patch('organisation', [OrganisationController::class, 'update'])->middleware('permission:tenancy.setting.update');
+    Route::post('organisation/logo', [OrganisationController::class, 'uploadLogo'])->middleware('permission:tenancy.setting.update');
+    Route::get('organisation/logo', [OrganisationController::class, 'logo']);
+    Route::get('meta-connections', [MetaConnectionController::class, 'index'])->middleware('permission:crm.setting.read');
+    Route::post('meta-connections', [MetaConnectionController::class, 'store'])->middleware('permission:crm.setting.update');
+    Route::patch('meta-connections/{connection}', [MetaConnectionController::class, 'update'])->middleware('permission:crm.setting.update');
+    Route::delete('meta-connections/{connection}', [MetaConnectionController::class, 'destroy'])->middleware('permission:crm.setting.update');
 
     // Phase 3: schools, academic years, terms, settings
     Route::get('schools', [SchoolController::class, 'index'])->middleware('permission:tenancy.school.read');
