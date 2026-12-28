@@ -39,6 +39,7 @@ use App\Modules\Staff\Http\Controllers\LeaveController;
 use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Students\Http\Controllers\FamilyController;
 use App\Modules\Students\Http\Controllers\StudentController;
+use App\Modules\Students\Http\Controllers\StudentImportController;
 use App\Modules\Tenancy\Http\Controllers\AcademicYearController;
 use App\Modules\Tenancy\Http\Controllers\OrganisationController;
 use App\Modules\Tenancy\Http\Controllers\SchoolController;
@@ -198,6 +199,9 @@ Route::middleware('auth:api')->group(function () {
     Route::post('families/{family}/guardians', [FamilyController::class, 'storeGuardian'])->middleware('permission:students.family.update');
     Route::patch('guardians/{guardian}', [FamilyController::class, 'updateGuardian'])->middleware('permission:students.family.update');
 
+    Route::get('students/import/template', [StudentImportController::class, 'template'])->middleware('permission:students.student.create');
+    Route::post('students/import/check', [StudentImportController::class, 'check'])->middleware(['permission:students.student.create', 'throttle:20,1']);
+    Route::post('students/import/run', [StudentImportController::class, 'run'])->middleware(['permission:students.student.create', 'permission:students.family.create']);
     Route::get('students', [StudentController::class, 'index'])->middleware('permission:students.student.read');
     Route::post('students', [StudentController::class, 'store'])->middleware('permission:students.student.create');
     Route::get('students/{student}', [StudentController::class, 'show'])->middleware('permission:students.student.read');
