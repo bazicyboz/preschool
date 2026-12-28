@@ -403,7 +403,10 @@ class DaycareService
             throw ValidationException::withMessages(['room_id' => [__('messages.daycare_room_class')]]);
         }
 
-        return $this->admissions->enroll($application, $section, array_filter(['start_date' => $data['start_date'], 'guardian' => $data['guardian'] ?? null]));
+        $student = $this->admissions->enroll($application, $section, array_filter(['start_date' => $data['start_date'], 'guardian' => $data['guardian'] ?? null]));
+        $application->forceFill(['enrol_route' => 'DAYCARE'])->save();
+
+        return $student;
     }
 
     private function newChild(array $c, string $schoolId, string $start): Student
