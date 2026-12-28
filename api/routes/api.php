@@ -21,6 +21,7 @@ use App\Modules\Crm\Http\Controllers\MetaConnectionController;
 use App\Modules\Crm\Http\Controllers\MetaLeadWebhookController;
 use App\Modules\Crm\Http\Controllers\PublicEnquiryController;
 use App\Modules\Dashboard\Http\Controllers\DashboardController;
+use App\Modules\Daycare\Http\Controllers\DaycareController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
 use App\Modules\Facility\Http\Controllers\FacilityController;
 use App\Modules\Finance\Http\Controllers\FeeSetupController;
@@ -218,6 +219,23 @@ Route::middleware('auth:api')->group(function () {
     Route::put('students/{student}/identity', [StudentController::class, 'updateIdentity'])->middleware('permission:students.identity.update');
     Route::post('students/{student}/transfer', [StudentController::class, 'transfer'])->middleware('permission:students.student.update');
     Route::post('students/{student}/withdraw', [StudentController::class, 'withdraw'])->middleware('permission:students.student.update');
+
+    // Daycare enrolment: packages, places by weekday, enrolment with fees, visits, monthly billing
+    Route::get('daycare/summary', [DaycareController::class, 'summary'])->middleware('permission:daycare.enrolment.read');
+    Route::get('daycare/packages', [DaycareController::class, 'packages'])->middleware('permission:daycare.package.read');
+    Route::post('daycare/packages', [DaycareController::class, 'storePackage'])->middleware('permission:daycare.package.update');
+    Route::patch('daycare/packages/{package}', [DaycareController::class, 'updatePackage'])->middleware('permission:daycare.package.update');
+    Route::get('daycare/settings', [DaycareController::class, 'settings'])->middleware('permission:daycare.package.read');
+    Route::patch('daycare/settings', [DaycareController::class, 'updateSettings'])->middleware('permission:daycare.package.update');
+    Route::get('daycare/rooms', [DaycareController::class, 'rooms'])->middleware('permission:daycare.enrolment.create');
+    Route::get('daycare/applications', [DaycareController::class, 'applications'])->middleware('permission:daycare.enrolment.create');
+    Route::post('daycare/quote', [DaycareController::class, 'quote'])->middleware('permission:daycare.enrolment.create');
+    Route::get('daycare/enrolments', [DaycareController::class, 'index'])->middleware('permission:daycare.enrolment.read');
+    Route::post('daycare/enrolments', [DaycareController::class, 'store'])->middleware(['permission:daycare.enrolment.create', 'permission:finance.invoice.create']);
+    Route::get('daycare/enrolments/{enrolment}', [DaycareController::class, 'show'])->middleware('permission:daycare.enrolment.read');
+    Route::patch('daycare/enrolments/{enrolment}', [DaycareController::class, 'update'])->middleware('permission:daycare.enrolment.update');
+    Route::post('daycare/enrolments/{enrolment}/visits', [DaycareController::class, 'visit'])->middleware(['permission:daycare.enrolment.update', 'permission:finance.invoice.create']);
+    Route::post('daycare/billing-run', [DaycareController::class, 'bill'])->middleware(['permission:daycare.billing.run', 'permission:finance.invoice.create']);
 
     // Daycare facility: rooms and ratios, care log, incidents, safety, repairs, equipment
     Route::get('facility/summary', [FacilityController::class, 'summary'])->middleware('permission:facility.room.read');

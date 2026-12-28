@@ -42,6 +42,7 @@ class User extends Model implements AuthenticatableContract
         return [
             'is_platform_admin' => 'boolean',
             'two_factor_enabled' => 'boolean',
+            'must_change_password' => 'boolean',
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
