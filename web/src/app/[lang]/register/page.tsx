@@ -9,7 +9,7 @@ import { API_URL, ApiError, api } from "@/lib/api";
 type Program = { id: string; code: string; name_en: string; name_ar: string | null; min_age_months: number | null; max_age_months: number | null };
 type FormInfo = { school: { id: string; name_en: string; name_ar: string | null }; year: { id: string; name: string } | null; has_logo?: boolean; organisation?: { name: string; name_ar: string | null } | null; intro_en: string | null; intro_ar: string | null; consent_version: string; programs: Program[] };
 type Values = Record<string, string | boolean>;
-type Field = { k: string; label: string; kind?: "text" | "select" | "choice" | "check" | "photo" | "textarea"; type?: string; req?: boolean; dir?: "ltr" | "rtl"; ph?: string; hint?: string; wide?: boolean; options?: [string, string][] };
+type Field = { k: string; label: string; kind?: "text" | "select" | "choice" | "check" | "photo" | "textarea" | "days"; type?: string; req?: boolean; dir?: "ltr" | "rtl"; ph?: string; hint?: string; wide?: boolean; options?: [string, string][] };
 
 // ISO 3166 codes; names come from the browser in the reader's language.
 const COUNTRIES = "AE SA KW QA BH OM EG JO LB SY IQ YE PS SD MA DZ TN LY MR SO DJ KM IN PK BD LK NP AF IR PH ID MY SG TH VN CN JP KR GB IE US CA AU NZ FR DE IT ES PT NL BE CH AT SE NO DK FI PL RO BG GR TR RU UA KZ UZ AZ GE AM NG GH KE ET UG TZ ZA ZW CM SN CI BR AR CO MX VE PE CL";
@@ -76,6 +76,7 @@ function RegisterForm() {
       { title: r.place, fields: [
         { k: "program_id", label: r.program, kind: "select", req: true, options: select((info?.programs ?? []).map((p) => [p.id, name(p.name_en, p.name_ar)])) },
         { k: "preferred_start_date", label: r.startDate, type: "date", req: true, dir: "ltr" },
+        { k: "days_needed", label: r.daysNeeded, kind: "days", hint: r.daysHint, wide: true },
       ] },
     ] },
     { groups: (["father", "mother"] as const).map((who): { title?: string; fields: Field[] } => ({ title: r[who], fields: [
@@ -113,6 +114,7 @@ function RegisterForm() {
     const body = new FormData();
     for (const [k, value] of Object.entries(v)) {
       if (value === "" || value === false) continue;
+      if (k === "days_needed") { String(value).split(",").filter(Boolean).forEach((d) => body.append("days_needed[]", d)); continue; }
       const [head, ...rest] = k.split(".");
       body.append(head + rest.map((p) => `[${p}]`).join(""), value === true ? "1" : String(value));
     }
@@ -244,6 +246,15 @@ function RegisterForm() {
                         {f.options?.map(([ov, ol]) => (
                           <button key={ov} type="button" role="radio" aria-checked={value === ov} onClick={() => set(f.k, ov)} className={`min-h-10 rounded-xl border px-3.5 text-start text-sm font-semibold ${value === ov ? "border-brand bg-[#f1effe] text-[#5a4bd6]" : `${err ? "border-[#e8879d]" : "border-[#e4e3ee]"} bg-white text-[#3b3957]`}`}>{ol}</button>
                         ))}
+                      </div>
+                    )}
+                    {f.kind === "days" && (
+                      <div id={f.k} className="flex flex-wrap gap-2">
+                        {r.weekdays.map((day, i) => {
+                          const picked = value.split(",").filter(Boolean);
+                          const on = picked.includes(String(i + 1));
+                          return <button key={day} type="button" aria-pressed={on} onClick={() => set(f.k, (on ? picked.filter((x) => x !== String(i + 1)) : [...picked, String(i + 1)]).sort().join(","))} className={`min-h-10 rounded-xl border px-3 text-sm font-semibold ${on ? "border-brand bg-[#f1effe] text-[#5a4bd6]" : "border-[#e4e3ee] bg-white text-[#3b3957]"}`}>{day}</button>;
+                        })}
                       </div>
                     )}
                     {f.kind === "check" && (

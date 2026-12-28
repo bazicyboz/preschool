@@ -6,6 +6,7 @@ use App\Modules\Academics\Models\ClassSection;
 use App\Modules\Admissions\Models\AdmissionApplication;
 use App\Modules\Admissions\Models\AdmissionAssessment;
 use App\Modules\Admissions\Services\AdmissionService;
+use App\Modules\Admissions\Services\RegistrationAnswers;
 use App\Modules\Daycare\Models\DaycareEnrolment;
 use App\Modules\Iam\Models\User;
 use App\Modules\Tenancy\Models\Tenant;
@@ -54,6 +55,42 @@ class ApplicationController extends ApiController
         $this->ensureSchool($data['school_id']);
 
         return (new ModelResource($this->load($this->admissions->create($data))))->response()->setStatusCode(201);
+    }
+
+    /** POST /applications/full: staff add an application with every field of the registration form. */
+    public function storeFull(Request $request): JsonResponse
+    {
+        $tenant = TenantContext::current()->id();
+        $data = $request->validate(RegistrationAnswers::rules($tenant, false) + [
+            'school_id' => ['required', 'uuid', Rule::exists('schools', 'id')->where('tenant_id', $tenant)],
+            'academic_year_id' => ['required', 'uuid', Rule::exists('academic_years', 'id')->where('tenant_id', $tenant)],
+            'status' => ['nullable', Rule::in(['DRAFT', 'SUBMITTED'])],
+        ]);
+        $this->ensureSchool($data['school_id']);
+        $photo = $request->file('photo')?->store('registration-photos', 'local');
+        $application = $this->admissions->create(RegistrationAnswers::attributes($data, $photo) + [
+            'school_id' => $data['school_id'], 'academic_year_id' => $data['academic_year_id'], 'status' => $data['status'] ?? 'SUBMITTED', 'source' => 'STAFF',
+        ]);
+
+        return (new ModelResource($this->load($application)))->response()->setStatusCode(201);
+    }
+
+    /** POST /applications/{id}/full: staff change any field of the registration form. */
+    public function updateFull(Request $request, AdmissionApplication $application): ModelResource
+    {
+        $this->authorizeApplication($application);
+        if (! in_array($application->status, [...self::EDITABLE, 'OFFERED', 'ACCEPTED'], true)) {
+            throw ValidationException::withMessages(['status' => ['This application can no longer be edited.']]);
+        }
+        $data = $request->validate(RegistrationAnswers::rules(TenantContext::current()->id(), false));
+        $photo = $request->file('photo')?->store('registration-photos', 'local');
+        $old = $application->form_data['child']['photo_path'] ?? null;
+        $application->fill(RegistrationAnswers::attributes($data, $photo, $application))->save();
+        if ($photo && $old && str_starts_with($old, 'registration-photos/')) {
+            Storage::disk('local')->delete($old);
+        }
+
+        return new ModelResource($this->load($application->refresh()));
     }
 
     public function show(AdmissionApplication $application): ModelResource
@@ -221,6 +258,7 @@ class ApplicationController extends ApiController
             'logo' => $image($tenant?->logo_path, 'logos/'),
             'photo' => $image($application->form_data['child']['photo_path'] ?? null, 'registration-photos/'),
             'daycare' => DaycareEnrolment::query()->where('application_id', $application->id)->first(['weekdays']),
+            'daysNeeded' => $application->form_data['days_needed'] ?? null,
         ])->render();
 
         if ($full && $digits !== '') {

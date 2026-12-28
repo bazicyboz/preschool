@@ -78,7 +78,10 @@ export default function ApplicationPage() {
         back={{ href: "/applications", label: a.title }}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            {app.source === "ONLINE_FORM" && (
+            {can("admissions.application.update") && !["ENROLLED", "REJECTED", "WITHDRAWN"].includes(app.status) && (
+              <Link href={`/${locale}/applications/form?id=${app.id}`} className={secondary}>{a.edit}</Link>
+            )}
+            {app.form_data?.child && (
               <>
                 <button type="button" onClick={() => openPage(`/applications/${app.id}/form?lang=${locale}`).catch((e) => setError(errorText(e, t.m.common.failed)))} className={secondary}>{a.viewForm}</button>
                 <button type="button" onClick={() => fetchBlob(`/applications/${app.id}/form?format=pdf&lang=${locale}`).then((b) => {
@@ -114,7 +117,7 @@ export default function ApplicationPage() {
               [a.rejection, app.rejection_reason],
             ]} />
           </Card>
-          {app.source === "ONLINE_FORM" && <OnlineAnswers app={app} />}
+          {app.form_data?.child && <OnlineAnswers app={app} />}
 
           <Card title={a.assessments}>
             {(app.assessments ?? []).length === 0 ? (

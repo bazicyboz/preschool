@@ -108,15 +108,16 @@ export function OnlineAnswers({ app }: { app: Application }) {
     [
       [o.allergies, <bdi key="al">{d.health?.allergies || "–"}</bdi>],
       [o.declaration, <bdi key="de">{d.health?.declaration === "CONDITION" ? `${o.condition}: ${d.health.details ?? ""}` : o.fit}</bdi>],
-      [o.confirmedBy, <bdi key="c">{d.confirmation ? `${d.confirmation.name} · ${f.dateTime(d.confirmation.at)}` : "–"}</bdi>],
+      [r.daysNeeded, (d.days_needed ?? []).length ? (d.days_needed ?? []).map((n) => r.weekdays[n - 1]).join(locale === "ar" ? "، " : ", ") : "–"],
+      ...(d.confirmation ? [[o.confirmedBy, <bdi key="c">{`${d.confirmation.name} · ${f.dateTime(d.confirmation.at)}`}</bdi>] as [string, React.ReactNode]] : []),
     ],
   ];
   const titles = [o.child, o.parents, o.emergency, o.healthConfirm];
   return (
     <div className="rounded-[18px] border border-[#eceaf5] bg-white p-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h2 className="flex-1 text-base font-semibold">{o.answers}</h2>
-        <Pill label={o.badge} tone="blue" />
+        <h2 className="flex-1 text-base font-semibold">{app.source === "ONLINE_FORM" ? o.answers : t.m.admissions.formAnswers}</h2>
+        {app.source === "ONLINE_FORM" && <Pill label={o.badge} tone="blue" />}
       </div>
       {hasPhoto && photo && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -130,7 +131,7 @@ export function OnlineAnswers({ app }: { app: Application }) {
           </dl>
         </section>
       ))}
-      <p className="mt-2 text-xs text-[#6b6985]">{o.enrollNote}</p>
+      {app.source === "ONLINE_FORM" && <p className="mt-2 text-xs text-[#6b6985]">{o.enrollNote}</p>}
     </div>
   );
 }

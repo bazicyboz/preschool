@@ -128,3 +128,24 @@ it('prints the registration form and downloads it as a PDF, masking identity for
     $teacher = $this->userWithRole($this->tenant, 'teacher', $this->school->id);
     $this->actingAsUser($teacher)->get("/api/v1/applications/{$app->id}/form")->assertForbidden();
 });
+
+it('lets staff add and edit an application with every field of the registration form', function () {
+    $body = registration($this, ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'days_needed' => [1, 3, 4]]);
+    unset($body['confirm'], $body['signed_name'], $body['consent_version'], $body['locale']);
+    $app = $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', $body)->assertCreated()->json('data');
+    expect($app['source'])->toBe('STAFF')->and($app['status'])->toBe('SUBMITTED')->and($app['child_first_name_en'])->toBe('Maitha')
+        ->and($app['form_data']['father']['occupation'])->toBe('Engineer')->and($app['form_data']['days_needed'])->toBe([1, 3, 4])
+        ->and($app['form_data']['emergency_contacts'][0]['phone'])->toBe('+971502223344');
+
+    // Staff may leave the parents' extra answers out, and a blank Emirates ID keeps the saved one.
+    $edit = ['child' => ['full_name_en' => 'Maitha Al Nuaimi', 'date_of_birth' => now()->subYears(3)->toDateString(), 'gender' => 'FEMALE', 'emirates_id' => ''], 'program_id' => $this->crm['program']->id, 'mother' => ['name' => 'Amna Al Nuaimi', 'phone' => '0504445566', 'occupation' => 'Doctor'], 'days_needed' => [2]];
+    $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app['id']}/full", $edit)->assertOk()
+        ->assertJsonPath('data.child_last_name_en', 'Al Nuaimi')->assertJsonPath('data.form_data.mother.occupation', 'Doctor')->assertJsonPath('data.form_data.days_needed', [2]);
+    $this->assertDatabaseHas('admission_applications', ['id' => $app['id'], 'emirates_id_last_4' => '5671']);
+
+    $html = $this->actingAsUser($this->admin)->get("/api/v1/applications/{$app['id']}/form")->assertOk()->getContent();
+    expect($html)->toContain('✓ Tuesday')->toContain('Doctor');
+
+    $teacher = $this->userWithRole($this->tenant, 'teacher', $this->school->id);
+    $this->actingAsUser($teacher)->postJson('/api/v1/applications/full', $body)->assertForbidden();
+});

@@ -32,6 +32,14 @@ for (const lang of ["en", "ar"]) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `screenshots/b9-${lang}-app-route.png`, fullPage: true });
 }
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/applications/form/?id=a3`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `screenshots/b9-${lang}-app-form.png`, fullPage: true });
+}
+await page.goto("http://localhost:4173/en/applications/", { waitUntil: "networkidle" });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "screenshots/b9-en-applications.png", fullPage: true });
 await page.goto("http://localhost:4173/en/users/", { waitUntil: "networkidle" });
 await page.getByRole("tab", { name: "Roles" }).click();
 await page.waitForSelector("text=Enquiries and leads");

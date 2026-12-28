@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { Chips, Pager, PageHeader, Pill, SearchBox, secondary, Table, useFormat } from "@/components/kit";
+import { Chips, Pager, PageHeader, Pill, primary, SearchBox, secondary, Table, useFormat } from "@/components/kit";
 import { RegistrationForms } from "@/components/registration";
 import { api, type Paginated } from "@/lib/api";
 import { APPLICATION_TONE, type Application } from "@/lib/models";
@@ -34,7 +35,12 @@ export default function ApplicationsPage() {
 
   return (
     <div>
-      <PageHeader title={m.admissions.title} lead={m.admissions.lead} action={can("admissions.registration_form.read") ? <button type="button" onClick={() => setForms(true)} className={secondary}>{m.onlineForm.button}</button> : undefined} />
+      <PageHeader title={m.admissions.title} lead={m.admissions.lead} action={
+        <div className="flex flex-wrap gap-2">
+          {can("admissions.registration_form.read") && <button type="button" onClick={() => setForms(true)} className={secondary}>{m.onlineForm.button}</button>}
+          {can("admissions.application.create") && <Link href={`/${locale}/applications/form`} className={primary}>+ {m.admissions.newApplication}</Link>}
+        </div>
+      } />
       <div className="mb-3 flex flex-wrap gap-2.5">
         <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder={m.admissions.search} />
       </div>
