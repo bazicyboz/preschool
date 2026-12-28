@@ -6,6 +6,7 @@ use App\Modules\Academics\Models\ClassSection;
 use App\Modules\Admissions\Models\AdmissionApplication;
 use App\Modules\Admissions\Models\AdmissionAssessment;
 use App\Modules\Admissions\Services\AdmissionService;
+use App\Modules\Daycare\Models\DaycareEnrolment;
 use App\Modules\Iam\Models\User;
 use App\Support\Http\ApiController;
 use App\Support\Http\ModelResource;
@@ -153,6 +154,7 @@ class ApplicationController extends ApiController
         ]);
         $section = ClassSection::query()->findOrFail($data['class_section_id']);
         $student = $this->admissions->enroll($application, $section, $data);
+        $application->forceFill(['enrol_route' => 'CLASS'])->save();
 
         return response()->json([
             'data' => [
@@ -160,6 +162,19 @@ class ApplicationController extends ApiController
                 'student' => $student->refresh()->load(['guardians', 'enrollments']),
             ],
         ], 201);
+    }
+
+    /** POST /applications/{id}/route {route}: a nursery class or daycare, chosen before enrolment. */
+    public function route(Request $request, AdmissionApplication $application): ModelResource
+    {
+        $this->authorizeApplication($application);
+        $data = $request->validate(['route' => ['required', Rule::in(AdmissionApplication::ENUMS['enrol_route'])]]);
+        if (in_array($application->status, ['ENROLLED', 'REJECTED', 'WITHDRAWN'], true)) {
+            throw ValidationException::withMessages(['route' => ['This application is closed.']]);
+        }
+        $application->forceFill(['enrol_route' => $data['route']])->save();
+
+        return new ModelResource($this->load($application));
     }
 
     /** GET /applications/{id}/photo: the child's photo sent with the online form. */
@@ -174,7 +189,10 @@ class ApplicationController extends ApiController
 
     private function load(AdmissionApplication $application): AdmissionApplication
     {
-        return $application->load(['program', 'school:id,code,name_en,name_ar', 'statusHistory', 'assessments']);
+        $application->load(['program', 'school:id,code,name_en,name_ar', 'statusHistory', 'assessments']);
+        $daycare = DaycareEnrolment::query()->where('application_id', $application->id)->with(['package:id,name_en,name_ar', 'room:id,name_en,name_ar'])->first(['id', 'package_id', 'room_id', 'weekdays', 'start_date']);
+
+        return $application->setRelation('daycare_enrolment', $daycare);
     }
 
     private function authorizeApplication(AdmissionApplication $application): void

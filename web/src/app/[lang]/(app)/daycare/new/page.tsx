@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { type DaycareRoom, dayText, hhmm, type Pkg } from "@/components/daycare";
@@ -21,9 +22,10 @@ export default function NewDaycareEnrolment() {
   const f = useFormat();
   const schoolId = me?.schools[0]?.id ?? "";
   const [step, setStep] = useState(0);
+  const fromApp = useSearchParams().get("application") ?? "";
   const [source, setSource] = useState<Source>("APPLICATION");
   const [apps, setApps] = useState<App[] | null>(null);
-  const [appId, setAppId] = useState("");
+  const [appId, setAppId] = useState(fromApp);
   const [q, setQ] = useState("");
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [student, setStudent] = useState<StudentRow | null>(null);

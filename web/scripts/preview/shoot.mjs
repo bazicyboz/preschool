@@ -27,6 +27,11 @@ for (const lang of ["en", "ar"]) {
   await page.getByRole("button", { name: lang === "ar" ? "تعديل" : "Edit" }).nth(1).click();
   await page.screenshot({ path: `screenshots/users-edit-${lang}.png`, fullPage: true });
 }
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/applications/view/?id=a3`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `screenshots/b9-${lang}-app-route.png`, fullPage: true });
+}
 await page.goto("http://localhost:4173/en/users/", { waitUntil: "networkidle" });
 await page.getByRole("tab", { name: "Roles" }).click();
 await page.waitForSelector("text=Enquiries and leads");

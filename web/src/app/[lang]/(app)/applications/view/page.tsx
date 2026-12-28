@@ -65,6 +65,9 @@ export default function ApplicationPage() {
   const child = f.name(`${app.child_first_name_en ?? ""} ${app.child_last_name_en ?? ""}`.trim(), [app.child_first_name_ar, app.child_last_name_ar].filter(Boolean).join(" ")) || app.application_no;
   const next = (NEXT[app.status] ?? []).filter((s) => !DECISIONS.includes(s) || can("admissions.application.approve"));
   const canEnroll = app.status === "ACCEPTED" && can("admissions.application.approve");
+  const open = !["ENROLLED", "REJECTED", "WITHDRAWN"].includes(app.status);
+  const daycare = app.enrol_route === "DAYCARE";
+  const setRoute = (route: "CLASS" | "DAYCARE") => run(() => api(`/applications/${app.id}/route`, { method: "POST", body: JSON.stringify({ route }) }), a.routeSaved);
   const schoolClasses = classes.filter((c) => c.school_id === app.school_id);
 
   return (
@@ -89,6 +92,7 @@ export default function ApplicationPage() {
               [m.common.program, app.program ? f.name(app.program.name_en, app.program.name_ar) : ""],
               [a.startDate, f.date(app.preferred_start_date)],
               [a.applied, f.date(app.submitted_at ?? app.created_at)],
+              [a.route, app.enrol_route ? (app.enrol_route === "DAYCARE" ? a.routeDaycare : a.routeClass) : ""],
               [a.offerExpires, app.offer_expires_at ? f.date(app.offer_expires_at) : ""],
               [a.rejection, app.rejection_reason],
             ]} />
@@ -173,7 +177,32 @@ export default function ApplicationPage() {
               </div>
             </Card>
           )}
-          {canEnroll && (
+          {open && can("admissions.application.update") && (
+            <Card title={a.routeTitle}>
+              <p className="mb-3 text-[13px] text-[#6b6985]">{a.routeLead}</p>
+              <div className="flex flex-col gap-2">
+                {(["CLASS", "DAYCARE"] as const).map((r) => (
+                  <button key={r} type="button" disabled={busy} onClick={() => setRoute(r)} aria-pressed={app.enrol_route === r} className={`rounded-2xl border-2 p-3 text-start ${app.enrol_route === r ? "border-brand bg-[#fbfaff]" : "border-[#f0eff6] bg-white"}`}>
+                    <span className="block text-sm font-semibold">{r === "CLASS" ? a.routeClass : a.routeDaycare}</span>
+                    <span className="block text-xs text-[#6b6985]">{r === "CLASS" ? a.routeClassSub : a.routeDaycareSub}</span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          )}
+          {app.daycare_enrolment && (
+            <Card title={a.enrolledDaycare} tone="green">
+              <p className="text-sm text-[#177a70]">{[f.name(app.daycare_enrolment.package?.name_en, app.daycare_enrolment.package?.name_ar), f.name(app.daycare_enrolment.room?.name_en, app.daycare_enrolment.room?.name_ar), f.date(app.daycare_enrolment.start_date)].filter(Boolean).join(" · ")}</p>
+              {can("daycare.enrolment.read") && <Link href={`/${locale}/daycare`} className={`${secondary} mt-3 w-fit`}>{a.openDaycare}</Link>}
+            </Card>
+          )}
+          {canEnroll && daycare && can("daycare.enrolment.create") && can("finance.invoice.create") && (
+            <Card title={a.enrolDaycare} tone="green">
+              <p className="mb-3 text-sm text-[#177a70]">{a.enrolDaycareHelp}</p>
+              <Link href={`/${locale}/daycare/new?application=${app.id}`} className={primary}>{a.enrolDaycare}</Link>
+            </Card>
+          )}
+          {canEnroll && !daycare && (
             <Card title={a.enroll} tone="green">
               <p className="mb-3 text-sm text-[#177a70]">{a.enrollHelp}</p>
               <div className="flex flex-col gap-2.5">

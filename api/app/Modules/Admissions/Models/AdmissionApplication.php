@@ -33,6 +33,7 @@ class AdmissionApplication extends Model
     /** Allowed values of each ENUM column, mirrored from the schema. */
     public const ENUMS = [
         'gender' => ['MALE', 'FEMALE'],
+        'enrol_route' => ['CLASS', 'DAYCARE'],
         'status' => ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'ASSESSMENT_SCHEDULED', 'OFFERED', 'ACCEPTED', 'WAITLISTED', 'REJECTED', 'WITHDRAWN', 'ENROLLED'],
     ];
 

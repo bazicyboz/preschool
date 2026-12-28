@@ -18,6 +18,8 @@ export type Application = {
   lead_id: string | null;
   family_id: string | null;
   student_id: string | null;
+  enrol_route?: "CLASS" | "DAYCARE" | null;
+  daycare_enrolment?: { id: string; weekdays: number[]; start_date: string; package?: { name_en: string; name_ar: string | null }; room?: { name_en: string; name_ar: string | null } } | null;
   child_first_name_en: string | null;
   child_last_name_en: string | null;
   child_first_name_ar: string | null;

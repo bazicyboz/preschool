@@ -12,7 +12,11 @@ const child = (id, no, en, last, ar) => ({ id, student_no: no, first_name_en: en
 const en = (id, c, p, days, room, start, due) => ({ id, school_id: "s1", student_id: c.id, package_id: p.id, room_id: room.id, weekdays: days, drop_off: p.start_time, pick_up: p.end_time, start_date: start, end_date: null, status: "ACTIVE", balance_due: due, student: c, package: { id: p.id, name_en: p.name_en, name_ar: p.name_ar, billing: p.billing, price: p.price }, room });
 const toddlers = { id: "r2", name_en: "Toddlers", name_ar: "الدارجون" };
 const twos = { id: "r3", name_en: "Twos", name_ar: "عمر السنتين" };
+import { batch7 } from "./batch7.mjs";
+
+const a2 = batch7["GET /applications/a2"].data;
 export const batch9 = {
+  "GET /applications/a3": { data: { ...a2, id: "a3", status: "ACCEPTED", enrol_route: "DAYCARE" } },
   "GET /daycare/summary": { data: { children: 34, places_left: 7, billed_this_month: "96480.00", to_collect: "6912.00", billed_month: false } },
   "GET /daycare/enrolments": page([
     en("e1", child("c1", "STU-2026-00012", "Maitha", "Al Nuaimi", "ميثاء"), packages[0], [1, 2, 3, 4, 5], toddlers, "2026-09-01", "0.00"),

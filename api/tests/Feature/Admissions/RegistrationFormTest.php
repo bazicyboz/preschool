@@ -3,6 +3,7 @@
 require_once __DIR__.'/../Crm/CrmTestHelpers.php';
 
 use App\Modules\Admissions\Models\AdmissionApplication;
+use App\Modules\Facility\Models\Room;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -90,4 +91,19 @@ it('keeps registration forms to staff who may manage them', function () {
     $outsider = $this->userWithRole($otherTenant, 'school_admin', $otherSchool->id);
     $this->actingAsUser($outsider)->getJson('/api/v1/registration-forms')->assertJsonCount(0, 'data');
     $this->actingAsUser($outsider)->patchJson("/api/v1/registration-forms/{$this->form['id']}", ['is_active' => false])->assertNotFound();
+});
+
+it('lets staff send an online registration to daycare instead of a class', function () {
+    $ref = $this->postJson("/api/v1/public/registration/{$this->form['public_key']}", registration($this))->assertCreated()->json('reference');
+    $app = AdmissionApplication::query()->withoutGlobalScopes()->where('application_no', $ref)->firstOrFail();
+    $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app->id}/route", ['route' => 'DAYCARE'])->assertOk()->assertJsonPath('data.enrol_route', 'DAYCARE');
+    $this->actingAsUser($this->principal)->postJson("/api/v1/applications/{$app->id}/status", ['status' => 'OFFERED'])->assertOk();
+
+    $room = Room::query()->forceCreate(['tenant_id' => $this->tenant->id, 'school_id' => $this->school->id, 'class_section_id' => $this->crm['section']->id, 'name_en' => 'Toddlers', 'children_per_staff' => 4, 'capacity' => 6]);
+    $package = $this->actingAsUser($this->admin)->postJson('/api/v1/daycare/packages', ['school_id' => $this->school->id, 'name_en' => 'Full day', 'billing' => 'MONTHLY', 'days_per_week' => 5, 'start_time' => '07:30', 'end_time' => '17:30', 'price' => '3200'])->json('data.id');
+    $this->actingAsUser($this->admin)->postJson('/api/v1/daycare/enrolments', ['source' => 'APPLICATION', 'application_id' => $app->id, 'package_id' => $package, 'room_id' => $room->id, 'start_date' => now()->addMonth()->toDateString()])->assertCreated();
+
+    $shown = $this->actingAsUser($this->admin)->getJson("/api/v1/applications/{$app->id}")->assertOk()->json('data');
+    expect($shown['status'])->toBe('ENROLLED')->and($shown['enrol_route'])->toBe('DAYCARE')->and($shown['daycare_enrolment']['package']['name_en'])->toBe('Full day');
+    $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app->id}/route", ['route' => 'CLASS'])->assertStatus(422);
 });
