@@ -189,7 +189,7 @@ for (const lang of ["en", "ar"]) {
   }
 }
 await page.goto("http://localhost:4173/en/settings/?tab=audit", { waitUntil: "networkidle" });
-await page.getByText("School", { exact: true }).first().click();
+await page.locator("button[aria-expanded]").first().click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b8-en-audit-open.png", fullPage: true });
 await fetch("http://localhost:4173/__role/admin");
