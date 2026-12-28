@@ -30,6 +30,10 @@ DirectoryIndex index.html index.php
 ErrorDocument 404 /site/404.html
 
 <IfModule mod_headers.c>
+    # Pages always come fresh, so a new release shows at once.
+    <FilesMatch "\.(html|txt)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set X-Frame-Options "SAMEORIGIN"

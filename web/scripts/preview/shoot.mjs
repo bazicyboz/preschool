@@ -227,9 +227,13 @@ for (const lang of ["en", "ar"]) {
 await page.goto("http://localhost:4173/en/users/", { waitUntil: "networkidle" });
 await page.getByRole("button", { name: /Add user|Invite/ }).first().click();
 await page.waitForTimeout(300);
-await page.getByText("Set a password now").click();
-await page.waitForTimeout(200);
 await page.screenshot({ path: "screenshots/b9-en-user-password.png", fullPage: true });
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/users/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: lang === "en" ? "Edit" : "تعديل" }).nth(3).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `screenshots/b9-${lang}-user-edit-password.png`, fullPage: true });
+}
 await page.goto("http://localhost:4173/en/classes/", { waitUntil: "networkidle" });
 await page.getByRole("button", { name: /Add class/i }).first().click();
 await page.waitForTimeout(300);

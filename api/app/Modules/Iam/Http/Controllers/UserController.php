@@ -48,6 +48,29 @@ class UserController extends ApiController
         return UserResource::collection($page);
     }
 
+    /** PUT /users/{user}/password: an admin sets a new password; the person is signed out everywhere. */
+    public function setPassword(Request $request, User $user): UserResource
+    {
+        $data = $request->validate([
+            'password' => ['required', 'string', 'max:255', 'confirmed', PasswordController::rule()],
+            'must_change_password' => ['sometimes', 'boolean'],
+        ]);
+        if (in_array($user->status, ['SUSPENDED', 'DISABLED'], true)) {
+            throw ValidationException::withMessages(['password' => [__('messages.account_not_active')]]);
+        }
+        $user->forceFill([
+            'password_hash' => Hash::make($data['password']),
+            'must_change_password' => (bool) ($data['must_change_password'] ?? true),
+            'status' => 'ACTIVE',
+            'failed_login_count' => 0,
+            'locked_until' => null,
+        ])->saveQuietly();
+        app(RefreshTokenService::class)->revokeAllFor($user);
+        AuditLogger::write('UPDATE', 'User', $user->id, $user->tenant_id, after: ['password' => 'set by admin', 'must_change_password' => $user->must_change_password]);
+
+        return new UserResource($user->load('roleAssignments.role'));
+    }
+
     /** POST /users/{user}/password-link: email a one-time link to set a new password (forgotten password). */
     public function sendPasswordLink(Request $request, User $user): JsonResponse
     {

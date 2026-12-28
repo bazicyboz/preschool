@@ -141,3 +141,15 @@ it('lets an admin set the password, without an invite, and asks for a new one at
     $this->withHeader('Authorization', "Bearer {$token}")->postJson('/api/v1/auth/password/change', ['current_password' => 'Start-2027-pass', 'password' => 'Mine-2027-better', 'password_confirmation' => 'Mine-2027-better'])->assertOk();
     $this->assertDatabaseHas('users', ['id' => $id, 'must_change_password' => false]);
 });
+
+it('lets an admin set a new password for an existing user and signs them out', function () {
+    $user = $this->userWithRole($this->tenant, 'teacher', $this->school->id);
+    $this->actingAsUser($this->admin)->putJson("/api/v1/users/{$user->id}/password", ['password' => 'Fresh-2027-pass', 'password_confirmation' => 'Fresh-2027-nope'])->assertStatus(422);
+    $this->actingAsUser($this->admin)->putJson("/api/v1/users/{$user->id}/password", ['password' => 'Fresh-2027-pass', 'password_confirmation' => 'Fresh-2027-pass', 'must_change_password' => false])
+        ->assertOk()->assertJsonPath('data.must_change_password', false);
+    $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Fresh-2027-pass'])->assertOk();
+    expect(DB::table('audit_logs')->where('entity_id', $user->id)->pluck('after')->implode(' '))->toContain('set by admin')->not->toContain('Fresh-2027-pass');
+
+    $teacher = $this->userWithRole($this->tenant, 'teacher', $this->school->id);
+    $this->actingAsUser($teacher)->putJson("/api/v1/users/{$user->id}/password", ['password' => 'Fresh-2027-pass', 'password_confirmation' => 'Fresh-2027-pass'])->assertForbidden();
+});

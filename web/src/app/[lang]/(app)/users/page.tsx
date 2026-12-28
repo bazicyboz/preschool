@@ -57,7 +57,7 @@ export default function UsersPage() {
   const openAdd = () => {
     const teacher = roles.find((r) => r.key === "teacher");
     setEditing(null);
-    setDraft({ id: null, first_name: "", last_name: "", email: "", phone: "", preferred_locale: "en", roles: teacher ? [{ role_id: teacher.id, school_id: null }] : [], send_invite: true, access: "invite", password: "", password_confirmation: "", must_change_password: true });
+    setDraft({ id: null, first_name: "", last_name: "", email: "", phone: "", preferred_locale: "en", roles: teacher ? [{ role_id: teacher.id, school_id: null }] : [], send_invite: true, access: "password", password: "", password_confirmation: "", must_change_password: true });
     setTab("people");
   };
   const openEdit = (user: User) => {
@@ -389,7 +389,7 @@ function UserDrawer({ draft: initial, user, roles, onClose, onSaved }: { draft: 
               <input type="checkbox" checked={draft.send_invite} onChange={(e) => set("send_invite", e.target.checked)} className="size-4 accent-[#6c5ce7]" />
               {u.sendInvite}
             </label>
-          ) : <PasswordFields draft={draft} set={set} />}
+          ) : <PasswordFields draft={draft} set={(k, v) => set(k, v as Draft[typeof k])} />}
         </fieldset>
       )}
 
@@ -401,6 +401,10 @@ function UserDrawer({ draft: initial, user, roles, onClose, onSaved }: { draft: 
           <button type="button" onClick={save} disabled={busy} className="h-[42px] rounded-xl bg-brand px-5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60">{isNew ? (draft.access === "password" || !draft.send_invite ? u.add : u.addAndInvite) : u.save}</button>
           <button type="button" onClick={onClose} className="h-[42px] rounded-xl px-4 text-sm text-[#6b6985] hover:bg-slate-50">{t.cancel}</button>
         </div>
+      )}
+
+      {user && can("iam.user.update") && !isSelf && user.status !== "SUSPENDED" && user.status !== "DISABLED" && (
+        <SetPassword user={user} onDone={(x) => onSaved(x)} />
       )}
 
       {user && can("iam.user.update") && (
@@ -593,7 +597,9 @@ function Roles({ roles, onChanged }: { roles: Role[]; onChanged: () => void }) {
   );
 }
 
-function PasswordFields({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k: K, v: Draft[K]) => void }) {
+type Pw = { password: string; password_confirmation: string; must_change_password: boolean };
+
+function PasswordFields({ draft, set }: { draft: Pw; set: <K extends keyof Pw>(k: K, v: Pw[K]) => void }) {
   const { t } = useSession();
   const u = t.users;
   const [show, setShow] = useState(false);
@@ -618,6 +624,41 @@ function PasswordFields({ draft, set }: { draft: Draft; set: <K extends keyof Dr
         {u.mustChange}
       </label>
       <p className="text-xs text-[#8a88a6]">{u.passwordNote}</p>
+    </div>
+  );
+}
+
+/** Edit user: an admin sets a new password; the person is signed out everywhere. */
+function SetPassword({ user, onDone }: { user: User; onDone: (u: User) => void }) {
+  const { t } = useSession();
+  const u = t.users;
+  const [pw, setPw] = useState<Pw>({ password: "", password_confirmation: "", must_change_password: true });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const save = async () => {
+    if (pw.password !== pw.password_confirmation) return setError(u.passwordsDiffer);
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api<{ data: User }>(`/users/${user.id}/password`, { method: "PUT", body: JSON.stringify(pw) });
+      setPw({ password: "", password_confirmation: "", must_change_password: true });
+      setNotice(u.passwordSet);
+      onDone({ ...res.data, linked_children: user.linked_children });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t.m.common.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2.5 border-t border-[#efeef5] pt-3.5">
+      <p className="text-[13px] font-semibold">{u.setNewPassword}</p>
+      <PasswordFields draft={pw} set={(k, v) => setPw((x) => ({ ...x, [k]: v }))} />
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="rounded-xl bg-[#f1effe] p-3 text-sm text-[#5a4bd6]">{notice}</p>}
+      <button type="button" onClick={save} disabled={busy || !pw.password || !pw.password_confirmation} className="h-[42px] w-fit rounded-xl bg-[#f1effe] px-5 text-sm font-semibold text-[#5a4bd6] disabled:opacity-60">{u.setPasswordButton}</button>
     </div>
   );
 }

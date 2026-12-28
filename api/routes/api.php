@@ -97,6 +97,7 @@ Route::middleware('auth:api')->group(function () {
     Route::put('users/{user}/roles', [UserController::class, 'syncRoles'])->middleware('permission:iam.role.update');
     Route::post('users/{user}/invite', [UserController::class, 'resendInvite'])->middleware('permission:iam.user.create');
     Route::post('users/{user}/password-link', [UserController::class, 'sendPasswordLink'])->middleware('permission:iam.user.update');
+    Route::put('users/{user}/password', [UserController::class, 'setPassword'])->middleware('permission:iam.user.update');
 
     Route::get('roles', [RoleController::class, 'index'])->middleware('permission:iam.role.read');
     Route::post('roles', [RoleController::class, 'store'])->middleware('permission:iam.role.create');
