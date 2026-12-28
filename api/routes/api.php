@@ -5,6 +5,8 @@ use App\Modules\Academics\Http\Controllers\ClassSectionController;
 use App\Modules\Academics\Http\Controllers\ProgramController;
 use App\Modules\Academics\Http\Controllers\TeacherTodayController;
 use App\Modules\Admissions\Http\Controllers\ApplicationController;
+use App\Modules\Admissions\Http\Controllers\PublicRegistrationController;
+use App\Modules\Admissions\Http\Controllers\RegistrationFormController;
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Auth\Http\Controllers\OtpController;
@@ -65,6 +67,8 @@ Route::prefix('auth')->group(function () {
 // Phase 4: public website enquiry form (no sign-in)
 Route::get('public/enquiries/{formKey}', [PublicEnquiryController::class, 'show'])->middleware('throttle:public-enquiry');
 Route::post('public/enquiries/{formKey}', [PublicEnquiryController::class, 'store'])->middleware('throttle:public-enquiry');
+Route::get('public/registration/{formKey}', [PublicRegistrationController::class, 'show'])->middleware('throttle:public-enquiry');
+Route::post('public/registration/{formKey}', [PublicRegistrationController::class, 'store'])->middleware('throttle:public-registration');
 
 // Phase 6: payment provider callbacks (signature-checked, no sign-in)
 Route::post('webhooks/payments/{gateway}', WebhookController::class)->middleware('throttle:120,1');
@@ -146,6 +150,10 @@ Route::middleware('auth:api')->group(function () {
     Route::get('applications', [ApplicationController::class, 'index'])->middleware('permission:admissions.application.read');
     Route::post('applications', [ApplicationController::class, 'store'])->middleware('permission:admissions.application.create');
     Route::get('applications/{application}', [ApplicationController::class, 'show'])->middleware('permission:admissions.application.read');
+    Route::get('applications/{application}/photo', [ApplicationController::class, 'photo'])->middleware('permission:admissions.application.read');
+    Route::get('registration-forms', [RegistrationFormController::class, 'index'])->middleware('permission:admissions.registration_form.read');
+    Route::post('registration-forms', [RegistrationFormController::class, 'store'])->middleware('permission:admissions.registration_form.update');
+    Route::patch('registration-forms/{form}', [RegistrationFormController::class, 'update'])->middleware('permission:admissions.registration_form.update');
     Route::patch('applications/{application}', [ApplicationController::class, 'update'])->middleware('permission:admissions.application.update');
     Route::post('applications/{application}/status', [ApplicationController::class, 'status'])->middleware('permission:admissions.application.update');
     Route::get('applications/{application}/assessments', [ApplicationController::class, 'assessments'])->middleware('permission:admissions.assessment.read');

@@ -134,20 +134,33 @@ class AdmissionService
                 'date_of_birth' => $application->date_of_birth,
                 'gender' => $application->gender,
                 'nationality' => $application->nationality,
+                'religion' => $application->form_data['child']['religion'] ?? null,
+                'home_language' => $application->form_data['child']['mother_tongue'] ?? null,
+                'emirates_id_encrypted' => $application->emirates_id_encrypted,
+                'emirates_id_last_4' => $application->emirates_id_last_4,
+                'passport_encrypted' => $application->passport_encrypted,
                 'admission_date' => $data['start_date'],
                 'status' => 'ACTIVE',
             ]);
 
-            foreach (Guardian::query()->where('family_id', $family->id)->get() as $i => $guardian) {
+            $formRelations = $application->source === 'ONLINE_FORM' && empty($data['guardian']) && ! $application->family_id ? array_keys($this->parentsFromForm($application)) : [];
+            foreach (Guardian::query()->where('family_id', $family->id)->orderBy('created_at')->get() as $i => $guardian) {
                 $student->guardians()->create([
                     'guardian_id' => $guardian->id,
-                    'relation' => $i === 0 ? ($data['guardian']['relation'] ?? 'GUARDIAN') : 'GUARDIAN',
+                    'relation' => $formRelations[$i] ?? ($i === 0 ? ($data['guardian']['relation'] ?? 'GUARDIAN') : 'GUARDIAN'),
                     'is_primary' => $i === 0,
                     'is_billing_contact' => $i === 0,
                     'can_pickup' => true,
                     'has_custody' => true,
                     'receives_notices' => true,
                 ]);
+            }
+
+            // Emergency contacts given on the online registration form.
+            foreach (array_values($application->form_data['emergency_contacts'] ?? []) as $i => $c) {
+                if (! empty($c['name']) && ! empty($c['phone'])) {
+                    $student->emergencyContacts()->create(['name' => $c['name'], 'relation' => $c['relation'] ?? 'Other', 'phone' => $c['phone'], 'can_pickup' => false, 'priority' => $i + 1]);
+                }
             }
 
             Enrollment::query()->create([
@@ -172,6 +185,9 @@ class AdmissionService
 
     private function createFamily(AdmissionApplication $application, ?Lead $lead, array $data): Family
     {
+        if (empty($data['guardian']) && $application->source === 'ONLINE_FORM') {
+            return $this->familyFromForm($application);
+        }
         $g = $data['guardian'] ?? [];
         $firstName = $g['first_name_en'] ?? $lead?->parent_first_name;
         $phone = PhoneNumber::normalize($g['phone'] ?? $lead?->phone);
@@ -208,5 +224,42 @@ class AdmissionService
             'note' => $note,
             'changed_by_id' => TenantContext::current()->user()?->id,
         ]);
+    }
+
+    /** @return array<string, array> parents with a name and phone, keyed FATHER or MOTHER */
+    private function parentsFromForm(AdmissionApplication $application): array
+    {
+        $form = $application->form_data ?? [];
+
+        return array_filter(['FATHER' => $form['father'] ?? null, 'MOTHER' => $form['mother'] ?? null], fn ($p) => ! empty($p['name']) && ! empty($p['phone']));
+    }
+
+    /** The family and both parents as given on the online registration form. */
+    private function familyFromForm(AdmissionApplication $application): Family
+    {
+        $form = $application->form_data ?? [];
+        $parents = $this->parentsFromForm($application);
+        if (! $parents) {
+            throw ValidationException::withMessages(['guardian' => ['Give the parent\'s name and phone number to create the family.']]);
+        }
+        $family = Family::query()->create([
+            'family_no' => $this->numbers->next('family'),
+            'name' => trim(($application->child_last_name_en ?: $application->child_first_name_en).' family'),
+        ]);
+        foreach ($parents as $p) {
+            $parts = preg_split('/\s+/u', trim($p['name']), 2);
+            Guardian::query()->create([
+                'family_id' => $family->id,
+                'first_name_en' => $parts[0],
+                'last_name_en' => $parts[1] ?? null,
+                'email' => $p['email'] ?? null,
+                'phone' => PhoneNumber::normalize($p['phone']) ?? $p['phone'],
+                'nationality' => $p['nationality'] ?? null,
+                'occupation' => $p['occupation'] ?? null,
+                'preferred_locale' => $form['confirmation']['locale'] ?? 'en',
+            ]);
+        }
+
+        return $family;
     }
 }

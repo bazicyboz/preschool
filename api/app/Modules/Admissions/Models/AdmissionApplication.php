@@ -28,6 +28,8 @@ class AdmissionApplication extends Model
 
     protected $guarded = ['id', 'tenant_id'];
 
+    protected $hidden = ['emirates_id_encrypted', 'passport_encrypted'];
+
     /** Allowed values of each ENUM column, mirrored from the schema. */
     public const ENUMS = [
         'gender' => ['MALE', 'FEMALE'],
@@ -43,6 +45,8 @@ class AdmissionApplication extends Model
             'decision_at' => 'datetime',
             'offer_expires_at' => 'datetime',
             'form_data' => 'array',
+            'emirates_id_encrypted' => 'encrypted',
+            'passport_encrypted' => 'encrypted',
         ];
     }
 

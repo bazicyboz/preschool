@@ -32,6 +32,7 @@ return [
         'admissions' => [
             'application' => [...$crud, 'approve'],
             'assessment' => ['read', 'create', 'update'],
+            'registration_form' => ['read', 'update'],
         ],
         'students' => [
             'family' => [...$crud],
@@ -118,7 +119,7 @@ return [
         'admission_officer' => [
             'name_en' => 'Admission Officer', 'name_ar' => 'مسؤول القبول',
             'description' => 'CRM leads, follow-ups, applications and assessments; offers, rejections and enrolment need a principal (grant admissions.application.approve to change that).',
-            'permissions' => ['tenancy.school.read', 'tenancy.academic_year.read', 'crm.*', 'admissions.application.read', 'admissions.application.create', 'admissions.application.update', 'admissions.assessment.*', 'academics.program.read', 'academics.class.read', 'communication.message.*', 'reports.dashboard.read'],
+            'permissions' => ['tenancy.school.read', 'tenancy.academic_year.read', 'crm.*', 'admissions.application.read', 'admissions.application.create', 'admissions.application.update', 'admissions.assessment.*', 'admissions.registration_form.read', 'academics.program.read', 'academics.class.read', 'communication.message.*', 'reports.dashboard.read'],
         ],
         'accountant' => [
             'name_en' => 'Accountant', 'name_ar' => 'المحاسب',
