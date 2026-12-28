@@ -398,7 +398,7 @@ function UserDrawer({ draft: initial, user, roles, onClose, onSaved }: { draft: 
 
       {(isNew ? can("iam.user.create") : can("iam.user.update")) && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={save} disabled={busy} className="h-[42px] rounded-xl bg-brand px-5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60">{isNew ? u.addAndInvite : u.save}</button>
+          <button type="button" onClick={save} disabled={busy} className="h-[42px] rounded-xl bg-brand px-5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60">{isNew ? (draft.access === "password" || !draft.send_invite ? u.add : u.addAndInvite) : u.save}</button>
           <button type="button" onClick={onClose} className="h-[42px] rounded-xl px-4 text-sm text-[#6b6985] hover:bg-slate-50">{t.cancel}</button>
         </div>
       )}

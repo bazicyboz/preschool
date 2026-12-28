@@ -15,5 +15,5 @@ export const hhmm = (v?: string | null) => (v ?? "").slice(0, 5);
 export function dayText(days: number[] | undefined, names: string[], everyDay: string, asBooked: string) {
   if (!days || days.length === 0) return asBooked;
   if (days.length === 5) return everyDay;
-  return days.map((d) => names[d - 1]).join(", ");
+  return days.map((d) => names[d - 1]).join(/[\u0600-\u06FF]/.test(names[0] ?? "") ? "، " : ", ");
 }
