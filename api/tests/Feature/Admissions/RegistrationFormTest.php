@@ -107,3 +107,24 @@ it('lets staff send an online registration to daycare instead of a class', funct
     expect($shown['status'])->toBe('ENROLLED')->and($shown['enrol_route'])->toBe('DAYCARE')->and($shown['daycare_enrolment']['package']['name_en'])->toBe('Full day');
     $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app->id}/route", ['route' => 'CLASS'])->assertStatus(422);
 });
+
+it('prints the registration form and downloads it as a PDF, masking identity for staff without access', function () {
+    $ref = $this->postJson("/api/v1/public/registration/{$this->form['public_key']}", registration($this))->assertCreated()->json('reference');
+    $app = AdmissionApplication::query()->withoutGlobalScopes()->where('application_no', $ref)->firstOrFail();
+
+    $officer = $this->userWithRole($this->tenant, 'admission_officer', $this->school->id);
+    $masked = $this->actingAsUser($officer)->get("/api/v1/applications/{$app->id}/form")->assertOk()->getContent();
+    expect($masked)->toContain('REGISTRATION FORM')->toContain('Maitha Ahmed Al Nuaimi')->toContain('Amna Al Nuaimi')->toContain('•••• 5671')
+        ->not->toContain('784-2023-1234567-1')->not->toContain('N1234567');
+
+    $full = $this->actingAsUser($this->admin)->get("/api/v1/applications/{$app->id}/form?lang=ar")->assertOk()->getContent();
+    expect($full)->toContain('استمارة التسجيل')->toContain('784-2023-1234567-1')->toContain('N1234567');
+    $this->assertDatabaseHas('audit_logs', ['action' => 'VIEW_SENSITIVE', 'entity_type' => 'AdmissionApplication', 'entity_id' => $app->id]);
+
+    $pdf = $this->actingAsUser($this->admin)->get("/api/v1/applications/{$app->id}/form?format=pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(substr($pdf->getContent(), 0, 4))->toBe('%PDF');
+    $this->assertDatabaseHas('audit_logs', ['action' => 'EXPORT', 'entity_type' => 'AdmissionApplication', 'entity_id' => $app->id]);
+
+    $teacher = $this->userWithRole($this->tenant, 'teacher', $this->school->id);
+    $this->actingAsUser($teacher)->get("/api/v1/applications/{$app->id}/form")->assertForbidden();
+});

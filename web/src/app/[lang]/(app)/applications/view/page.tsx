@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { Card, errorText, Facts, field, Label, Notice, PageHeader, Pill, primary, secondary, textarea, useFormat } from "@/components/kit";
 import { OnlineAnswers } from "@/components/registration";
-import { api } from "@/lib/api";
+import { api, fetchBlob, openPage } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
 import { APPLICATION_TONE, type Application } from "@/lib/models";
 
@@ -76,7 +76,24 @@ export default function ApplicationPage() {
         title={child}
         lead={`${app.application_no} · ${app.school ? f.name(app.school.name_en, app.school.name_ar) : ""}`}
         back={{ href: "/applications", label: a.title }}
-        action={<Pill label={a.statuses[app.status] ?? app.status} tone={APPLICATION_TONE[app.status]} />}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {app.source === "ONLINE_FORM" && (
+              <>
+                <button type="button" onClick={() => openPage(`/applications/${app.id}/form?lang=${locale}`).catch((e) => setError(errorText(e, t.m.common.failed)))} className={secondary}>{a.viewForm}</button>
+                <button type="button" onClick={() => fetchBlob(`/applications/${app.id}/form?format=pdf&lang=${locale}`).then((b) => {
+                  const url = URL.createObjectURL(b);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `application-${app.application_no}.pdf`;
+                  link.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 30000);
+                }).catch((e) => setError(errorText(e, t.m.common.failed)))} className={secondary}>{a.downloadPdf}</button>
+              </>
+            )}
+            <Pill label={a.statuses[app.status] ?? app.status} tone={APPLICATION_TONE[app.status]} />
+          </div>
+        }
       />
       <Notice error={error} message={notice} />
       {enrolledStudent && (

@@ -42,6 +42,7 @@ export const modulesEn = {
   },
   nav: { admissions: "Admissions", students: "Students", families: "Families", classes: "Classes", attendance: "Attendance", fees: "Fees", staff: "Staff", classroom: "Classroom", transport: "Transport", messages: "Messages", myDay: "My class today", portal: "My children", driver: "My trips", facility: "Facility", daycare: "Daycare", settings: "Settings" },
   admissions: {
+    viewForm: "View form", downloadPdf: "Download PDF",
     routeTitle: "Where will this child go?", routeLead: "Choose before enrolling. You can change it until the child is enrolled.", routeClass: "Nursery class", routeDaycare: "Daycare", routeClassSub: "A class with a program and teachers.", routeDaycareSub: "A daycare package, room and days, with daycare fees.", routeSaved: "Saved.",
     route: "Going to", enrolDaycare: "Enrol in daycare", enrolDaycareHelp: "Opens daycare enrolment with the child and parents from this application.", enrolledDaycare: "Enrolled in daycare", openDaycare: "Open in Daycare",
     title: "Admissions",
@@ -672,6 +673,7 @@ export const modulesAr: typeof modulesEn = {
   },
   nav: { admissions: "القبول", students: "الطلاب", families: "العائلات", classes: "الصفوف", attendance: "الحضور", fees: "الرسوم", staff: "الموظفون", classroom: "الصف الدراسي", transport: "النقل", messages: "الرسائل", myDay: "صفي اليوم", portal: "أطفالي", driver: "رحلاتي", facility: "المرافق", daycare: "الرعاية النهارية", settings: "الإعدادات" },
   admissions: {
+    viewForm: "عرض الاستمارة", downloadPdf: "تنزيل PDF",
     routeTitle: "إلى أين سيذهب هذا الطفل؟", routeLead: "اختر قبل التسجيل. يمكنك تغييره حتى يُسجل الطفل.", routeClass: "صف في الحضانة", routeDaycare: "الرعاية النهارية", routeClassSub: "صف ببرنامج ومعلمات.", routeDaycareSub: "باقة رعاية وغرفة وأيام، برسوم الرعاية.", routeSaved: "تم الحفظ.",
     route: "الوجهة", enrolDaycare: "التسجيل في الرعاية النهارية", enrolDaycareHelp: "يفتح تسجيل الرعاية ببيانات الطفل وأولياء الأمر من هذا الطلب.", enrolledDaycare: "مسجل في الرعاية النهارية", openDaycare: "فتح في الرعاية النهارية",
     title: "القبول",
