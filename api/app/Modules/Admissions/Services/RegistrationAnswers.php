@@ -13,18 +13,26 @@ use Illuminate\Validation\Rule;
  */
 class RegistrationAnswers
 {
-    /** Rules for the answers. Parents filling the public form must answer more than staff. */
-    public static function rules(string $tenant, bool $public): array
+    /**
+     * Rules for the answers. The public form and a staff application that is
+     * not a draft need the school's required fields; a draft needs only the
+     * child's name, birth date, gender and class. With an existing
+     * application, a saved Emirates ID or passport counts as answered.
+     */
+    public static function rules(string $tenant, bool $public, bool $strict = true, ?AdmissionApplication $existing = null): array
     {
-        $must = $public ? 'required' : 'nullable';
-        $person = fn (string $who, string $other) => [
-            "$who" => ['nullable', 'array'],
-            "$who.name" => $public ? ['nullable', "required_without:$other.name", 'string', 'max:150'] : ['nullable', 'string', 'max:150'],
-            "$who.nationality" => ['nullable', 'string', 'size:2'],
+        $full = $public || $strict;
+        $must = $full ? 'required' : 'nullable';
+        $person = fn (string $who) => [
+            "$who" => [$must, 'array'],
+            "$who.name" => [$must, 'nullable', 'string', 'max:150'],
+            "$who.nationality" => [$must, 'nullable', 'string', 'size:2'],
             "$who.occupation" => ['nullable', 'string', 'max:100'],
-            "$who.phone" => ['nullable', "required_with:$who.name", 'string', 'max:30'],
-            "$who.email" => ['nullable', 'email', 'max:255'],
+            "$who.phone" => [$must, 'nullable', 'string', 'max:30'],
+            "$who.email" => [$must, 'nullable', 'email', 'max:255'],
         ];
+        $hasEid = (bool) $existing?->emirates_id_last_4;
+        $hasPassport = ! empty($existing?->form_data['child']['passport_last_4']);
 
         return [
             'child' => ['required', 'array'],
@@ -36,28 +44,29 @@ class RegistrationAnswers
             'child.religion' => [$must, 'nullable', 'string', 'max:40'],
             'child.mother_tongue' => [$must, 'nullable', 'string', 'max:60'],
             'child.other_languages' => ['nullable', 'string', 'max:150'],
-            'child.emirates_id' => [$must, 'nullable', 'regex:/^784-?\d{4}-?\d{7}-?\d$/'],
-            'child.passport_no' => [$must, 'nullable', 'string', 'min:5', 'max:30', 'regex:/^[A-Za-z0-9 ]+$/'],
+            'child.emirates_id' => [$full && ! $hasEid ? 'required' : 'nullable', 'nullable', 'regex:/^784-?\d{4}-?\d{7}-?\d$/'],
+            'child.passport_no' => [$full && ! $hasPassport ? 'required' : 'nullable', 'nullable', 'string', 'min:5', 'max:30', 'regex:/^[A-Za-z0-9 ]+$/'],
             'child.position' => [$must, 'nullable', Rule::in(['ONLY', 'OLDEST', 'MIDDLE', 'YOUNGEST', 'OTHER'])],
-            'child.position_other' => ['nullable', 'string', 'max:100'],
+            'child.position_other' => ['nullable', 'required_if:child.position,OTHER', 'string', 'max:100'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
             'program_id' => ['required', 'uuid', Rule::exists('programs', 'id')->where('tenant_id', $tenant)->where('is_active', true)],
-            'preferred_start_date' => [$must, 'nullable', 'date', ...($public ? ['after_or_equal:today'] : [])],
-            ...$person('father', 'mother'),
-            ...$person('mother', 'father'),
+            'preferred_start_date' => [$public ? 'required' : 'nullable', 'nullable', 'date', ...($public ? ['after_or_equal:today'] : [])],
+            ...$person('father'),
+            ...$person('mother'),
             'home_address' => ['nullable', 'string', 'max:300'],
             'emergency' => [$public ? 'required' : 'nullable', 'array', ...($public ? ['min:1'] : []), 'max:2'],
-            'emergency.0.name' => [$must, 'nullable', 'string', 'max:150'],
+            'emergency.0.name' => [$public ? 'required' : 'nullable', 'nullable', 'string', 'max:150'],
             'emergency.0.phone' => [$public ? 'required' : 'nullable', 'required_with:emergency.0.name', 'string', 'max:30'],
             'emergency.0.relation' => [$public ? 'required' : 'nullable', 'string', 'max:60'],
             'emergency.1.name' => ['nullable', 'string', 'max:150'],
             'emergency.1.phone' => ['nullable', 'required_with:emergency.1.name', 'string', 'max:30'],
             'emergency.1.relation' => ['nullable', 'string', 'max:60'],
             'allergies' => ['nullable', 'string', 'max:500'],
-            'health' => [$must, 'nullable', Rule::in(['FIT', 'CONDITION'])],
+            'health' => [$public ? 'required' : 'nullable', 'nullable', Rule::in(['FIT', 'CONDITION'])],
             'health_details' => ['nullable', 'required_if:health,CONDITION', 'string', 'max:2000'],
             'days_needed' => ['nullable', 'array', 'max:7'],
             'days_needed.*' => ['integer', 'between:1,7', 'distinct'],
+            ...($public ? [] : ['acknowledgement_name' => [$must, 'nullable', 'string', 'max:150']]),
         ];
     }
 
@@ -113,6 +122,7 @@ class RegistrationAnswers
                 ])->values()->all(),
                 'health' => array_filter(['allergies' => $data['allergies'] ?? null, 'declaration' => $data['health'] ?? null, 'details' => $data['health_details'] ?? null]) ?: null,
                 'days_needed' => $days ?: null,
+                'acknowledgement' => ! empty($data['acknowledgement_name']) ? ['name' => $data['acknowledgement_name']] : ($old['acknowledgement'] ?? null),
                 'confirmation' => $old['confirmation'] ?? null,
             ], fn ($v) => $v !== null && $v !== []),
         ];
