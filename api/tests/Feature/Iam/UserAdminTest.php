@@ -3,6 +3,7 @@
 use App\Modules\Auth\Notifications\AuthLinkNotification;
 use App\Modules\Iam\Models\Role;
 use App\Modules\Iam\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -119,4 +120,24 @@ it('emails an active user a password link and refuses one for invited or suspend
 
 it('answers a guest without a JSON header with 401, not an error page', function () {
     $this->get('/api/v1/me')->assertUnauthorized();
+});
+
+it('lets an admin set the password, without an invite, and asks for a new one at first sign-in', function () {
+    Notification::fake();
+    $body = ['email' => 'set.pass@example.com', 'first_name' => 'Huda', 'roles' => [['role_id' => $this->teacherRole->id, 'school_id' => $this->school->id]]];
+
+    $this->actingAsUser($this->admin)->postJson('/api/v1/users', $body + ['password' => 'Start-2027-pass', 'password_confirmation' => 'Other-2027-pass'])->assertStatus(422)->assertJsonValidationErrors('password');
+    $this->actingAsUser($this->admin)->postJson('/api/v1/users', $body + ['password' => 'short1', 'password_confirmation' => 'short1'])->assertStatus(422)->assertJsonValidationErrors('password');
+
+    $id = $this->actingAsUser($this->admin)->postJson('/api/v1/users', $body + ['password' => 'Start-2027-pass', 'password_confirmation' => 'Start-2027-pass', 'must_change_password' => true])
+        ->assertCreated()->assertJsonPath('data.status', 'ACTIVE')->assertJsonPath('data.must_change_password', true)->json('data.id');
+    Notification::assertNothingSent();
+    $log = DB::table('audit_logs')->where('entity_id', $id)->get();
+    expect($log->pluck('after')->implode(' '))->toContain('set by admin')
+        ->and($log->pluck('after')->implode(' '))->not->toContain('Start-2027-pass')->not->toContain('$2y$');
+
+    $token = $this->postJson('/api/v1/auth/login', ['email' => 'set.pass@example.com', 'password' => 'Start-2027-pass'])->assertOk()->json('access_token');
+    $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/v1/me')->assertJsonPath('data.user.must_change_password', true);
+    $this->withHeader('Authorization', "Bearer {$token}")->postJson('/api/v1/auth/password/change', ['current_password' => 'Start-2027-pass', 'password' => 'Mine-2027-better', 'password_confirmation' => 'Mine-2027-better'])->assertOk();
+    $this->assertDatabaseHas('users', ['id' => $id, 'must_change_password' => false]);
 });

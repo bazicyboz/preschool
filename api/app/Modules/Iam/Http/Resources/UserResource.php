@@ -21,6 +21,7 @@ class UserResource extends JsonResource
             'preferred_locale' => $this->preferred_locale,
             'status' => $this->status,
             'two_factor_enabled' => $this->two_factor_enabled,
+            'must_change_password' => (bool) $this->must_change_password,
             'last_login_at' => $this->last_login_at?->toIso8601ZuluString('millisecond'),
             'roles' => $this->whenLoaded('roleAssignments', fn () => $this->roleAssignments->map(fn ($a) => [
                 'assignment_id' => $a->id,

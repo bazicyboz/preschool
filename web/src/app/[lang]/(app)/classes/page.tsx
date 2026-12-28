@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { AddButton, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, Table, useFormat } from "@/components/kit";
+import { AddButton, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, quiet, secondary, Table, useFormat } from "@/components/kit";
 import { api, type Paginated } from "@/lib/api";
 import { type ClassSection, type Program, useLookup, type Year } from "@/lib/lookups";
 
@@ -75,14 +75,25 @@ export default function ClassesPage() {
 }
 
 function AddClass({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
-  const { t, me } = useSession();
+  const { t, me, can } = useSession();
   const m = t.m;
   const f = useFormat();
-  const programs = useLookup<Program>("/programs");
+  const loaded = useLookup<Program>("/programs");
+  const [added, setAdded] = useState<Program[]>([]);
+  const programs = [...loaded, ...added.filter((a) => !loaded.some((p) => p.id === a.id))];
+  const [newProgram, setNewProgram] = useState<{ code: string; name_en: string; name_ar: string; min_age_months: string; max_age_months: string } | null>(null);
   const years = useLookup<Year>("/academic-years?sort=-start_date");
   const [form, setForm] = useState({ school_id: me?.schools[0]?.id ?? "", academic_year_id: "", program_id: "", name: "", room: "", capacity: "20", session_type: "FULL_DAY" });
   const [error, setError] = useState<string | null>(null);
   const year = form.academic_year_id || years.find((y) => y.is_current)?.id || years[0]?.id || "";
+  const addProgram = () => {
+    if (!newProgram) return;
+    setError(null);
+    const num = (v: string) => (v === "" ? null : Number(v));
+    api<{ data: Program }>("/programs", { method: "POST", body: JSON.stringify({ code: newProgram.code, name_en: newProgram.name_en, name_ar: newProgram.name_ar || null, min_age_months: num(newProgram.min_age_months), max_age_months: num(newProgram.max_age_months) }) })
+      .then((r) => { setAdded((a) => [...a, r.data]); setForm((x) => ({ ...x, program_id: r.data.id })); setNewProgram(null); })
+      .catch((e) => setError(errorText(e, t.m.common.failed)));
+  };
   const save = () => {
     setError(null);
     api("/class-sections", { method: "POST", body: JSON.stringify({ ...form, academic_year_id: year, capacity: Number(form.capacity), room: form.room || null }) })
@@ -105,11 +116,30 @@ function AddClass({ onClose, onAdded }: { onClose: () => void; onAdded: () => vo
         </select>
       </Label>
       <Label text={m.common.program}>
-        <select value={form.program_id} onChange={(e) => setForm({ ...form, program_id: e.target.value })} className={field}>
+        <select value={newProgram ? "__new" : form.program_id} onChange={(e) => (e.target.value === "__new" ? setNewProgram({ code: "", name_en: "", name_ar: "", min_age_months: "", max_age_months: "" }) : (setNewProgram(null), setForm({ ...form, program_id: e.target.value })))} className={field}>
           <option value="">{m.common.choose}</option>
           {programs.map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
+          {can("academics.program.create") && <option value="__new">+ {m.classes.newProgram}</option>}
         </select>
       </Label>
+      {newProgram && (
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-[#d9d5f5] bg-[#fbfaff] p-3.5">
+          <p className="text-[13px] font-semibold">{m.classes.newProgram}</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Label text={m.classes.programNameEn}><input value={newProgram.name_en} onChange={(e) => setNewProgram({ ...newProgram, name_en: e.target.value })} placeholder="Foundation Stage 1" className={field} /></Label>
+            <Label text={m.classes.programNameAr}><input dir="rtl" value={newProgram.name_ar} onChange={(e) => setNewProgram({ ...newProgram, name_ar: e.target.value })} className={field} /></Label>
+            <Label text={m.classes.programCode}><input dir="ltr" value={newProgram.code} onChange={(e) => setNewProgram({ ...newProgram, code: e.target.value.toUpperCase() })} placeholder="FS1" className={field} /></Label>
+            <span />
+            <Label text={m.classes.ageFrom}><input type="number" min={0} max={120} value={newProgram.min_age_months} onChange={(e) => setNewProgram({ ...newProgram, min_age_months: e.target.value })} className={field} /></Label>
+            <Label text={m.classes.ageTo}><input type="number" min={0} max={120} value={newProgram.max_age_months} onChange={(e) => setNewProgram({ ...newProgram, max_age_months: e.target.value })} className={field} /></Label>
+          </div>
+          <p className="text-xs text-[#6b6985]">{m.classes.programFeeNote}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={addProgram} disabled={!newProgram.code || !newProgram.name_en} className={secondary}>{m.classes.addProgram}</button>
+            <button type="button" onClick={() => setNewProgram(null)} className={quiet}>{t.cancel}</button>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2.5">
         <Label text={m.classes.capacity}><input type="number" min={1} max={200} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} className={field} /></Label>
         <Label text={m.classes.room}><input value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} className={field} /></Label>

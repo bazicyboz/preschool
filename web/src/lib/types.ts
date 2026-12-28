@@ -1,5 +1,5 @@
 export type Me = {
-  user: { id: string; first_name: string; last_name: string | null; email: string; preferred_locale: "en" | "ar" };
+  user: { id: string; first_name: string; last_name: string | null; email: string; preferred_locale: "en" | "ar"; must_change_password?: boolean };
   tenant: { id: string; name: string; slug: string } | null;
   schools: { id: string; code: string; name_en: string; name_ar: string | null }[];
   permissions: string[];

@@ -65,6 +65,11 @@ return [
             'maintenance' => ['read', 'create', 'update'],
             'equipment' => [...$crud],
         ],
+        'daycare' => [
+            'enrolment' => ['read', 'create', 'update'],
+            'package' => ['read', 'update'],
+            'billing' => ['run'],
+        ],
         'finance' => [
             'fee_structure' => [...$crud],
             'invoice' => ['read', 'create', 'update', 'approve', 'export'],
@@ -109,12 +114,12 @@ return [
         'school_admin' => [
             'name_en' => 'School Admin', 'name_ar' => 'مدير المدرسة',
             'description' => 'Everything in the tenant: users, roles, settings, all modules.',
-            'permissions' => ['iam.*', 'tenancy.*', 'crm.*', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'facility.*', 'finance.*', 'transport.*', 'communication.*', 'reports.*'],
+            'permissions' => ['iam.*', 'tenancy.*', 'crm.*', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'facility.*', 'daycare.*', 'finance.*', 'transport.*', 'communication.*', 'reports.*'],
         ],
         'principal' => [
             'name_en' => 'Principal', 'name_ar' => 'المدير',
             'description' => 'Reads all modules; approves admissions, discounts, refunds and withdrawals.',
-            'permissions' => ['iam.user.read', 'iam.audit_log.read', 'tenancy.*.read', 'crm.*.read', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'facility.*', 'finance.*.read', 'finance.*.approve', 'transport.*.read', 'communication.*', 'reports.*'],
+            'permissions' => ['iam.user.read', 'iam.audit_log.read', 'tenancy.*.read', 'crm.*.read', 'admissions.*', 'students.*', 'academics.*', 'attendance.*', 'staff.*', 'facility.*', 'daycare.*', 'finance.*.read', 'finance.*.approve', 'transport.*.read', 'communication.*', 'reports.*'],
         ],
         'admission_officer' => [
             'name_en' => 'Admission Officer', 'name_ar' => 'مسؤول القبول',
@@ -124,7 +129,7 @@ return [
         'accountant' => [
             'name_en' => 'Accountant', 'name_ar' => 'المحاسب',
             'description' => 'Fees, invoices, payments, receipts, refunds and finance reports.',
-            'permissions' => ['tenancy.school.read', 'tenancy.academic_year.read', 'finance.*.read', 'finance.*.create', 'finance.*.update', 'finance.invoice.export', 'students.family.read', 'students.student.read', 'reports.*'],
+            'permissions' => ['tenancy.school.read', 'tenancy.academic_year.read', 'finance.*.read', 'finance.*.create', 'finance.*.update', 'finance.invoice.export', 'daycare.enrolment.read', 'daycare.package.read', 'daycare.billing.run', 'students.family.read', 'students.student.read', 'reports.*'],
         ],
         'teacher' => [
             'name_en' => 'Teacher', 'name_ar' => 'المعلم',

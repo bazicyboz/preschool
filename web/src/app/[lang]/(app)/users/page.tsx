@@ -21,7 +21,7 @@ type User = {
 };
 type Role = { id: string; key: string; name_en: string; name_ar: string | null; description: string | null; is_system: boolean; users_count: number | null; permissions: string[] };
 type Catalogue = Record<string, { key: string }[]>;
-type Draft = { id: string | null; first_name: string; last_name: string; email: string; phone: string; preferred_locale: "en" | "ar"; roles: { role_id: string; school_id: string | null }[]; send_invite: boolean };
+type Draft = { id: string | null; first_name: string; last_name: string; email: string; phone: string; preferred_locale: "en" | "ar"; roles: { role_id: string; school_id: string | null }[]; send_invite: boolean; access: "invite" | "password"; password: string; password_confirmation: string; must_change_password: boolean };
 
 const STATUS_TINT: Record<string, { bg: string; fg: string }> = {
   ACTIVE: { bg: "#e8f7f4", fg: "#177a70" },
@@ -57,14 +57,14 @@ export default function UsersPage() {
   const openAdd = () => {
     const teacher = roles.find((r) => r.key === "teacher");
     setEditing(null);
-    setDraft({ id: null, first_name: "", last_name: "", email: "", phone: "", preferred_locale: "en", roles: teacher ? [{ role_id: teacher.id, school_id: null }] : [], send_invite: true });
+    setDraft({ id: null, first_name: "", last_name: "", email: "", phone: "", preferred_locale: "en", roles: teacher ? [{ role_id: teacher.id, school_id: null }] : [], send_invite: true, access: "invite", password: "", password_confirmation: "", must_change_password: true });
     setTab("people");
   };
   const openEdit = (user: User) => {
     setEditing(user);
     setDraft({
       id: user.id, first_name: user.first_name, last_name: user.last_name ?? "", email: user.email ?? "", phone: user.phone ?? "",
-      preferred_locale: user.preferred_locale, roles: user.roles.map((r) => ({ role_id: r.role_id, school_id: r.school_id })), send_invite: false,
+      preferred_locale: user.preferred_locale, roles: user.roles.map((r) => ({ role_id: r.role_id, school_id: r.school_id })), send_invite: false, access: "invite", password: "", password_confirmation: "", must_change_password: true,
     });
   };
   const close = () => {
@@ -265,6 +265,7 @@ function UserDrawer({ draft: initial, user, roles, onClose, onSaved }: { draft: 
 
   const save = async () => {
     if (draft.roles.length === 0) return setError(u.needOneRole);
+    if (isNew && draft.access === "password" && draft.password !== draft.password_confirmation) return setError(u.passwordsDiffer);
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -273,7 +274,10 @@ function UserDrawer({ draft: initial, user, roles, onClose, onSaved }: { draft: 
     if (draft.email) details.email = draft.email;
     try {
       if (isNew) {
-        await api("/users", { method: "POST", body: JSON.stringify({ ...details, roles: draft.roles, send_invite: draft.send_invite }) });
+        const access = draft.access === "password"
+          ? { password: draft.password, password_confirmation: draft.password_confirmation, must_change_password: draft.must_change_password, send_invite: false }
+          : { send_invite: draft.send_invite };
+        await api("/users", { method: "POST", body: JSON.stringify({ ...details, roles: draft.roles, ...access }) });
         onSaved(null);
       } else {
         await api(`/users/${draft.id}`, { method: "PATCH", body: JSON.stringify(details) });
@@ -370,10 +374,23 @@ function UserDrawer({ draft: initial, user, roles, onClose, onSaved }: { draft: 
         </p>
       )}
       {isNew && (
-        <label className="flex items-center gap-2 text-[13px]">
-          <input type="checkbox" checked={draft.send_invite} onChange={(e) => set("send_invite", e.target.checked)} className="size-4 accent-[#6c5ce7]" />
-          {u.sendInvite}
-        </label>
+        <fieldset className="flex flex-col gap-2.5 rounded-2xl border border-[#f0eff6] p-3.5">
+          <legend className="px-1 text-[13px] font-semibold text-[#3b3957]">{u.howSignIn}</legend>
+          <div className="flex flex-wrap gap-2">
+            {(["invite", "password"] as const).map((a) => (
+              <label key={a} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-[13px] ${draft.access === a ? "border-[#6c5ce7] bg-[#fbfaff]" : "border-[#e4e3ee]"}`}>
+                <input type="radio" name="access" checked={draft.access === a} onChange={() => set("access", a)} className="accent-[#6c5ce7]" />
+                {a === "invite" ? u.byInvite : u.byPassword}
+              </label>
+            ))}
+          </div>
+          {draft.access === "invite" ? (
+            <label className="flex items-center gap-2 text-[13px]">
+              <input type="checkbox" checked={draft.send_invite} onChange={(e) => set("send_invite", e.target.checked)} className="size-4 accent-[#6c5ce7]" />
+              {u.sendInvite}
+            </label>
+          ) : <PasswordFields draft={draft} set={set} />}
+        </fieldset>
       )}
 
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -572,6 +589,35 @@ function Roles({ roles, onChanged }: { roles: Role[]; onChanged: () => void }) {
           <p className="mt-3.5 text-xs text-[#8a88a6]">{u.rolesNote}</p>
         </div>
       )}
+    </div>
+  );
+}
+
+function PasswordFields({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k: K, v: Draft[K]) => void }) {
+  const { t } = useSession();
+  const u = t.users;
+  const [show, setShow] = useState(false);
+  const input = "h-10 w-full rounded-[10px] border border-[#e4e3ee] bg-white px-3 text-sm outline-none focus:border-[#6c5ce7]";
+  const differ = draft.password_confirmation !== "" && draft.password !== draft.password_confirmation;
+  return (
+    <div className="flex flex-col gap-2.5">
+      <label className="flex flex-col gap-1 text-[13px] font-semibold text-[#3b3957]">
+        {u.password}
+        <span className="flex gap-2">
+          <input type={show ? "text" : "password"} autoComplete="new-password" dir="ltr" value={draft.password} onChange={(e) => set("password", e.target.value)} className={input} />
+          <button type="button" onClick={() => setShow(!show)} className="h-10 shrink-0 rounded-[10px] bg-[#f4f4f9] px-3 text-[13px] font-semibold text-[#3b3957]">{show ? u.hide : u.show}</button>
+        </span>
+      </label>
+      <label className="flex flex-col gap-1 text-[13px] font-semibold text-[#3b3957]">
+        {u.confirmPassword}
+        <input type={show ? "text" : "password"} autoComplete="new-password" dir="ltr" value={draft.password_confirmation} onChange={(e) => set("password_confirmation", e.target.value)} className={input} />
+      </label>
+      <p className={`text-xs ${differ ? "text-red-700" : "text-[#8a88a6]"}`}>{differ ? u.passwordsDiffer : u.passwordRule}</p>
+      <label className="flex items-center gap-2 text-[13px]">
+        <input type="checkbox" checked={draft.must_change_password} onChange={(e) => set("must_change_password", e.target.checked)} className="size-4 accent-[#6c5ce7]" />
+        {u.mustChange}
+      </label>
+      <p className="text-xs text-[#8a88a6]">{u.passwordNote}</p>
     </div>
   );
 }

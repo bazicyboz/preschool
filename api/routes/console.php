@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('crm:send-follow-up-reminders')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('finance:mark-overdue')->dailyAt('00:05')->timezone('Asia/Dubai')->onOneServer();
 Schedule::command('communication:publish-announcements')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('daycare:bill-month')->monthlyOn(1, '06:00')->timezone('Asia/Dubai')->onOneServer();
 Schedule::command('reports:prune-exports')->dailyAt('03:00')->timezone('Asia/Dubai')->onOneServer();
 
 if (config('preschool.queue_via_scheduler')) {

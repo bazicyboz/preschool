@@ -2,6 +2,7 @@
 
 namespace App\Modules\Iam\Http\Controllers;
 
+use App\Modules\Auth\Http\Controllers\PasswordController;
 use App\Modules\Auth\Notifications\AuthLinkNotification;
 use App\Modules\Auth\Services\AuthLinkService;
 use App\Modules\Iam\Http\Resources\UserResource;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
@@ -96,19 +98,27 @@ class UserController extends ApiController
             'roles.*.role_id' => ['required', 'uuid'],
             'roles.*.school_id' => ['nullable', 'uuid'],
             'send_invite' => ['sometimes', 'boolean'],
+            'password' => ['nullable', 'string', 'max:255', 'confirmed', PasswordController::rule()],
+            'must_change_password' => ['sometimes', 'boolean'],
         ]);
         $data['phone'] = PhoneNumber::normalize($data['phone'] ?? null);
+        $withPassword = ! empty($data['password']);
         $assignments = $this->validatedAssignments($data['roles']);
 
-        $user = DB::transaction(function () use ($data, $assignments) {
+        $user = DB::transaction(function () use ($data, $assignments, $withPassword) {
             $user = User::query()->create([
                 'email' => $data['email'],
                 'phone' => $data['phone'],
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'] ?? null,
                 'preferred_locale' => $data['preferred_locale'] ?? 'en',
-                'status' => 'INVITED',
+                'status' => $withPassword ? 'ACTIVE' : 'INVITED',
             ]);
+            if ($withPassword) {
+                // Set outside fill() so the hash never reaches the audit entry for the new user.
+                $user->forceFill(['password_hash' => Hash::make($data['password']), 'must_change_password' => (bool) ($data['must_change_password'] ?? true)])->saveQuietly();
+                AuditLogger::write('UPDATE', 'User', $user->id, $user->tenant_id, after: ['password' => 'set by admin', 'must_change_password' => $user->must_change_password]);
+            }
             foreach ($assignments as $assignment) {
                 $user->roleAssignments()->create($assignment);
             }
@@ -116,7 +126,7 @@ class UserController extends ApiController
             return $user;
         });
 
-        if ($data['send_invite'] ?? true) {
+        if (! $withPassword && ($data['send_invite'] ?? true)) {
             $this->sendInvite($user);
         }
 

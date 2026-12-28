@@ -116,7 +116,7 @@ class PasswordController
 
     private function setPassword(User $user, string $password): void
     {
-        $user->forceFill(['password_hash' => Hash::make($password), 'failed_login_count' => 0, 'locked_until' => null])->save();
+        $user->forceFill(['password_hash' => Hash::make($password), 'must_change_password' => false, 'failed_login_count' => 0, 'locked_until' => null])->save();
 
         // Signing out every device is the point of a password change.
         $this->refreshTokens->revokeAllFor($user);

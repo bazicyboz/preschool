@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { PasswordGate } from "@/components/PasswordGate";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon, Sun, HeartHandshake, Wallet, Building2, Settings } from "lucide-react";
+import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon, Sun, HeartHandshake, Wallet, Building2, Settings, Sunrise } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -35,6 +36,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (me.user.must_change_password) return <PasswordGate />;
+
   const nav = [
     { href: `/${locale}`, label: t.dashboard, icon: LayoutGrid, show: true },
     { href: `/${locale}/leads`, label: t.leads, icon: Users, show: can("crm.lead.read") },
@@ -50,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: `/${locale}/staff`, label: t.m.nav.staff, icon: IdCard, show: can("staff.staff.read") || can("staff.leave.read"), also: ["/leave-requests"] },
     { href: `/${locale}/invoices`, label: t.m.nav.fees, icon: Receipt, show: can("finance.invoice.read") || can("finance.payment.read"), also: ["/payments", "/refunds", "/fees"] },
     { href: `/${locale}/facility`, label: t.m.nav.facility, icon: Building2, show: can("facility.room.read") },
+    { href: `/${locale}/daycare`, label: t.m.nav.daycare, icon: Sunrise, show: can("daycare.enrolment.read") },
     { href: `/${locale}/transport`, label: t.m.nav.transport, icon: Bus, show: can("transport.route.read") },
     { href: `/${locale}/driver`, label: t.m.nav.driver, icon: RouteIcon, show: can("transport.trip.update") && !can("transport.route.read") },
     { href: `/${locale}/${can("communication.message.read") || can("portal.message.read") ? "messages" : "announcements"}`, label: t.m.nav.messages, icon: MessagesSquare, show: can("communication.message.read") || can("portal.message.read") || can("communication.announcement.read"), also: ["/messages", "/announcements"] },
