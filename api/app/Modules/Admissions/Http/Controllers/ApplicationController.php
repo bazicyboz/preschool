@@ -61,7 +61,7 @@ class ApplicationController extends ApiController
     public function storeFull(Request $request): JsonResponse
     {
         $tenant = TenantContext::current()->id();
-        $data = $request->validate(RegistrationAnswers::rules($tenant, false) + [
+        $data = $request->validate(RegistrationAnswers::rules($tenant, false, $request->input('status', 'SUBMITTED') !== 'DRAFT') + [
             'school_id' => ['required', 'uuid', Rule::exists('schools', 'id')->where('tenant_id', $tenant)],
             'academic_year_id' => ['required', 'uuid', Rule::exists('academic_years', 'id')->where('tenant_id', $tenant)],
             'status' => ['nullable', Rule::in(['DRAFT', 'SUBMITTED'])],
@@ -82,7 +82,7 @@ class ApplicationController extends ApiController
         if (! in_array($application->status, [...self::EDITABLE, 'OFFERED', 'ACCEPTED'], true)) {
             throw ValidationException::withMessages(['status' => ['This application can no longer be edited.']]);
         }
-        $data = $request->validate(RegistrationAnswers::rules(TenantContext::current()->id(), false));
+        $data = $request->validate(RegistrationAnswers::rules(TenantContext::current()->id(), false, $application->status !== 'DRAFT', $application));
         $photo = $request->file('photo')?->store('registration-photos', 'local');
         $old = $application->form_data['child']['photo_path'] ?? null;
         $application->fill(RegistrationAnswers::attributes($data, $photo, $application))->save();

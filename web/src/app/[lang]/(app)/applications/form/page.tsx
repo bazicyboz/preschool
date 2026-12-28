@@ -45,6 +45,7 @@ export default function ApplicationFormPage() {
         ...Object.fromEntries((["father", "mother"] as const).flatMap((who) => (["name", "nationality", "occupation", "phone", "email"] as const).map((k) => [`${who}.${k}`, d[who]?.[k]]))),
         home_address: d.home_address,
         ...Object.fromEntries([0, 1].flatMap((n) => (["name", "phone", "relation"] as const).map((k) => [`emergency.${n}.${k}`, d.emergency_contacts?.[n]?.[k]]))),
+        acknowledgement_name: d.acknowledgement?.name ?? d.confirmation?.name,
         allergies: d.health?.allergies, health: d.health?.declaration, health_details: d.health?.details, days_needed: (d.days_needed ?? []).join(","),
       }).filter(([, val]) => val !== undefined && val !== null).map(([k, val]) => [k, String(val)])));
     }).catch(() => setError(t.m.common.notFound));
@@ -139,15 +140,15 @@ export default function ApplicationFormPage() {
         {input("preferred_start_date", r.startDate, { type: "date", dir: "ltr" })}
         {input("child.date_of_birth", r.dob, { type: "date", dir: "ltr", req: true, hint: age })}
         {select("child.gender", r.gender, [["MALE", r.boy], ["FEMALE", r.girl]], true)}
-        {select("child.nationality", r.nationality, countries)}
+        {select("child.nationality", r.nationality, countries, true)}
         <div />
-        {input("child.emirates_id", r.emiratesId, { dir: "ltr", ph: "784-XXXX-XXXXXXX-X", hint: app?.emirates_id_last_4 ? a.keepSaved.replace("{n}", app.emirates_id_last_4) : undefined })}
-        {input("child.passport_no", r.passport, { dir: "ltr", hint: app?.form_data?.child?.passport_last_4 ? a.keepSaved.replace("{n}", app.form_data.child.passport_last_4) : undefined })}
-        {input("child.mother_tongue", r.motherTongue)}
+        {input("child.emirates_id", r.emiratesId, { req: !app?.emirates_id_last_4, dir: "ltr", ph: "784-XXXX-XXXXXXX-X", hint: app?.emirates_id_last_4 ? a.keepSaved.replace("{n}", app.emirates_id_last_4) : undefined })}
+        {input("child.passport_no", r.passport, { req: !app?.form_data?.child?.passport_last_4, dir: "ltr", hint: app?.form_data?.child?.passport_last_4 ? a.keepSaved.replace("{n}", app.form_data.child.passport_last_4) : undefined })}
+        {input("child.mother_tongue", r.motherTongue, { req: true })}
         {input("child.other_languages", r.otherLanguages)}
-        {select("child.religion", r.religion, Object.entries(r.religions))}
-        {select("child.position", r.position, Object.entries(r.positions))}
-        {v["child.position"] === "OTHER" && input("child.position_other", r.positionOther, { wide: true })}
+        {select("child.religion", r.religion, Object.entries(r.religions), true)}
+        {select("child.position", r.position, Object.entries(r.positions), true)}
+        {v["child.position"] === "OTHER" && input("child.position_other", r.positionOther, { req: true, wide: true })}
         {input("allergies", r.allergies, { ph: r.allergiesHint, wide: true })}
         {select("health", r.declaration, [["FIT", r.fit], ["CONDITION", r.condition]])}
         {v.health === "CONDITION" ? (
@@ -163,11 +164,11 @@ export default function ApplicationFormPage() {
         {(["father", "mother"] as const).map((who) => (
           <div key={who} className="flex flex-col gap-3">
             <h3 className="text-sm font-bold text-[#5a4bd6]">{r[who]}</h3>
-            {input(`${who}.name`, r.name)}
-            {select(`${who}.nationality`, r.nationality, countries.filter(([c]) => c !== "OT"))}
+            {input(`${who}.name`, r.name, { req: true })}
+            {select(`${who}.nationality`, r.nationality, countries.filter(([c]) => c !== "OT"), true)}
             {input(`${who}.occupation`, r.occupation)}
-            {input(`${who}.phone`, r.mobile, { type: "tel", dir: "ltr", ph: "05X XXX XXXX" })}
-            {input(`${who}.email`, r.email, { type: "email", dir: "ltr" })}
+            {input(`${who}.phone`, r.mobile, { type: "tel", dir: "ltr", ph: "05X XXX XXXX", req: true })}
+            {input(`${who}.email`, r.email, { type: "email", dir: "ltr", req: true })}
           </div>
         ))}
         {input("home_address", r.address, { wide: true })}
@@ -190,6 +191,9 @@ export default function ApplicationFormPage() {
             })}
           </div>
         </div>
+      </>)}
+      {section(a.ackData, <>
+        {input("acknowledgement_name", r.signedName, { req: true, hint: a.ackHint })}
       </>)}
       <div className="flex flex-wrap gap-2.5">
         <button type="button" disabled={busy} onClick={() => save("SUBMITTED")} className={primary}>{id ? a.saveChanges : a.submitApp}</button>

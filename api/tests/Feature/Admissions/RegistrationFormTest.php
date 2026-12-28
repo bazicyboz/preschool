@@ -27,7 +27,7 @@ function registration(object $test, array $over = []): array
         ],
         'program_id' => $test->crm['program']->id, 'preferred_start_date' => now()->addMonths(6)->toDateString(),
         'father' => ['name' => 'Ahmed Al Nuaimi', 'nationality' => 'AE', 'occupation' => 'Engineer', 'phone' => '0501112233', 'email' => 'ahmed@example.com'],
-        'mother' => ['name' => 'Amna Al Nuaimi', 'phone' => '0504445566'],
+        'mother' => ['name' => 'Amna Al Nuaimi', 'nationality' => 'AE', 'phone' => '0504445566', 'email' => 'amna@example.com'],
         'home_address' => 'Al Barsha 2, Dubai',
         'emergency' => [['name' => 'Mariam Al Nuaimi', 'phone' => '0502223344', 'relation' => 'Aunt']],
         'allergies' => 'Peanuts', 'health' => 'FIT', 'confirm' => true, 'signed_name' => 'Amna Al Nuaimi', 'consent_version' => 'registration-v1', 'locale' => 'ar',
@@ -130,17 +130,33 @@ it('prints the registration form and downloads it as a PDF, masking identity for
 });
 
 it('lets staff add and edit an application with every field of the registration form', function () {
-    $body = registration($this, ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'days_needed' => [1, 3, 4]]);
+    $body = registration($this, ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'days_needed' => [1, 3, 4], 'acknowledgement_name' => 'Amna Al Nuaimi']);
     unset($body['confirm'], $body['signed_name'], $body['consent_version'], $body['locale']);
+
+    // A draft needs only the child; a saved application needs the school's required fields.
+    $draft = ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'program_id' => $this->crm['program']->id, 'status' => 'DRAFT', 'child' => ['full_name_en' => 'Hessa Al Nuaimi', 'date_of_birth' => now()->subYears(2)->toDateString(), 'gender' => 'FEMALE']];
+    $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', $draft)->assertCreated()->assertJsonPath('data.status', 'DRAFT');
+    $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', ['status' => 'SUBMITTED'] + $draft)->assertStatus(422)
+        ->assertJsonValidationErrors(['child.religion', 'child.emirates_id', 'child.passport_no', 'child.position', 'father.nationality', 'father.phone', 'father.email', 'mother.email', 'acknowledgement_name']);
+
     $app = $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', $body)->assertCreated()->json('data');
     expect($app['source'])->toBe('STAFF')->and($app['status'])->toBe('SUBMITTED')->and($app['child_first_name_en'])->toBe('Maitha')
         ->and($app['form_data']['father']['occupation'])->toBe('Engineer')->and($app['form_data']['days_needed'])->toBe([1, 3, 4])
         ->and($app['form_data']['emergency_contacts'][0]['phone'])->toBe('+971502223344');
 
-    // Staff may leave the parents' extra answers out, and a blank Emirates ID keeps the saved one.
-    $edit = ['child' => ['full_name_en' => 'Maitha Al Nuaimi', 'date_of_birth' => now()->subYears(3)->toDateString(), 'gender' => 'FEMALE', 'emirates_id' => ''], 'program_id' => $this->crm['program']->id, 'mother' => ['name' => 'Amna Al Nuaimi', 'phone' => '0504445566', 'occupation' => 'Doctor'], 'days_needed' => [2]];
+    // A blank Emirates ID or passport keeps the saved one; the rest of the required answers stay required.
+    $edit = $body;
+    $edit['child']['full_name_en'] = 'Maitha Al Nuaimi';
+    $edit['child']['emirates_id'] = '';
+    $edit['child']['passport_no'] = '';
+    $edit['mother']['occupation'] = 'Doctor';
+    $edit['days_needed'] = [2];
+    $edit['acknowledgement_name'] = 'Amna Al Nuaimi';
+    unset($edit['school_id'], $edit['academic_year_id']);
     $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app['id']}/full", $edit)->assertOk()
         ->assertJsonPath('data.child_last_name_en', 'Al Nuaimi')->assertJsonPath('data.form_data.mother.occupation', 'Doctor')->assertJsonPath('data.form_data.days_needed', [2]);
+    $edit['mother']['email'] = '';
+    $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app['id']}/full", $edit)->assertStatus(422)->assertJsonValidationErrors('mother.email');
     $this->assertDatabaseHas('admission_applications', ['id' => $app['id'], 'emirates_id_last_4' => '5671']);
 
     $html = $this->actingAsUser($this->admin)->get("/api/v1/applications/{$app['id']}/form")->assertOk()->getContent();
@@ -148,4 +164,12 @@ it('lets staff add and edit an application with every field of the registration 
 
     $teacher = $this->userWithRole($this->tenant, 'teacher', $this->school->id);
     $this->actingAsUser($teacher)->postJson('/api/v1/applications/full', $body)->assertForbidden();
+});
+
+it('needs both parents and a position when the parent picks Other', function () {
+    $key = $this->form['public_key'];
+    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['mother' => ['email' => '']]))->assertStatus(422)->assertJsonValidationErrors('mother.email');
+    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['father' => ['nationality' => '']]))->assertStatus(422)->assertJsonValidationErrors('father.nationality');
+    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['child' => ['position' => 'OTHER']]))->assertStatus(422)->assertJsonValidationErrors('child.position_other');
+    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['child' => ['position' => 'OTHER', 'position_other' => 'Twin']]))->assertCreated();
 });

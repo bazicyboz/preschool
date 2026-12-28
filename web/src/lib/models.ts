@@ -8,6 +8,7 @@ export type OnlineAnswers = {
   emergency_contacts?: { name: string; relation: string; phone: string }[];
   health?: { allergies?: string; declaration?: string; details?: string };
   confirmation?: { name: string; at: string };
+  acknowledgement?: { name: string } | null;
   days_needed?: number[];
 };
 export type Application = {

@@ -70,7 +70,7 @@ function RegisterForm() {
         { k: "child.mother_tongue", label: r.motherTongue, req: true }, { k: "child.other_languages", label: r.otherLanguages },
         { k: "child.emirates_id", label: r.emiratesId, req: true, dir: "ltr", ph: "784-XXXX-XXXXXXX-X" }, { k: "child.passport_no", label: r.passport, req: true, dir: "ltr" },
         { k: "child.position", label: r.position, kind: "select", req: true, options: select(Object.entries(r.positions)) },
-        ...(v["child.position"] === "OTHER" ? [{ k: "child.position_other", label: r.positionOther }] : []),
+        ...(v["child.position"] === "OTHER" ? [{ k: "child.position_other", label: r.positionOther, req: true }] : []),
         { k: "photo", label: r.photo, kind: "photo", hint: r.photoHint },
       ] },
       { title: r.place, fields: [
@@ -80,11 +80,11 @@ function RegisterForm() {
       ] },
     ] },
     { groups: (["father", "mother"] as const).map((who): { title?: string; fields: Field[] } => ({ title: r[who], fields: [
-      { k: `${who}.name`, label: r.name, req: !v[`${who === "father" ? "mother" : "father"}.name`] },
-      { k: `${who}.nationality`, label: r.nationality, kind: "select" as const, options: select(countries) },
+      { k: `${who}.name`, label: r.name, req: true },
+      { k: `${who}.nationality`, label: r.nationality, kind: "select" as const, req: true, options: select(countries.filter(([c]) => c !== "OT")) },
       { k: `${who}.occupation`, label: r.occupation },
-      { k: `${who}.phone`, label: r.mobile, type: "tel", req: !!v[`${who}.name`], dir: "ltr" as const, ph: "05X XXX XXXX" },
-      { k: `${who}.email`, label: r.email, type: "email", dir: "ltr" as const },
+      { k: `${who}.phone`, label: r.mobile, type: "tel", req: true, dir: "ltr" as const, ph: "05X XXX XXXX" },
+      { k: `${who}.email`, label: r.email, type: "email", req: true, dir: "ltr" as const },
     ] })).concat([{ title: r.home, fields: [{ k: "home_address", label: r.address, wide: true }] }]) },
     { groups: [0, 1].map((n) => ({ title: n === 0 ? r.contact1 : r.contact2, fields: [
       { k: `emergency.${n}.name`, label: r.name, req: n === 0 || !!v[`emergency.${n}.phone`] },

@@ -72,7 +72,7 @@ it('records Instagram as the channel of a registration opened from an Instagram 
     $form = $this->actingAsUser($this->admin)->postJson('/api/v1/registration-forms', ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id])->json('data');
     $body = [
         'child' => ['full_name_en' => 'Noor Saeed', 'date_of_birth' => now()->subYears(3)->toDateString(), 'gender' => 'FEMALE', 'nationality' => 'AE', 'religion' => 'ISLAM', 'mother_tongue' => 'Arabic', 'emirates_id' => '784-2023-1234567-1', 'passport_no' => 'N1234567', 'position' => 'ONLY'],
-        'program_id' => $this->crm['program']->id, 'preferred_start_date' => now()->addMonth()->toDateString(), 'mother' => ['name' => 'Rania', 'phone' => '0504445566'],
+        'program_id' => $this->crm['program']->id, 'preferred_start_date' => now()->addMonth()->toDateString(), 'father' => ['name' => 'Omar', 'nationality' => 'AE', 'phone' => '0501112233', 'email' => 'omar@example.com'], 'mother' => ['name' => 'Rania', 'nationality' => 'AE', 'phone' => '0504445566', 'email' => 'rania@example.com'],
         'emergency' => [['name' => 'Sara', 'phone' => '0502223344', 'relation' => 'Aunt']], 'health' => 'FIT', 'confirm' => true, 'signed_name' => 'Rania', 'consent_version' => 'registration-v1', 'channel' => 'instagram',
     ];
     $this->postJson("/api/v1/public/registration/{$form['public_key']}", $body)->assertCreated();
