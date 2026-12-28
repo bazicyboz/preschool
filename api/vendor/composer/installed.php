@@ -3,7 +3,7 @@
         'name' => 'laravel/laravel',
         'pretty_version' => 'dev-hostinger',
         'version' => 'dev-hostinger',
-        'reference' => 'e458657d0d93780072b182e1570d432c09a11955',
+        'reference' => 'e1db3ed8c5eafee727d5e6e34951cda9b4839cf2',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -379,7 +379,7 @@
         'laravel/laravel' => array(
             'pretty_version' => 'dev-hostinger',
             'version' => 'dev-hostinger',
-            'reference' => 'e458657d0d93780072b182e1570d432c09a11955',
+            'reference' => 'e1db3ed8c5eafee727d5e6e34951cda9b4839cf2',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
