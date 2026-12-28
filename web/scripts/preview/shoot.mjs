@@ -193,4 +193,42 @@ await page.locator("button[aria-expanded]").first().click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b8-en-audit-open.png", fullPage: true });
 await fetch("http://localhost:4173/__role/admin");
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/daycare/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `screenshots/b9-${lang}-daycare.png`, fullPage: true });
+}
+await page.goto("http://localhost:4173/en/daycare/", { waitUntil: "networkidle" });
+await page.getByRole("tab", { name: "Packages and prices" }).or(page.getByRole("button", { name: "Packages and prices" })).first().click();
+await page.waitForTimeout(350);
+await page.screenshot({ path: "screenshots/b9-en-packages.png", fullPage: true });
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/daycare/new/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  await page.locator("select").first().selectOption("a9");
+  await page.screenshot({ path: `screenshots/b9-${lang}-new-1.png`, fullPage: true });
+  const next = lang === "en" ? "Next" : "التالي";
+  await page.getByRole("button", { name: next, exact: true }).click();
+  await page.locator("main button").filter({ hasText: lang === "en" ? "3 days a week" : "3 أيام أسبوعيًا" }).first().click();
+  for (const d of lang === "en" ? ["Mon", "Wed", "Thu"] : ["الاثنين", "الأربعاء", "الخميس"]) await page.getByRole("button", { name: d, exact: true }).click();
+  await page.screenshot({ path: `screenshots/b9-${lang}-new-2.png`, fullPage: true });
+  await page.getByRole("button", { name: next, exact: true }).click();
+  await page.locator("main button").filter({ hasText: lang === "en" ? "Toddlers" : "الدارجون" }).first().click();
+  await page.screenshot({ path: `screenshots/b9-${lang}-new-3.png`, fullPage: true });
+  await page.getByRole("button", { name: next, exact: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `screenshots/b9-${lang}-new-4.png`, fullPage: true });
+}
+await page.goto("http://localhost:4173/en/users/", { waitUntil: "networkidle" });
+await page.getByRole("button", { name: /Add user|Invite/ }).first().click();
+await page.waitForTimeout(300);
+await page.getByText("Set a password now").click();
+await page.waitForTimeout(200);
+await page.screenshot({ path: "screenshots/b9-en-user-password.png", fullPage: true });
+await page.goto("http://localhost:4173/en/classes/", { waitUntil: "networkidle" });
+await page.getByRole("button", { name: /Add class/i }).first().click();
+await page.waitForTimeout(300);
+await page.locator("select").filter({ hasText: "Add new program" }).selectOption("__new");
+await page.waitForTimeout(200);
+await page.screenshot({ path: "screenshots/b9-en-class-program.png", fullPage: true });
 await browser.close();
