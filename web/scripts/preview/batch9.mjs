@@ -26,8 +26,17 @@ export const batch9 = {
       { row: 6, status: "SKIPPED", missing: ["admission_to"], left_out: [], note: "missing", child: "Ali Hassan", dob: "2023-05-21", class: "KG Blue", parent: "Hassan Ali" },
     ] } },
   "GET /applications/a3": { data: { ...a2, id: "a3", status: "ACCEPTED", enrol_route: "CLASS", enrol_services: ["CLASS", "DAYCARE", "TRANSPORT"] } },
-  "GET /applications/a3/fees": { data: { currency: "AED", structure: "FS1 fees", CLASS: [{ name_en: "Tuition", name_ar: "الرسوم الدراسية", amount: "24000.00", frequency: "ANNUAL", mandatory: true }],
-    TRANSPORT: [], DAYCARE: { packages: [{ id: "k1", name_en: "After school", name_ar: "بعد المدرسة", billing: "MONTHLY", days_per_week: 5, price: "1500.00" }], one_off: [{ name_en: "Registration fee", name_ar: "رسوم التسجيل", amount: "500.00", frequency: "ONE_TIME", mandatory: true }] } } },
+  "GET /applications/a3/fees": { data: { currency: "AED", structure: null, CLASS: { options: { MONTHLY: "800.00", YEARLY: "8500.00" }, lines: [] },
+    TRANSPORT: { choices: [{ id: "r1", name_en: "R1 Al Muroor", name_ar: null, options: { MONTHLY: "250.00" } }], lines: [] },
+    DAYCARE: { choices: [{ id: "k1", name_en: "After school", name_ar: "بعد المدرسة", billing: "MONTHLY", price: "600.00", options: { MONTHLY: "600.00" } }], one_off: [] } } },
+  "GET /service-fees": { data: {
+    CLASS: [{ service: "CLASS", ref_id: "p1", name_en: "Pre School", name_ar: null, monthly: "800.00", yearly: null }, { service: "CLASS", ref_id: "p2", name_en: "Tiny Buds", name_ar: null, monthly: "650.00", yearly: "7000.00" }, { service: "CLASS", ref_id: "p3", name_en: "KG1", name_ar: null, monthly: null, yearly: null }],
+    DAYCARE: [{ service: "DAYCARE", ref_id: "k1", name_en: "After school", name_ar: null, monthly: null, yearly: null, package_price: "600.00", billing: "MONTHLY" }],
+    TRANSPORT: [{ service: "TRANSPORT", ref_id: "r1", name_en: "R1 Al Muroor", name_ar: null, monthly: "250.00", yearly: null }] } },
+  "GET /students/s1/services": { data: [
+    { id: "ss1", service: "CLASS", ref_id: "p1", academic_year_id: "y1", plan: "MONTHLY", amount: "800.00", start_date: "2026-12-29", end_date: null, exemption: "NONE", exemption_value: null, exemption_reason: null, exemption_from: null, exemption_to: null, note: null, ref_name_en: "Pre School", ref_name_ar: null, exempt_now: "0.00", pays_now: "800.00", billed: false },
+    { id: "ss2", service: "TRANSPORT", ref_id: "r1", academic_year_id: "y1", plan: "MONTHLY", amount: "250.00", start_date: "2026-12-29", end_date: null, exemption: "PERCENT", exemption_value: "50.00", exemption_reason: "Sibling", exemption_from: null, exemption_to: null, note: null, ref_name_en: "R1 Al Muroor", ref_name_ar: null, exempt_now: "125.00", pays_now: "125.00", billed: true },
+  ] },
   "GET /daycare/summary": { data: { children: 34, places_left: 7, billed_this_month: "96480.00", to_collect: "6912.00", billed_month: false } },
   "GET /daycare/enrolments": page([
     en("e1", child("c1", "STU-2026-00012", "Maitha", "Al Nuaimi", "ميثاء"), packages[0], [1, 2, 3, 4, 5], toddlers, "2026-09-01", "0.00"),

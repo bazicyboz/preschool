@@ -42,6 +42,7 @@ class AdmissionApplication extends Model
     {
         return [
             'enrol_services' => 'array',
+            'enrol_plans' => 'array',
             'date_of_birth' => 'date:Y-m-d',
             'preferred_start_date' => 'date:Y-m-d',
             'submitted_at' => 'datetime',

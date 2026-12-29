@@ -65,7 +65,7 @@ export default function NewDaycareEnrolment() {
     if (source !== "STUDENT" || q.trim().length < 2 || (student && fromStudent)) return;
     const h = setTimeout(() => api<Paginated<StudentRow>>(`/students?per_page=8&search=${encodeURIComponent(q)}`).then((r) => setStudents(r.data)).catch(() => undefined), 250);
     return () => clearTimeout(h);
-  }, [q, source]);
+  }, [q, source, student, fromStudent]);
   const pkg = packages.find((p) => p.id === pkgId);
   const weekdays = !pkg || pkg.billing !== "MONTHLY" ? [] : (pkg.days_per_week ?? 5) >= 5 ? [1, 2, 3, 4, 5] : days;
   useEffect(() => {

@@ -194,9 +194,9 @@ it('enrols one child in a class, daycare and transport, showing the fee for each
     $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app->id}/route", ['services' => ['TRANSPORT', 'CLASS', 'DAYCARE']])->assertOk()
         ->assertJsonPath('data.enrol_services', ['CLASS', 'DAYCARE', 'TRANSPORT'])->assertJsonPath('data.enrol_route', 'CLASS');
     $fees = $this->actingAsUser($this->admin)->getJson("/api/v1/applications/{$app->id}/fees")->assertOk()->json('data');
-    expect($fees['CLASS'][0])->toMatchArray(['name_en' => 'Tuition', 'amount' => '24000.00', 'frequency' => 'ANNUAL'])
-        ->and($fees['TRANSPORT'][0])->toMatchArray(['amount' => '600.00', 'frequency' => 'MONTHLY'])
-        ->and($fees['DAYCARE']['packages'][0])->toMatchArray(['name_en' => 'After school', 'price' => '1500.00']);
+    expect($fees['CLASS']['lines'][0])->toMatchArray(['name_en' => 'Tuition', 'amount' => '24000.00', 'frequency' => 'ANNUAL'])
+        ->and($fees['TRANSPORT']['lines'][0])->toMatchArray(['amount' => '600.00', 'frequency' => 'MONTHLY'])
+        ->and($fees['DAYCARE']['choices'][0])->toMatchArray(['name_en' => 'After school', 'options' => ['MONTHLY' => '1500.00']]);
     expect(ServiceFees::totals($fees, ['CLASS', 'DAYCARE', 'TRANSPORT']))->toBe(['ANNUAL' => '24000.00', 'MONTHLY' => '2100.00']);
     $printed = $this->actingAsUser($this->admin)->get("/api/v1/applications/{$app->id}/form")->assertOk()->getContent();
     expect($printed)->toContain('SERVICES AND FEES')->toContain('Transportation')->toContain('2100.00');

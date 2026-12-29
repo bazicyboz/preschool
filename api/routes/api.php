@@ -28,6 +28,7 @@ use App\Modules\Facility\Http\Controllers\FacilityController;
 use App\Modules\Finance\Http\Controllers\FeeSetupController;
 use App\Modules\Finance\Http\Controllers\InvoiceController;
 use App\Modules\Finance\Http\Controllers\PaymentController;
+use App\Modules\Finance\Http\Controllers\ServiceFeeController;
 use App\Modules\Finance\Http\Controllers\WebhookController;
 use App\Modules\Iam\Http\Controllers\AuditLogController;
 use App\Modules\Iam\Http\Controllers\PermissionController;
@@ -326,6 +327,14 @@ Route::middleware('auth:api')->group(function () {
     // Phase 6: fee setup
     Route::get('tax-rates', [FeeSetupController::class, 'taxRates'])->middleware('permission:finance.fee_structure.read');
     Route::post('tax-rates', [FeeSetupController::class, 'storeTaxRate'])->middleware('permission:finance.fee_structure.create');
+    Route::get('service-fees', [ServiceFeeController::class, 'index'])->middleware('permission:finance.fee_structure.read');
+    Route::put('service-fees', [ServiceFeeController::class, 'save'])->middleware('permission:finance.fee_structure.update');
+    Route::get('students/{student}/services', [ServiceFeeController::class, 'studentServices'])->middleware('permission:finance.fee_structure.read');
+    Route::post('students/{student}/services', [ServiceFeeController::class, 'addService'])->middleware('permission:finance.fee_structure.update');
+    Route::patch('student-services/{service}', [ServiceFeeController::class, 'updateService'])->middleware('permission:finance.fee_structure.update');
+    Route::delete('student-services/{service}', [ServiceFeeController::class, 'removeService'])->middleware('permission:finance.fee_structure.update');
+    Route::get('service-billing', [ServiceFeeController::class, 'preview'])->middleware('permission:finance.invoice.create');
+    Route::post('service-billing', [ServiceFeeController::class, 'bill'])->middleware(['permission:finance.invoice.create', 'throttle:10,1']);
     Route::get('fee-heads', [FeeSetupController::class, 'feeHeads'])->middleware('permission:finance.fee_structure.read');
     Route::post('fee-heads', [FeeSetupController::class, 'storeFeeHead'])->middleware('permission:finance.fee_structure.create');
     Route::patch('fee-heads/{feeHead}', [FeeSetupController::class, 'updateFeeHead'])->middleware('permission:finance.fee_structure.update');

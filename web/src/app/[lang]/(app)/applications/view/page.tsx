@@ -8,7 +8,7 @@ import { Card, errorText, Facts, field, Label, Notice, PageHeader, Pill, primary
 import { OnlineAnswers } from "@/components/registration";
 import { api, fetchBlob, openPage } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
-import { APPLICATION_TONE, type Application, type Service, type ServiceFees, serviceTotals } from "@/lib/models";
+import { APPLICATION_TONE, type Application, type FeeOptions, type Plans, type Service, type ServiceFees, serviceTotals } from "@/lib/models";
 
 type BusRoute = { id: string; code: string; name: string; school_id: string; is_active: boolean; stops: { id: string; name: string; sequence: number; pickup_time: string | null }[] };
 
@@ -83,24 +83,33 @@ export default function ApplicationPage() {
   const hasClass = services.length === 0 || services.includes("CLASS");
   const daycare = services.includes("DAYCARE") && !services.includes("CLASS");
   const both = services.includes("CLASS") && services.includes("DAYCARE");
+  const plans: Plans = app.enrol_plans ?? {};
   const toggle = (s: Service) => {
     const next = (services.includes(s) ? services.filter((x) => x !== s) : [...services, s]);
     if (!next.includes("CLASS") && !next.includes("DAYCARE")) { setError(a.routeNeedOne); return; }
-    run(() => api(`/applications/${app.id}/route`, { method: "POST", body: JSON.stringify({ services: next }) }), a.routeSaved);
+    run(() => api(`/applications/${app.id}/route`, { method: "POST", body: JSON.stringify({ services: next, plans }) }), a.routeSaved);
   };
+  const setPlan = (s: Service, p: "MONTHLY" | "YEARLY") => run(() => api(`/applications/${app.id}/route`, { method: "POST", body: JSON.stringify({ services, plans: { ...plans, [s]: p } }) }), a.routeSaved);
+  const opt = (o: FeeOptions) => [o.MONTHLY ? `${f.money(o.MONTHLY, fees?.currency)} ${per("MONTHLY")}` : "", o.YEARLY ? `${f.money(o.YEARLY, fees?.currency)} ${per("ANNUAL")}` : ""].filter(Boolean).join(` ${t.m.svc.or} `);
+  const optionsFor = (s: Service): FeeOptions | null => !fees ? null : s === "CLASS" ? (Object.keys(fees.CLASS.options).length ? fees.CLASS.options : null) : fees[s].choices.length === 1 ? fees[s].choices[0].options : null;
   const nm = (x: { name_en: string; name_ar: string | null }) => f.name(x.name_en, x.name_ar);
   const per = (freq: string) => a.per[freq] ?? "";
   const feeText = (s: Service): { lines: string[]; where: string | null } => {
     if (!fees) return { lines: [], where: null };
     const cur = fees.currency;
+    const structure = (l: { name_en: string; name_ar: string | null; amount: string; frequency: string }) => `${nm(l)}: ${f.money(l.amount, cur)} ${per(l.frequency)}`;
     if (s === "DAYCARE") {
-      const lines = [...fees.DAYCARE.packages.map((p) => `${nm(p)}: ${f.money(p.price, cur)} ${per(p.billing)}`), ...fees.DAYCARE.one_off.map((l) => `${nm(l)}: ${f.money(l.amount, cur)} ${per(l.frequency)}`)];
-      return { lines, where: fees.DAYCARE.packages.length ? null : a.feeWhereDaycare };
+      const lines = [...fees.DAYCARE.choices.map((p) => `${nm(p)}: ${Object.keys(p.options).length ? opt(p.options) : `${f.money(p.price, cur)} ${per(p.billing ?? "")}`}`), ...fees.DAYCARE.one_off.map(structure)];
+      return { lines, where: fees.DAYCARE.choices.length ? null : a.feeWhereDaycare };
     }
-    const lines = fees[s].map((l) => `${nm(l)}: ${f.money(l.amount, cur)} ${per(l.frequency)}`);
-    return { lines, where: lines.length ? null : s === "CLASS" ? a.feeWhereClass : a.feeWhereTransport };
+    if (s === "CLASS") {
+      const lines = Object.keys(fees.CLASS.options).length ? [opt(fees.CLASS.options)] : fees.CLASS.lines.map(structure);
+      return { lines, where: lines.length ? null : a.feeWhereClass };
+    }
+    const lines = fees.TRANSPORT.choices.length ? fees.TRANSPORT.choices.map((r) => `${nm(r)}: ${opt(r.options)}`) : fees.TRANSPORT.lines.map(structure);
+    return { lines, where: lines.length ? null : a.feeWhereTransport };
   };
-  const totals = fees ? serviceTotals(fees, services) : [];
+  const totals = fees ? serviceTotals(fees, services, plans) : [];
   const serviceLabel = (s: Service) => (s === "CLASS" ? a.routeClass : s === "DAYCARE" ? a.routeDaycare : a.routeTransport);
   const schoolRoutes = (routes ?? []).filter((r) => r.school_id === app.school_id && r.is_active !== false);
   const stops = schoolRoutes.find((r) => r.id === ride.route_id)?.stops ?? [];
@@ -241,8 +250,10 @@ export default function ApplicationPage() {
                   const on = services.includes(r);
                   const fee = feeText(r);
                   const editable = open && can("admissions.application.update");
+                  const o = on ? optionsFor(r) : null;
                   return (
-                    <button key={r} type="button" role="checkbox" aria-checked={on} disabled={busy || !editable} onClick={() => toggle(r)} className={`flex gap-3 rounded-2xl border-2 p-3 text-start ${on ? "border-brand bg-[#fbfaff]" : "border-[#f0eff6] bg-white"} ${editable ? "" : "cursor-default"}`}>
+                    <div key={r} className="flex flex-col gap-1.5">
+                    <button type="button" role="checkbox" aria-checked={on} disabled={busy || !editable} onClick={() => toggle(r)} className={`flex gap-3 rounded-2xl border-2 p-3 text-start ${on ? "border-brand bg-[#fbfaff]" : "border-[#f0eff6] bg-white"} ${editable ? "" : "cursor-default"}`}>
                       <span aria-hidden className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border-2 text-xs font-bold ${on ? "border-brand bg-brand text-white" : "border-[#d9d7e6] bg-white"}`}>{on ? "✓" : ""}</span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold">{serviceLabel(r)}</span>
@@ -250,11 +261,21 @@ export default function ApplicationPage() {
                         {fees && (fee.lines.length ? fee.lines.map((l) => <span key={l} className="mt-1 block text-xs font-semibold text-[#3b3957]"><bdi>{l}</bdi></span>) : <span className="mt-1 block text-xs text-[#c85a26]">{a.feeNone} {fee.where}</span>)}
                       </span>
                     </button>
+                    {o && o.MONTHLY && o.YEARLY && (
+                      <div className="flex flex-wrap items-center gap-1.5 ps-11">
+                        <span className="text-xs text-[#6b6985]">{t.m.svc.planPick}:</span>
+                        {(["MONTHLY", "YEARLY"] as const).map((p) => {
+                          const chosen = (plans[r] ?? "MONTHLY") === p;
+                          return <button key={p} type="button" aria-pressed={chosen} disabled={busy || !editable} onClick={() => setPlan(r, p)} className={`h-8 rounded-lg border px-2.5 text-xs font-semibold ${chosen ? "border-brand bg-brand text-white" : "border-[#e4e3ee] bg-white text-[#6b6985]"}`}>{p === "MONTHLY" ? t.m.svc.monthly : t.m.svc.yearly}</button>;
+                        })}
+                      </div>
+                    )}
+                    </div>
                   );
                 })}
               </div>
               {fees && totals.length > 0 && (
-                <p className="mt-3 border-t border-[#f0eff6] pt-3 text-sm"><span className="text-[#6b6985]">{a.feeTotal}: </span><strong><bdi>{totals.map(([freq, v]) => `${f.money(v, fees.currency)} ${per(freq)}`).join(" + ")}</bdi></strong>{services.includes("DAYCARE") && fees.DAYCARE.packages.length > 1 && <span className="text-[#6b6985]"> {a.feePlusPackage}</span>}</p>
+                <p className="mt-3 border-t border-[#f0eff6] pt-3 text-sm"><span className="text-[#6b6985]">{a.feeTotal}: </span><strong><bdi>{totals.map(([freq, v]) => `${f.money(v, fees.currency)} ${per(freq)}`).join(" + ")}</bdi></strong>{services.includes("DAYCARE") && fees.DAYCARE.choices.length > 1 && <span className="text-[#6b6985]"> {a.feePlusPackage}</span>}</p>
               )}
             </Card>
           ) : null}
@@ -290,7 +311,14 @@ export default function ApplicationPage() {
                   <Label text={a.transportStop}><select value={ride.stop_id} onChange={(e) => setRide({ ...ride, stop_id: e.target.value })} disabled={!ride.route_id} className={field}><option value="">…</option>{[...stops].sort((x, y) => x.sequence - y.sequence).map((st) => <option key={st.id} value={st.id}>{st.name}{st.pickup_time ? ` · ${st.pickup_time}` : ""}</option>)}</select></Label>
                   <Label text={a.transportDirection}><select value={ride.direction} onChange={(e) => setRide({ ...ride, direction: e.target.value })} className={field}>{Object.entries(a.directions).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Label>
                   <Label text={m.students.effectiveDate}><input type="date" value={ride.start_date} onChange={(e) => setRide({ ...ride, start_date: e.target.value })} className={field} /></Label>
-                  <button type="button" disabled={busy || !ride.route_id || !ride.stop_id || !ride.start_date} onClick={() => run(() => api(`/students/${app.student_id}/transport`, { method: "PUT", body: JSON.stringify({ ...ride, academic_year_id: app.academic_year_id }) }), a.transportSaved)} className={primary}>{a.transportSave}</button>
+                  <button type="button" disabled={busy || !ride.route_id || !ride.stop_id || !ride.start_date} onClick={() => run(async () => {
+                    await api(`/students/${app.student_id}/transport`, { method: "PUT", body: JSON.stringify({ ...ride, academic_year_id: app.academic_year_id }) });
+                    const fee = fees?.TRANSPORT.choices.find((c) => c.id === ride.route_id);
+                    if (fee && Object.keys(fee.options).length && can("finance.fee_structure.update")) {
+                      const plan = plans.TRANSPORT === "YEARLY" && fee.options.YEARLY ? "YEARLY" : fee.options.MONTHLY ? "MONTHLY" : "YEARLY";
+                      await api(`/students/${app.student_id}/services`, { method: "POST", body: JSON.stringify({ service: "TRANSPORT", ref_id: ride.route_id, academic_year_id: app.academic_year_id, plan, start_date: ride.start_date }) });
+                    }
+                  }, a.transportSaved)} className={primary}>{a.transportSave}</button>
                 </div>
               )}
             </Card>

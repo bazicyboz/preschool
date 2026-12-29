@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
+import { StudentServices } from "@/components/servicefees";
 import { Card, errorText, Facts, field, Label, Notice, PageHeader, Pill, primary, quiet, secondary, Tabs, textarea, useFormat } from "@/components/kit";
 import { api, download } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
@@ -13,7 +14,7 @@ type Medical = {
   profile: { blood_group: string | null; conditions: string | null; medications: string | null; dietary_needs: string | null; special_needs: string | null; doctor_name: string | null; doctor_phone: string | null; insurance_provider: string | null; insurance_policy_no: string | null; vaccination_up_to_date: boolean | null } | null;
   allergies: NonNullable<Student["allergies"]>;
 };
-type Tab = "profile" | "guardians" | "medical" | "documents" | "history";
+type Tab = "profile" | "guardians" | "fees" | "medical" | "documents" | "history";
 const SEVERITY_TONE = { MILD: "grey", MODERATE: "orange", SEVERE: "red", LIFE_THREATENING: "red" } as const;
 
 export default function StudentPage() {
@@ -58,6 +59,7 @@ export default function StudentPage() {
   const tabs: { value: Tab; label: string }[] = [
     { value: "profile", label: s.profile },
     { value: "guardians", label: s.guardians },
+    ...(can("finance.fee_structure.read") ? [{ value: "fees" as Tab, label: m.svc.fees }] : []),
     ...(can("students.medical.read") ? [{ value: "medical" as Tab, label: s.medical }] : []),
     ...(can("students.document.read") ? [{ value: "documents" as Tab, label: s.documents }] : []),
     { value: "history", label: s.history },
@@ -82,6 +84,7 @@ export default function StudentPage() {
 
       {tab === "profile" && <Profile student={student} run={run} busy={busy} />}
       {tab === "guardians" && <Guardians student={student} run={run} busy={busy} />}
+      {tab === "fees" && <StudentServices studentId={student.id} schoolId={student.school_id} />}
       {tab === "medical" && <MedicalTab student={student} run={run} busy={busy} />}
       {tab === "documents" && <Documents student={student} run={run} busy={busy} />}
       {tab === "history" && (

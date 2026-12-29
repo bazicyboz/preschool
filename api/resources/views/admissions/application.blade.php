@@ -124,20 +124,25 @@
             $money = fn ($amount, $freq) => $ltr.e($amount).' '.e($fees['currency']).$end.' '.($per[$freq][$rtl ? 1 : 0] ?? '');
             $nm = fn ($row) => e($rtl && ! empty($row['name_ar']) ? $row['name_ar'] : $row['name_en']);
             $labels = ['CLASS' => ['School fee (class)', 'الرسوم الدراسية (الصف)'], 'DAYCARE' => ['Daycare', 'الرعاية النهارية'], 'TRANSPORT' => ['Transportation', 'المواصلات']];
-            $totals = \App\Modules\Admissions\Services\ServiceFees::totals($fees, $services);
+            $totals = \App\Modules\Admissions\Services\ServiceFees::totals($fees, $services, $plans);
+            $opt = fn ($o) => implode(' '.$L('or', 'أو').' ', array_map(fn ($k, $a) => $money($a, $k === 'MONTHLY' ? 'MONTHLY' : 'ANNUAL'), array_keys($o), $o));
         @endphp
         <table>
             <tr><td class="band" colspan="2">{{ $L('SERVICES AND FEES', 'الخدمات والرسوم') }}</td></tr>
             @foreach (['CLASS', 'DAYCARE', 'TRANSPORT'] as $s)
                 @if (in_array($s, $services, true))
                     @php
-                        $rows = $s === 'DAYCARE' ? [...array_map(fn ($p) => $nm($p).': '.$money($p['price'], $p['billing']), $fees['DAYCARE']['packages']), ...array_map(fn ($l) => $nm($l).': '.$money($l['amount'], $l['frequency']), $fees['DAYCARE']['one_off'])] : array_map(fn ($l) => $nm($l).': '.$money($l['amount'], $l['frequency']), $fees[$s]);
+                        $rows = match ($s) {
+                            'CLASS' => $fees['CLASS']['options'] ? [$opt($fees['CLASS']['options'])] : array_map(fn ($l) => $nm($l).': '.$money($l['amount'], $l['frequency']), $fees['CLASS']['lines']),
+                            'DAYCARE' => [...array_map(fn ($p) => $nm($p).': '.($p['options'] ? $opt($p['options']) : $money($p['price'], $p['billing'])), $fees['DAYCARE']['choices']), ...array_map(fn ($l) => $nm($l).': '.$money($l['amount'], $l['frequency']), $fees['DAYCARE']['one_off'])],
+                            'TRANSPORT' => $fees['TRANSPORT']['choices'] ? array_map(fn ($r) => $nm($r).': '.$opt($r['options']), $fees['TRANSPORT']['choices']) : array_map(fn ($l) => $nm($l).': '.$money($l['amount'], $l['frequency']), $fees['TRANSPORT']['lines']),
+                        };
                     @endphp
                     <tr><td class="k" style="width: 30%">✓ {{ $labels[$s][$rtl ? 1 : 0] }}</td><td>{!! $rows ? implode(' · ', array_map(fn ($r) => $r, $rows)) : e($L('No fee set yet', 'لم تُحدَّد رسوم بعد')) !!}</td></tr>
                 @endif
             @endforeach
             @if ($totals)
-                <tr><td class="k">{{ $L('Total', 'المجموع') }}</td><td><strong>{!! implode(' + ', array_map(fn ($f, $a) => $money($a, $f), array_keys($totals), $totals)) !!}</strong>@if (in_array('DAYCARE', $services, true) && count($fees['DAYCARE']['packages']) > 1) {{ $L('plus the daycare package chosen', 'إضافة إلى باقة الرعاية المختارة') }}@endif</td></tr>
+                <tr><td class="k">{{ $L('Total', 'المجموع') }}</td><td><strong>{!! implode(' + ', array_map(fn ($f, $a) => $money($a, $f), array_keys($totals), $totals)) !!}</strong>@if (in_array('DAYCARE', $services, true) && count($fees['DAYCARE']['choices']) > 1) {{ $L('plus the daycare package chosen', 'إضافة إلى باقة الرعاية المختارة') }}@endif</td></tr>
             @endif
         </table>
     @endif

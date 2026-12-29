@@ -41,6 +41,15 @@ await page.goto("http://localhost:4173/en/applications/", { waitUntil: "networki
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b9-en-applications.png", fullPage: true });
 for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/fees/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `screenshots/b11-${lang}-service-fees.png`, fullPage: true });
+}
+await page.goto("http://localhost:4173/en/students/view/?id=s1", { waitUntil: "networkidle" });
+await page.getByRole("tab", { name: "Fees" }).click();
+await page.waitForTimeout(400);
+await page.screenshot({ path: "screenshots/b11-en-student-fees.png", fullPage: true });
+for (const lang of ["en", "ar"]) {
   await page.goto(`http://localhost:4173/${lang}/applications/import/`, { waitUntil: "networkidle" });
   await page.waitForTimeout(300);
   await page.screenshot({ path: `screenshots/b10-${lang}-upload.png`, fullPage: true });

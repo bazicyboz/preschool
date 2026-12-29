@@ -5,19 +5,20 @@ import { useSession } from "@/components/AppProviders";
 import { FeesNav } from "@/components/SubNav";
 import { AddButton, Card, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, secondary, Table, Tabs, useFormat } from "@/components/kit";
 import { api } from "@/lib/api";
+import { ServiceFeesTab } from "@/components/servicefees";
 import { type Program, useLookup, type Year } from "@/lib/lookups";
 import type { Discount, FeeHead, FeeStructure, InstallmentPlan, TaxRate } from "@/lib/models";
 
-type Tab = "structures" | "heads" | "plans" | "discounts" | "taxes";
-const PATHS: Record<Tab, string> = { structures: "/fee-structures", heads: "/fee-heads", plans: "/installment-plans", discounts: "/discounts", taxes: "/tax-rates" };
+type Tab = "services" | "structures" | "heads" | "plans" | "discounts" | "taxes";
+const PATHS: Record<Exclude<Tab, "services">, string> = { structures: "/fee-structures", heads: "/fee-heads", plans: "/installment-plans", discounts: "/discounts", taxes: "/tax-rates" };
 
 export default function FeeSetupPage() {
   const { t, can } = useSession();
   const m = t.m;
   const fe = m.fees;
   const f = useFormat();
-  const [tab, setTab] = useState<Tab>("structures");
-  const [rows, setRows] = useState<Record<Tab, unknown[] | null>>({ structures: null, heads: null, plans: null, discounts: null, taxes: null });
+  const [tab, setTab] = useState<Tab>("services");
+  const [rows, setRows] = useState<Record<Exclude<Tab, "services">, unknown[] | null>>({ structures: null, heads: null, plans: null, discounts: null, taxes: null });
   const [adding, setAdding] = useState(false);
   const [reload, setReload] = useState(0);
   const heads = (rows.heads ?? []) as FeeHead[];
@@ -25,7 +26,7 @@ export default function FeeSetupPage() {
 
   useEffect(() => {
     let live = true;
-    (Object.keys(PATHS) as Tab[]).forEach((k) => {
+    (Object.keys(PATHS) as Exclude<Tab, "services">[]).forEach((k) => {
       api<{ data: unknown[] }>(PATHS[k]).then((r) => live && setRows((x) => ({ ...x, [k]: r.data }))).catch(() => live && setRows((x) => ({ ...x, [k]: [] })));
     });
     return () => { live = false; };
@@ -33,14 +34,15 @@ export default function FeeSetupPage() {
 
   if (!can("finance.fee_structure.read")) return <p className="text-sm text-[#6b6985]">{m.common.noAccess}</p>;
 
-  const addLabel = { structures: fe.newStructure, heads: fe.newHead, plans: fe.newPlan, discounts: fe.newDiscount, taxes: fe.newTax }[tab];
+  const addLabel = { services: "", structures: fe.newStructure, heads: fe.newHead, plans: fe.newPlan, discounts: fe.newDiscount, taxes: fe.newTax }[tab];
   const yn = (v: boolean) => (v ? m.common.yes : m.common.no);
 
   return (
     <div>
       <FeesNav />
-      <PageHeader title={fe.setup} lead={fe.setupLead} action={can("finance.fee_structure.create") ? <AddButton label={addLabel} onClick={() => setAdding(true)} /> : undefined} />
-      <Tabs value={tab} onChange={setTab} tabs={(Object.keys(PATHS) as Tab[]).map((k) => ({ value: k, label: fe.tabs[k] }))} />
+      <PageHeader title={fe.setup} lead={fe.setupLead} action={can("finance.fee_structure.create") && tab !== "services" ? <AddButton label={addLabel} onClick={() => setAdding(true)} /> : undefined} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: "services" as Tab, label: m.svc.tab }, ...(Object.keys(PATHS) as Tab[]).map((k) => ({ value: k, label: fe.tabs[k as Exclude<Tab, "services">] }))]} />
+      {tab === "services" && <ServiceFeesTab />}
       {tab === "structures" && (
         rows.structures === null ? <p className="text-sm text-[#8a88a6]">{t.loading}</p>
           : rows.structures.length === 0 ? <p className="rounded-[14px] bg-[#f7f6fc] p-4 text-sm text-[#6b6985]">{fe.nothingYet}</p>
@@ -144,7 +146,7 @@ function AddSetup({ tab, heads, taxes, title, onClose, onSaved }: { tab: Tab; he
     const body = tab === "structures" ? { ...clean, academic_year_id: yearId, items: items.map((i) => ({ fee_head_id: i.fee_head_id, amount: i.amount, frequency: i.frequency || "ANNUAL" })) }
       : tab === "plans" ? { name: form.name, items }
       : clean;
-    api(PATHS[tab], { method: "POST", body: JSON.stringify(body) })
+    api(PATHS[tab as Exclude<Tab, "services">], { method: "POST", body: JSON.stringify(body) })
       .then(onSaved)
       .catch((e) => setError(errorText(e, t.m.common.failed)))
       .finally(() => setBusy(false));

@@ -24,6 +24,7 @@ export type Application = {
   student_id: string | null;
   enrol_route?: "CLASS" | "DAYCARE" | null;
   enrol_services?: Service[] | null;
+  enrol_plans?: Plans | null;
   transport?: { id: string; direction: string; start_date: string; route?: { id: string; code: string; name: string }; stop?: { id: string; name: string; pickup_time: string | null; drop_time: string | null } } | null;
   daycare_enrolment?: { id: string; weekdays: number[]; start_date: string; package?: { name_en: string; name_ar: string | null }; room?: { name_en: string; name_ar: string | null } } | null;
   child_first_name_en: string | null;
@@ -210,19 +211,38 @@ export type Announcement = { id: string; school_id: string | null; title_en: str
 
 export type Service = "CLASS" | "DAYCARE" | "TRANSPORT";
 export type FeeLine = { name_en: string; name_ar: string | null; amount: string; frequency: string; mandatory?: boolean };
+export type FeeOptions = { MONTHLY?: string; YEARLY?: string };
+export type FeeChoice = { id: string; name_en: string; name_ar: string | null; options: FeeOptions; billing?: string; price?: string };
 export type ServiceFees = {
-  currency: string; structure: string | null; CLASS: FeeLine[]; TRANSPORT: FeeLine[];
-  DAYCARE: { packages: { id: string; name_en: string; name_ar: string | null; billing: string; days_per_week: number | null; price: string }[]; one_off: FeeLine[] };
+  currency: string; structure: string | null;
+  CLASS: { options: FeeOptions; lines: FeeLine[] };
+  TRANSPORT: { choices: FeeChoice[]; lines: FeeLine[] };
+  DAYCARE: { choices: FeeChoice[]; one_off: FeeLine[] };
 };
+export type Plans = Partial<Record<Service, "MONTHLY" | "YEARLY">>;
 const FREQ_ORDER = ["ONE_TIME", "ANNUAL", "TERM", "MONTHLY", "PER_DAY", "PER_HOUR"];
 /** Totals by how often they are charged; a daycare package counts only when the branch has one. Mirrors ServiceFees::totals. */
-export function serviceTotals(fees: ServiceFees, services: Service[]): [string, number][] {
+export function pickPlan(options: FeeOptions, plan?: "MONTHLY" | "YEARLY"): { amount: string; frequency: string } | null {
+  const want = plan ?? "MONTHLY";
+  const other = want === "MONTHLY" ? "YEARLY" : "MONTHLY";
+  const chosen = options[want] ? want : options[other] ? other : null;
+  return chosen ? { amount: options[chosen] as string, frequency: chosen === "MONTHLY" ? "MONTHLY" : "ANNUAL" } : null;
+}
+/** Totals by how often they are charged; a package or route counts only when the branch has one. Mirrors ServiceFees::totals. */
+export function serviceTotals(fees: ServiceFees, services: Service[], plans: Plans = {}): [string, number][] {
   const lines: { amount: string; frequency: string }[] = [];
-  if (services.includes("CLASS")) lines.push(...fees.CLASS.filter((l) => l.mandatory !== false));
-  if (services.includes("TRANSPORT")) lines.push(...fees.TRANSPORT.filter((l) => l.mandatory !== false));
+  if (services.includes("CLASS")) {
+    const l = pickPlan(fees.CLASS.options, plans.CLASS);
+    lines.push(...(l ? [l] : fees.CLASS.lines.filter((x) => x.mandatory !== false)));
+  }
+  if (services.includes("TRANSPORT")) {
+    const l = fees.TRANSPORT.choices.length === 1 ? pickPlan(fees.TRANSPORT.choices[0].options, plans.TRANSPORT) : null;
+    lines.push(...(l ? [l] : fees.TRANSPORT.lines.filter((x) => x.mandatory !== false)));
+  }
   if (services.includes("DAYCARE")) {
     lines.push(...fees.DAYCARE.one_off);
-    if (fees.DAYCARE.packages.length === 1) lines.push({ amount: fees.DAYCARE.packages[0].price, frequency: fees.DAYCARE.packages[0].billing });
+    const l = fees.DAYCARE.choices.length === 1 ? pickPlan(fees.DAYCARE.choices[0].options, plans.DAYCARE) : null;
+    if (l) lines.push(l);
   }
   const sum = new Map<string, number>();
   for (const l of lines) sum.set(l.frequency, (sum.get(l.frequency) ?? 0) + Math.round(Number(l.amount) * 100));
