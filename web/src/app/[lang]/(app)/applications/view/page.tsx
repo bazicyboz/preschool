@@ -8,7 +8,9 @@ import { Card, errorText, Facts, field, Label, Notice, PageHeader, Pill, primary
 import { OnlineAnswers } from "@/components/registration";
 import { api, fetchBlob, openPage } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
-import { APPLICATION_TONE, type Application } from "@/lib/models";
+import { APPLICATION_TONE, type Application, type Service, type ServiceFees, serviceTotals } from "@/lib/models";
+
+type BusRoute = { id: string; code: string; name: string; school_id: string; is_active: boolean; stops: { id: string; name: string; sequence: number; pickup_time: string | null }[] };
 
 /** Where an application can go next, as the server allows it. */
 const NEXT: Record<string, string[]> = {
@@ -38,11 +40,22 @@ export default function ApplicationPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const classes = useLookup<ClassSection>(can("academics.class.read") ? classesPath : null);
+  const [fees, setFees] = useState<ServiceFees | null>(null);
+  const [routes, setRoutes] = useState<BusRoute[] | null>(null);
+  const [ride, setRide] = useState({ route_id: "", stop_id: "", direction: "BOTH", start_date: "" });
 
   const load = useCallback(() => {
     api<{ data: Application }>(`/applications/${id}`).then((r) => setApp(r.data)).catch(() => setMissing(true));
   }, [id]);
   useEffect(load, [load]);
+  useEffect(() => {
+    api<{ data: ServiceFees }>(`/applications/${id}/fees`).then((r) => setFees(r.data)).catch(() => setFees(null));
+  }, [id]);
+  const wantsTransport = !!app?.enrol_services?.includes("TRANSPORT") && app.status === "ENROLLED" && !app.transport;
+  useEffect(() => {
+    if (!wantsTransport || routes || !can("transport.route.read")) return;
+    api<{ data: BusRoute[] }>("/routes").then((r) => setRoutes(r.data)).catch(() => setRoutes([]));
+  }, [wantsTransport, routes, can]);
 
   const run = async (fn: () => Promise<unknown>, message: string) => {
     setBusy(true);
@@ -66,8 +79,31 @@ export default function ApplicationPage() {
   const next = (NEXT[app.status] ?? []).filter((s) => !DECISIONS.includes(s) || can("admissions.application.approve"));
   const canEnroll = app.status === "ACCEPTED" && can("admissions.application.approve");
   const open = !["ENROLLED", "REJECTED", "WITHDRAWN"].includes(app.status);
-  const daycare = app.enrol_route === "DAYCARE";
-  const setRoute = (route: "CLASS" | "DAYCARE") => run(() => api(`/applications/${app.id}/route`, { method: "POST", body: JSON.stringify({ route }) }), a.routeSaved);
+  const services: Service[] = app.enrol_services?.length ? app.enrol_services : app.enrol_route ? [app.enrol_route] : [];
+  const hasClass = services.length === 0 || services.includes("CLASS");
+  const daycare = services.includes("DAYCARE") && !services.includes("CLASS");
+  const both = services.includes("CLASS") && services.includes("DAYCARE");
+  const toggle = (s: Service) => {
+    const next = (services.includes(s) ? services.filter((x) => x !== s) : [...services, s]);
+    if (!next.includes("CLASS") && !next.includes("DAYCARE")) { setError(a.routeNeedOne); return; }
+    run(() => api(`/applications/${app.id}/route`, { method: "POST", body: JSON.stringify({ services: next }) }), a.routeSaved);
+  };
+  const nm = (x: { name_en: string; name_ar: string | null }) => f.name(x.name_en, x.name_ar);
+  const per = (freq: string) => a.per[freq] ?? "";
+  const feeText = (s: Service): { lines: string[]; where: string | null } => {
+    if (!fees) return { lines: [], where: null };
+    const cur = fees.currency;
+    if (s === "DAYCARE") {
+      const lines = [...fees.DAYCARE.packages.map((p) => `${nm(p)}: ${f.money(p.price, cur)} ${per(p.billing)}`), ...fees.DAYCARE.one_off.map((l) => `${nm(l)}: ${f.money(l.amount, cur)} ${per(l.frequency)}`)];
+      return { lines, where: fees.DAYCARE.packages.length ? null : a.feeWhereDaycare };
+    }
+    const lines = fees[s].map((l) => `${nm(l)}: ${f.money(l.amount, cur)} ${per(l.frequency)}`);
+    return { lines, where: lines.length ? null : s === "CLASS" ? a.feeWhereClass : a.feeWhereTransport };
+  };
+  const totals = fees ? serviceTotals(fees, services) : [];
+  const serviceLabel = (s: Service) => (s === "CLASS" ? a.routeClass : s === "DAYCARE" ? a.routeDaycare : a.routeTransport);
+  const schoolRoutes = (routes ?? []).filter((r) => r.school_id === app.school_id && r.is_active !== false);
+  const stops = schoolRoutes.find((r) => r.id === ride.route_id)?.stops ?? [];
   const schoolClasses = classes.filter((c) => c.school_id === app.school_id);
 
   return (
@@ -112,7 +148,7 @@ export default function ApplicationPage() {
               [m.common.program, app.program ? f.name(app.program.name_en, app.program.name_ar) : ""],
               [a.startDate, f.date(app.preferred_start_date)],
               [a.applied, f.date(app.submitted_at ?? app.created_at)],
-              [a.route, app.enrol_route ? (app.enrol_route === "DAYCARE" ? a.routeDaycare : a.routeClass) : ""],
+              [a.route, app.enrol_services?.length || app.enrol_route ? services.map(serviceLabel).join(" · ") : ""],
               [a.offerExpires, app.offer_expires_at ? f.date(app.offer_expires_at) : ""],
               [a.rejection, app.rejection_reason],
             ]} />
@@ -197,19 +233,31 @@ export default function ApplicationPage() {
               </div>
             </Card>
           )}
-          {open && can("admissions.application.update") && (
-            <Card title={a.routeTitle}>
-              <p className="mb-3 text-[13px] text-[#6b6985]">{a.routeLead}</p>
+          {(open && can("admissions.application.update")) || services.length > 0 ? (
+            <Card title={open && can("admissions.application.update") ? a.routeTitle : a.servicesTitle}>
+              {open && can("admissions.application.update") && <p className="mb-3 text-[13px] text-[#6b6985]">{a.routeLead}</p>}
               <div className="flex flex-col gap-2">
-                {(["CLASS", "DAYCARE"] as const).map((r) => (
-                  <button key={r} type="button" disabled={busy} onClick={() => setRoute(r)} aria-pressed={app.enrol_route === r} className={`rounded-2xl border-2 p-3 text-start ${app.enrol_route === r ? "border-brand bg-[#fbfaff]" : "border-[#f0eff6] bg-white"}`}>
-                    <span className="block text-sm font-semibold">{r === "CLASS" ? a.routeClass : a.routeDaycare}</span>
-                    <span className="block text-xs text-[#6b6985]">{r === "CLASS" ? a.routeClassSub : a.routeDaycareSub}</span>
-                  </button>
-                ))}
+                {(["CLASS", "DAYCARE", "TRANSPORT"] as const).filter((r) => (open && can("admissions.application.update")) || services.includes(r)).map((r) => {
+                  const on = services.includes(r);
+                  const fee = feeText(r);
+                  const editable = open && can("admissions.application.update");
+                  return (
+                    <button key={r} type="button" role="checkbox" aria-checked={on} disabled={busy || !editable} onClick={() => toggle(r)} className={`flex gap-3 rounded-2xl border-2 p-3 text-start ${on ? "border-brand bg-[#fbfaff]" : "border-[#f0eff6] bg-white"} ${editable ? "" : "cursor-default"}`}>
+                      <span aria-hidden className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border-2 text-xs font-bold ${on ? "border-brand bg-brand text-white" : "border-[#d9d7e6] bg-white"}`}>{on ? "✓" : ""}</span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold">{serviceLabel(r)}</span>
+                        <span className="block text-xs text-[#6b6985]">{r === "CLASS" ? a.routeClassSub : r === "DAYCARE" ? a.routeDaycareSub : a.routeTransportSub}</span>
+                        {fees && (fee.lines.length ? fee.lines.map((l) => <span key={l} className="mt-1 block text-xs font-semibold text-[#3b3957]"><bdi>{l}</bdi></span>) : <span className="mt-1 block text-xs text-[#c85a26]">{a.feeNone} {fee.where}</span>)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+              {fees && totals.length > 0 && (
+                <p className="mt-3 border-t border-[#f0eff6] pt-3 text-sm"><span className="text-[#6b6985]">{a.feeTotal}: </span><strong><bdi>{totals.map(([freq, v]) => `${f.money(v, fees.currency)} ${per(freq)}`).join(" + ")}</bdi></strong>{services.includes("DAYCARE") && fees.DAYCARE.packages.length > 1 && <span className="text-[#6b6985]"> {a.feePlusPackage}</span>}</p>
+              )}
             </Card>
-          )}
+          ) : null}
           {app.daycare_enrolment && (
             <Card title={a.enrolledDaycare} tone="green">
               <p className="text-sm text-[#177a70]">{[f.name(app.daycare_enrolment.package?.name_en, app.daycare_enrolment.package?.name_ar), f.name(app.daycare_enrolment.room?.name_en, app.daycare_enrolment.room?.name_ar), f.date(app.daycare_enrolment.start_date)].filter(Boolean).join(" · ")}</p>
@@ -222,9 +270,34 @@ export default function ApplicationPage() {
               <Link href={`/${locale}/daycare/new?application=${app.id}`} className={primary}>{a.enrolDaycare}</Link>
             </Card>
           )}
-          {canEnroll && !daycare && (
+          {app.status === "ENROLLED" && app.student_id && both && !app.daycare_enrolment && can("daycare.enrolment.create") && can("finance.invoice.create") && (
+            <Card title={a.addDaycare} tone="green">
+              <p className="mb-3 text-sm text-[#177a70]">{a.addDaycareHelp}</p>
+              <Link href={`/${locale}/daycare/new?student=${app.student_id}&application=${app.id}`} className={primary}>{a.addDaycare}</Link>
+            </Card>
+          )}
+          {app.transport && (
+            <Card title={a.onTransport} tone="green">
+              <p className="text-sm text-[#177a70]"><bdi>{[app.transport.route ? `${app.transport.route.code} · ${app.transport.route.name}` : "", app.transport.stop?.name, a.directions[app.transport.direction], f.date(app.transport.start_date)].filter(Boolean).join(" · ")}</bdi></p>
+            </Card>
+          )}
+          {wantsTransport && app.student_id && can("transport.route.update") && (
+            <Card title={a.transportTitle} tone="green">
+              <p className="mb-3 text-sm text-[#177a70]">{a.transportHelp}</p>
+              {routes && schoolRoutes.length === 0 ? <p className="text-sm text-[#6b6985]">{a.noRoutes}</p> : (
+                <div className="flex flex-col gap-2.5">
+                  <Label text={a.transportRoute}><select value={ride.route_id} onChange={(e) => setRide({ ...ride, route_id: e.target.value, stop_id: "" })} className={field}><option value="">…</option>{schoolRoutes.map((r) => <option key={r.id} value={r.id}>{r.code} · {r.name}</option>)}</select></Label>
+                  <Label text={a.transportStop}><select value={ride.stop_id} onChange={(e) => setRide({ ...ride, stop_id: e.target.value })} disabled={!ride.route_id} className={field}><option value="">…</option>{[...stops].sort((x, y) => x.sequence - y.sequence).map((st) => <option key={st.id} value={st.id}>{st.name}{st.pickup_time ? ` · ${st.pickup_time}` : ""}</option>)}</select></Label>
+                  <Label text={a.transportDirection}><select value={ride.direction} onChange={(e) => setRide({ ...ride, direction: e.target.value })} className={field}>{Object.entries(a.directions).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Label>
+                  <Label text={m.students.effectiveDate}><input type="date" value={ride.start_date} onChange={(e) => setRide({ ...ride, start_date: e.target.value })} className={field} /></Label>
+                  <button type="button" disabled={busy || !ride.route_id || !ride.stop_id || !ride.start_date} onClick={() => run(() => api(`/students/${app.student_id}/transport`, { method: "PUT", body: JSON.stringify({ ...ride, academic_year_id: app.academic_year_id }) }), a.transportSaved)} className={primary}>{a.transportSave}</button>
+                </div>
+              )}
+            </Card>
+          )}
+          {canEnroll && hasClass && (
             <Card title={a.enroll} tone="green">
-              <p className="mb-3 text-sm text-[#177a70]">{a.enrollHelp}</p>
+              <p className="mb-3 text-sm text-[#177a70]">{both || services.includes("TRANSPORT") ? a.bothNote : a.enrollHelp}</p>
               <div className="flex flex-col gap-2.5">
                 <select aria-label={m.common.class} value={enroll.class_section_id} onChange={(e) => setEnroll({ ...enroll, class_section_id: e.target.value })} className={field}>
                   <option value="">{m.common.class}</option>

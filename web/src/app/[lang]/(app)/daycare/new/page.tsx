@@ -22,8 +22,10 @@ export default function NewDaycareEnrolment() {
   const f = useFormat();
   const schoolId = me?.schools[0]?.id ?? "";
   const [step, setStep] = useState(0);
-  const fromApp = useSearchParams().get("application") ?? "";
-  const [source, setSource] = useState<Source>("APPLICATION");
+  const params = useSearchParams();
+  const fromApp = params.get("application") ?? "";
+  const fromStudent = params.get("student") ?? "";
+  const [source, setSource] = useState<Source>(fromStudent ? "STUDENT" : "APPLICATION");
   const [apps, setApps] = useState<App[] | null>(null);
   const [appId, setAppId] = useState(fromApp);
   const [q, setQ] = useState("");
@@ -56,7 +58,11 @@ export default function NewDaycareEnrolment() {
     api<{ data: DaycareRoom[] }>(`/daycare/rooms?school_id=${schoolId}`).then((r) => setRooms(r.data)).catch(() => setRooms([]));
   }, [schoolId]);
   useEffect(() => {
-    if (source !== "STUDENT" || q.trim().length < 2) return;
+    if (!fromStudent) return;
+    api<{ data: StudentRow }>(`/students/${fromStudent}`).then((r) => { setStudent(r.data); setQ(`${r.data.first_name_en} ${r.data.last_name_en ?? ""}`.trim()); }).catch(() => undefined);
+  }, [fromStudent]);
+  useEffect(() => {
+    if (source !== "STUDENT" || q.trim().length < 2 || (student && fromStudent)) return;
     const h = setTimeout(() => api<Paginated<StudentRow>>(`/students?per_page=8&search=${encodeURIComponent(q)}`).then((r) => setStudents(r.data)).catch(() => undefined), 250);
     return () => clearTimeout(h);
   }, [q, source]);
@@ -90,7 +96,7 @@ export default function NewDaycareEnrolment() {
     setBusy(true);
     setError(null);
     const body = {
-      source, application_id: source === "APPLICATION" ? appId : undefined, student_id: source === "STUDENT" ? student?.id : undefined,
+      source, application_id: source === "APPLICATION" ? appId : source === "STUDENT" && fromApp && student?.id === fromStudent ? fromApp : undefined, student_id: source === "STUDENT" ? student?.id : undefined,
       child: source === "NEW" ? { ...child, parent_email: child.parent_email || null, last_name_en: child.last_name_en || null } : undefined,
       package_id: pkg.id, room_id: room.id, weekdays, start_date: start, drop_off: drop || null, pick_up: pick || null,
       charge_registration: reg, charge_deposit: dep,

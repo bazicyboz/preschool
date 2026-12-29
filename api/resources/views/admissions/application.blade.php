@@ -118,6 +118,30 @@
         </tr>
     </table>
 
+    @if ($services && $fees)
+        @php
+            $per = ['ONE_TIME' => ['one time', 'مرة واحدة'], 'ANNUAL' => ['a year', 'سنويًا'], 'TERM' => ['a term', 'لكل فصل'], 'MONTHLY' => ['a month', 'شهريًا'], 'PER_DAY' => ['a day', 'لليوم'], 'PER_HOUR' => ['an hour', 'للساعة']];
+            $money = fn ($amount, $freq) => $ltr.e($amount).' '.e($fees['currency']).$end.' '.($per[$freq][$rtl ? 1 : 0] ?? '');
+            $nm = fn ($row) => e($rtl && ! empty($row['name_ar']) ? $row['name_ar'] : $row['name_en']);
+            $labels = ['CLASS' => ['School fee (class)', 'الرسوم الدراسية (الصف)'], 'DAYCARE' => ['Daycare', 'الرعاية النهارية'], 'TRANSPORT' => ['Transportation', 'المواصلات']];
+            $totals = \App\Modules\Admissions\Services\ServiceFees::totals($fees, $services);
+        @endphp
+        <table>
+            <tr><td class="band" colspan="2">{{ $L('SERVICES AND FEES', 'الخدمات والرسوم') }}</td></tr>
+            @foreach (['CLASS', 'DAYCARE', 'TRANSPORT'] as $s)
+                @if (in_array($s, $services, true))
+                    @php
+                        $rows = $s === 'DAYCARE' ? [...array_map(fn ($p) => $nm($p).': '.$money($p['price'], $p['billing']), $fees['DAYCARE']['packages']), ...array_map(fn ($l) => $nm($l).': '.$money($l['amount'], $l['frequency']), $fees['DAYCARE']['one_off'])] : array_map(fn ($l) => $nm($l).': '.$money($l['amount'], $l['frequency']), $fees[$s]);
+                    @endphp
+                    <tr><td class="k" style="width: 30%">✓ {{ $labels[$s][$rtl ? 1 : 0] }}</td><td>{!! $rows ? implode(' · ', array_map(fn ($r) => $r, $rows)) : e($L('No fee set yet', 'لم تُحدَّد رسوم بعد')) !!}</td></tr>
+                @endif
+            @endforeach
+            @if ($totals)
+                <tr><td class="k">{{ $L('Total', 'المجموع') }}</td><td><strong>{!! implode(' + ', array_map(fn ($f, $a) => $money($a, $f), array_keys($totals), $totals)) !!}</strong>@if (in_array('DAYCARE', $services, true) && count($fees['DAYCARE']['packages']) > 1) {{ $L('plus the daycare package chosen', 'إضافة إلى باقة الرعاية المختارة') }}@endif</td></tr>
+            @endif
+        </table>
+    @endif
+
     <table class="sign">
         <tr>
             <td>{{ $L('Name', 'الاسم') }}: {{ $d['confirmation']['name'] ?? ($d['acknowledgement']['name'] ?? '............................................') }}</td>

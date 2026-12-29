@@ -3,7 +3,13 @@
 require_once __DIR__.'/../Crm/CrmTestHelpers.php';
 
 use App\Modules\Admissions\Models\AdmissionApplication;
+use App\Modules\Admissions\Services\ServiceFees;
 use App\Modules\Facility\Models\Room;
+use App\Modules\Finance\Models\FeeHead;
+use App\Modules\Finance\Models\FeeStructure;
+use App\Modules\Finance\Models\FeeStructureItem;
+use App\Modules\Transport\Models\RouteStop;
+use App\Modules\Transport\Models\TransportRoute;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -58,9 +64,7 @@ it('shows the public form and saves each registration as a submitted application
 
 it('checks the answers and blocks bots and closed forms', function () {
     $key = $this->form['public_key'];
-    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['father' => ['name' => '', 'phone' => ''], 'mother' => ['name' => '', 'phone' => '']]))
-        ->assertStatus(422)->assertJsonValidationErrors(['father.name', 'mother.name']);
-    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['health' => 'CONDITION']))->assertStatus(422)->assertJsonValidationErrors('health_details');
+    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['child' => ['full_name_en' => '']]))->assertStatus(422)->assertJsonValidationErrors('child.full_name_en');
     $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['child' => ['emirates_id' => '123']]))->assertStatus(422)->assertJsonValidationErrors('child.emirates_id');
     $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['website' => 'spam']))->assertStatus(422);
 
@@ -133,11 +137,11 @@ it('lets staff add and edit an application with every field of the registration 
     $body = registration($this, ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'days_needed' => [1, 3, 4], 'acknowledgement_name' => 'Amna Al Nuaimi']);
     unset($body['confirm'], $body['signed_name'], $body['consent_version'], $body['locale']);
 
-    // A draft needs only the child; a saved application needs the school's required fields.
+    // Only the child's name, birth date, gender and class are needed, draft or not.
     $draft = ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'program_id' => $this->crm['program']->id, 'status' => 'DRAFT', 'child' => ['full_name_en' => 'Hessa Al Nuaimi', 'date_of_birth' => now()->subYears(2)->toDateString(), 'gender' => 'FEMALE']];
     $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', $draft)->assertCreated()->assertJsonPath('data.status', 'DRAFT');
-    $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', ['status' => 'SUBMITTED'] + $draft)->assertStatus(422)
-        ->assertJsonValidationErrors(['child.religion', 'child.emirates_id', 'child.passport_no', 'child.position', 'father.nationality', 'father.phone', 'father.email', 'mother.email', 'acknowledgement_name']);
+    $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', ['status' => 'SUBMITTED'] + $draft)->assertCreated()->assertJsonPath('data.status', 'SUBMITTED');
+    $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', ['status' => 'SUBMITTED', 'program_id' => null] + $draft)->assertStatus(422)->assertJsonValidationErrors('program_id');
 
     $app = $this->actingAsUser($this->admin)->postJson('/api/v1/applications/full', $body)->assertCreated()->json('data');
     expect($app['source'])->toBe('STAFF')->and($app['status'])->toBe('SUBMITTED')->and($app['child_first_name_en'])->toBe('Maitha')
@@ -155,7 +159,7 @@ it('lets staff add and edit an application with every field of the registration 
     unset($edit['school_id'], $edit['academic_year_id']);
     $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app['id']}/full", $edit)->assertOk()
         ->assertJsonPath('data.child_last_name_en', 'Al Nuaimi')->assertJsonPath('data.form_data.mother.occupation', 'Doctor')->assertJsonPath('data.form_data.days_needed', [2]);
-    $edit['mother']['email'] = '';
+    $edit['mother']['email'] = 'not an email';
     $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app['id']}/full", $edit)->assertStatus(422)->assertJsonValidationErrors('mother.email');
     $this->assertDatabaseHas('admission_applications', ['id' => $app['id'], 'emirates_id_last_4' => '5671']);
 
@@ -166,10 +170,47 @@ it('lets staff add and edit an application with every field of the registration 
     $this->actingAsUser($teacher)->postJson('/api/v1/applications/full', $body)->assertForbidden();
 });
 
-it('needs both parents and a position when the parent picks Other', function () {
+it('takes an online form with only the child, the class and the parent\'s consent', function () {
     $key = $this->form['public_key'];
-    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['mother' => ['email' => '']]))->assertStatus(422)->assertJsonValidationErrors('mother.email');
-    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['father' => ['nationality' => '']]))->assertStatus(422)->assertJsonValidationErrors('father.nationality');
-    $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['child' => ['position' => 'OTHER']]))->assertStatus(422)->assertJsonValidationErrors('child.position_other');
+    $minimal = ['child' => ['full_name_en' => 'Saif Al Hammadi', 'date_of_birth' => now()->subYears(2)->toDateString(), 'gender' => 'MALE'], 'program_id' => $this->crm['program']->id, 'confirm' => true, 'consent_version' => 'registration-v1'];
+    $this->postJson("/api/v1/public/registration/{$key}", $minimal)->assertCreated();
+    $this->postJson("/api/v1/public/registration/{$key}", ['confirm' => false] + $minimal)->assertStatus(422)->assertJsonValidationErrors('confirm');
     $this->postJson("/api/v1/public/registration/{$key}", registration($this, ['child' => ['position' => 'OTHER', 'position_other' => 'Twin']]))->assertCreated();
+});
+
+it('enrols one child in a class, daycare and transport, showing the fee for each', function () {
+    $ref = $this->postJson("/api/v1/public/registration/{$this->form['public_key']}", registration($this))->assertCreated()->json('reference');
+    $app = AdmissionApplication::query()->withoutGlobalScopes()->where('application_no', $ref)->firstOrFail();
+    $t = ['tenant_id' => $this->tenant->id];
+    $tuition = FeeHead::query()->forceCreate($t + ['code' => 'TUITION', 'name_en' => 'Tuition']);
+    $bus = FeeHead::query()->forceCreate($t + ['code' => 'TRANSPORT', 'name_en' => 'Transport']);
+    $structure = FeeStructure::query()->forceCreate($t + ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'program_id' => $this->crm['program']->id, 'name' => 'FS1 fees']);
+    FeeStructureItem::query()->forceCreate($t + ['fee_structure_id' => $structure->id, 'fee_head_id' => $tuition->id, 'amount' => '24000', 'frequency' => 'ANNUAL']);
+    FeeStructureItem::query()->forceCreate($t + ['fee_structure_id' => $structure->id, 'fee_head_id' => $bus->id, 'amount' => '600', 'frequency' => 'MONTHLY']);
+    $room = Room::query()->forceCreate($t + ['school_id' => $this->school->id, 'class_section_id' => $this->crm['section']->id, 'name_en' => 'Toddlers', 'children_per_staff' => 4, 'capacity' => 6]);
+    $package = $this->actingAsUser($this->admin)->postJson('/api/v1/daycare/packages', ['school_id' => $this->school->id, 'name_en' => 'After school', 'billing' => 'MONTHLY', 'days_per_week' => 5, 'start_time' => '13:00', 'end_time' => '17:30', 'price' => '1500'])->json('data.id');
+
+    $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app->id}/route", ['services' => ['TRANSPORT']])->assertStatus(422);
+    $this->actingAsUser($this->admin)->postJson("/api/v1/applications/{$app->id}/route", ['services' => ['TRANSPORT', 'CLASS', 'DAYCARE']])->assertOk()
+        ->assertJsonPath('data.enrol_services', ['CLASS', 'DAYCARE', 'TRANSPORT'])->assertJsonPath('data.enrol_route', 'CLASS');
+    $fees = $this->actingAsUser($this->admin)->getJson("/api/v1/applications/{$app->id}/fees")->assertOk()->json('data');
+    expect($fees['CLASS'][0])->toMatchArray(['name_en' => 'Tuition', 'amount' => '24000.00', 'frequency' => 'ANNUAL'])
+        ->and($fees['TRANSPORT'][0])->toMatchArray(['amount' => '600.00', 'frequency' => 'MONTHLY'])
+        ->and($fees['DAYCARE']['packages'][0])->toMatchArray(['name_en' => 'After school', 'price' => '1500.00']);
+    expect(ServiceFees::totals($fees, ['CLASS', 'DAYCARE', 'TRANSPORT']))->toBe(['ANNUAL' => '24000.00', 'MONTHLY' => '2100.00']);
+    $printed = $this->actingAsUser($this->admin)->get("/api/v1/applications/{$app->id}/form")->assertOk()->getContent();
+    expect($printed)->toContain('SERVICES AND FEES')->toContain('Transportation')->toContain('2100.00');
+
+    $this->actingAsUser($this->principal)->postJson("/api/v1/applications/{$app->id}/status", ['status' => 'OFFERED'])->assertOk();
+    $student = $this->actingAsUser($this->principal)->postJson("/api/v1/applications/{$app->id}/enroll", ['class_section_id' => $this->crm['section']->id, 'start_date' => now()->addMonth()->toDateString()])
+        ->assertCreated()->json('data.student');
+    $this->actingAsUser($this->admin)->postJson('/api/v1/daycare/enrolments', ['source' => 'STUDENT', 'student_id' => $student['id'], 'application_id' => $app->id, 'package_id' => $package, 'room_id' => $room->id, 'start_date' => now()->addMonth()->toDateString()])->assertCreated();
+
+    $route = TransportRoute::query()->forceCreate($t + ['school_id' => $this->school->id, 'code' => 'R1', 'name' => 'Muroor loop']);
+    $stop = RouteStop::query()->forceCreate($t + ['route_id' => $route->id, 'sequence' => 1, 'name' => 'Muroor Road', 'pickup_time' => '07:10']);
+    $this->actingAsUser($this->admin)->putJson("/api/v1/students/{$student['id']}/transport", ['route_id' => $route->id, 'stop_id' => $stop->id, 'direction' => 'BOTH', 'academic_year_id' => $this->crm['year']->id, 'start_date' => now()->addMonth()->toDateString()])->assertCreated();
+
+    $shown = $this->actingAsUser($this->admin)->getJson("/api/v1/applications/{$app->id}")->assertOk()->json('data');
+    expect($shown['status'])->toBe('ENROLLED')->and($shown['enrol_services'])->toBe(['CLASS', 'DAYCARE', 'TRANSPORT'])
+        ->and($shown['daycare_enrolment']['package']['name_en'])->toBe('After school')->and($shown['transport']['stop']['name'])->toBe('Muroor Road');
 });

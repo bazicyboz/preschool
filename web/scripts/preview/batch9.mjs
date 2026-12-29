@@ -25,7 +25,9 @@ export const batch9 = {
       { row: 5, status: "SKIPPED", missing: [], left_out: [], note: "exists:ADM-000032", child: "Layla Omar Mansour", dob: "2023-11-02", class: "KG Blue", parent: "Omar Mansour" },
       { row: 6, status: "SKIPPED", missing: ["admission_to"], left_out: [], note: "missing", child: "Ali Hassan", dob: "2023-05-21", class: "KG Blue", parent: "Hassan Ali" },
     ] } },
-  "GET /applications/a3": { data: { ...a2, id: "a3", status: "ACCEPTED", enrol_route: "DAYCARE" } },
+  "GET /applications/a3": { data: { ...a2, id: "a3", status: "ACCEPTED", enrol_route: "CLASS", enrol_services: ["CLASS", "DAYCARE", "TRANSPORT"] } },
+  "GET /applications/a3/fees": { data: { currency: "AED", structure: "FS1 fees", CLASS: [{ name_en: "Tuition", name_ar: "الرسوم الدراسية", amount: "24000.00", frequency: "ANNUAL", mandatory: true }],
+    TRANSPORT: [], DAYCARE: { packages: [{ id: "k1", name_en: "After school", name_ar: "بعد المدرسة", billing: "MONTHLY", days_per_week: 5, price: "1500.00" }], one_off: [{ name_en: "Registration fee", name_ar: "رسوم التسجيل", amount: "500.00", frequency: "ONE_TIME", mandatory: true }] } } },
   "GET /daycare/summary": { data: { children: 34, places_left: 7, billed_this_month: "96480.00", to_collect: "6912.00", billed_month: false } },
   "GET /daycare/enrolments": page([
     en("e1", child("c1", "STU-2026-00012", "Maitha", "Al Nuaimi", "ميثاء"), packages[0], [1, 2, 3, 4, 5], toddlers, "2026-09-01", "0.00"),

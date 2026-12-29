@@ -110,7 +110,7 @@ export function OnlineAnswers({ app }: { app: Application }) {
       [o.declaration, <bdi key="de">{d.health?.declaration === "CONDITION" ? `${o.condition}: ${d.health.details ?? ""}` : o.fit}</bdi>],
       [r.daysNeeded, (d.days_needed ?? []).length ? (d.days_needed ?? []).map((n) => r.weekdays[n - 1]).join(locale === "ar" ? "، " : ", ") : "–"],
       ...(!d.confirmation && d.acknowledgement?.name ? [[o.ackName, <bdi key="k">{d.acknowledgement.name}</bdi>] as [string, React.ReactNode]] : []),
-      ...(d.confirmation ? [[o.confirmedBy, <bdi key="c">{`${d.confirmation.name} · ${f.dateTime(d.confirmation.at)}`}</bdi>] as [string, React.ReactNode]] : []),
+      ...(d.confirmation ? [[o.confirmedBy, <bdi key="c">{[d.confirmation.name, f.dateTime(d.confirmation.at)].filter(Boolean).join(" · ")}</bdi>] as [string, React.ReactNode]] : []),
     ],
   ];
   const titles = [o.child, o.parents, o.emergency, o.healthConfirm];

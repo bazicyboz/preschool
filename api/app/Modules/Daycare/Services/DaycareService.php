@@ -195,7 +195,7 @@ class DaycareService
 
             $enrolment = DaycareEnrolment::query()->create([
                 'school_id' => $room->school_id, 'student_id' => $student->id, 'package_id' => $package->id, 'room_id' => $room->id,
-                'application_id' => $data['source'] === 'APPLICATION' ? $data['application_id'] : null,
+                'application_id' => $this->applicationFor($data, $student),
                 'weekdays' => $weekdays, 'drop_off' => $data['drop_off'] ?? $package->start_time, 'pick_up' => $data['pick_up'] ?? $package->end_time,
                 'start_date' => $data['start_date'], 'status' => 'ACTIVE', 'created_by_id' => TenantContext::current()->user()?->id,
             ]);
@@ -396,6 +396,19 @@ class DaycareService
         return $student;
     }
 
+    /** The application this daycare place comes from: the one enrolled now, or, for a child it already enrolled, that one. */
+    private function applicationFor(array $data, Student $student): ?string
+    {
+        if ($data['source'] === 'APPLICATION') {
+            return $data['application_id'];
+        }
+        if ($data['source'] === 'STUDENT' && ! empty($data['application_id'])) {
+            return AdmissionApplication::query()->whereKey($data['application_id'])->where('student_id', $student->id)->value('id');
+        }
+
+        return null;
+    }
+
     private function fromApplication(array $data, ?ClassSection $section): Student
     {
         $application = AdmissionApplication::query()->findOrFail($data['application_id']);
@@ -404,7 +417,7 @@ class DaycareService
         }
 
         $student = $this->admissions->enroll($application, $section, array_filter(['start_date' => $data['start_date'], 'guardian' => $data['guardian'] ?? null]));
-        $application->forceFill(['enrol_route' => 'DAYCARE'])->save();
+        $application->forceFill(['enrol_route' => 'DAYCARE', 'enrol_services' => $application->enrol_services ?: ['DAYCARE']])->save();
 
         return $student;
     }

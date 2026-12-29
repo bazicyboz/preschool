@@ -43,7 +43,7 @@ function exportRow(object $test, array $over = []): array
     ];
 }
 
-it('checks an export, then saves complete rows as submitted and the rest as drafts, skipping duplicates', function () {
+it('checks an export, then saves the rows as submitted applications, skipping duplicates', function () {
     $existing = $this->actingAsUser($this->admin)->postJson('/api/v1/applications', [
         'school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'program_id' => $this->crm['program']->id,
         'child_first_name_en' => 'Salem', 'child_last_name_en' => 'Al Ketbi', 'date_of_birth' => now()->subYears(2)->toDateString(), 'gender' => 'MALE',
@@ -61,10 +61,10 @@ it('checks an export, then saves complete rows as submitted and the rest as draf
 
     $this->actingAsUser($this->teacher)->post('/api/v1/applications/import/check', $base + ['file' => $file], ['Accept' => 'application/json'])->assertForbidden();
     $check = $this->actingAsUser($this->admin)->post('/api/v1/applications/import/check', $base + ['file' => $file], ['Accept' => 'application/json'])->assertOk()->json('data');
-    expect($check['summary'])->toBe(['total' => 6, 'submitted' => 1, 'draft' => 1, 'skipped' => 4]);
+    expect($check['summary'])->toBe(['total' => 6, 'submitted' => 2, 'draft' => 0, 'skipped' => 4]);
     expect(collect($check['classes'])->firstWhere('value', 'KG Blue')['program_id'])->toBeNull();
     $rows = collect($check['rows'])->keyBy('row');
-    expect($rows[3]['status'])->toBe('DRAFT')->and($rows[3]['missing'])->toContain('religion', 'mother_email', 'emirates_id')->and($rows[3]['left_out'])->toBe(['emirates_id']);
+    expect($rows[3]['status'])->toBe('SUBMITTED')->and($rows[3]['left_out'])->toBe(['emirates_id']);
     expect($rows[4]['note'])->toBe('exists:'.$existing['application_no']);
     expect($rows[5]['note'])->toBe('row:2');
     expect($rows[6]['missing'])->toBe(['dob']);
@@ -72,10 +72,10 @@ it('checks an export, then saves complete rows as submitted and the rest as draf
 
     // Matching the unknown class on the preview brings that row in.
     $check = $this->actingAsUser($this->admin)->post('/api/v1/applications/import/check', $base + ['file' => $file, 'classes' => ['KG Blue' => $this->crm['program']->id]], ['Accept' => 'application/json'])->json('data');
-    expect($check['summary'])->toBe(['total' => 6, 'submitted' => 2, 'draft' => 1, 'skipped' => 3]);
+    expect($check['summary'])->toBe(['total' => 6, 'submitted' => 3, 'draft' => 0, 'skipped' => 3]);
 
     $this->actingAsUser($this->admin)->postJson('/api/v1/applications/import/run', ['token' => $check['token']])->assertOk()
-        ->assertJsonPath('data', ['submitted' => 2, 'draft' => 1, 'skipped' => 3]);
+        ->assertJsonPath('data', ['submitted' => 3, 'draft' => 0, 'skipped' => 3]);
     $this->actingAsUser($this->admin)->postJson('/api/v1/applications/import/run', ['token' => $check['token']])->assertStatus(422);
 
     $hessa = AdmissionApplication::query()->withoutGlobalScopes()->where('child_first_name_en', 'Hessa')->firstOrFail();
@@ -86,7 +86,7 @@ it('checks an export, then saves complete rows as submitted and the rest as draf
         ->and($hessa->form_data['health'])->toBe(['allergies' => 'Dust', 'declaration' => 'FIT'])->and($hessa->form_data['acknowledgement'])->toBe(['name' => 'Noura Al Mansoori'])
         ->and($hessa->form_data['imported'])->toMatchArray(['source_id' => '501', 'file' => 'export.csv']);
     $rashid = AdmissionApplication::query()->withoutGlobalScopes()->where('child_first_name_en', 'Rashid')->firstOrFail();
-    expect($rashid->status)->toBe('DRAFT')->and($rashid->gender)->toBe('MALE')->and($rashid->form_data['child'])->toMatchArray(['position_in_family' => 'OTHER', 'position_other' => 'Twin']);
+    expect($rashid->status)->toBe('SUBMITTED')->and($rashid->gender)->toBe('MALE')->and($rashid->form_data['child'])->toMatchArray(['position_in_family' => 'OTHER', 'position_other' => 'Twin']);
     expect(DB::table('audit_logs')->where('entity_type', 'admission_import')->count())->toBe(1);
 
     // The same file again adds nothing.

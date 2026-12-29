@@ -23,6 +23,8 @@ export type Application = {
   family_id: string | null;
   student_id: string | null;
   enrol_route?: "CLASS" | "DAYCARE" | null;
+  enrol_services?: Service[] | null;
+  transport?: { id: string; direction: string; start_date: string; route?: { id: string; code: string; name: string }; stop?: { id: string; name: string; pickup_time: string | null; drop_time: string | null } } | null;
   daycare_enrolment?: { id: string; weekdays: number[]; start_date: string; package?: { name_en: string; name_ar: string | null }; room?: { name_en: string; name_ar: string | null } } | null;
   child_first_name_en: string | null;
   child_last_name_en: string | null;
@@ -205,3 +207,24 @@ export const TRIP_TONE: Record<string, Tone> = { SCHEDULED: "grey", IN_PROGRESS:
 export type Conversation = { id: string; student_id: string; subject: string; last_message_at: string | null; unread: number; student?: { id: string; first_name_en: string; last_name_en: string | null; first_name_ar: string | null } | null };
 export type ChatMessage = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; sender?: { id: string; first_name: string; last_name: string | null } | null };
 export type Announcement = { id: string; school_id: string | null; title_en: string; title_ar: string | null; body_en: string; body_ar: string | null; channels: string[]; publish_at: string | null; expires_at: string | null; is_pinned: boolean; created_at: string; audiences?: { id: string; audience_type: string; target_id: string | null }[] };
+
+export type Service = "CLASS" | "DAYCARE" | "TRANSPORT";
+export type FeeLine = { name_en: string; name_ar: string | null; amount: string; frequency: string; mandatory?: boolean };
+export type ServiceFees = {
+  currency: string; structure: string | null; CLASS: FeeLine[]; TRANSPORT: FeeLine[];
+  DAYCARE: { packages: { id: string; name_en: string; name_ar: string | null; billing: string; days_per_week: number | null; price: string }[]; one_off: FeeLine[] };
+};
+const FREQ_ORDER = ["ONE_TIME", "ANNUAL", "TERM", "MONTHLY", "PER_DAY", "PER_HOUR"];
+/** Totals by how often they are charged; a daycare package counts only when the branch has one. Mirrors ServiceFees::totals. */
+export function serviceTotals(fees: ServiceFees, services: Service[]): [string, number][] {
+  const lines: { amount: string; frequency: string }[] = [];
+  if (services.includes("CLASS")) lines.push(...fees.CLASS.filter((l) => l.mandatory !== false));
+  if (services.includes("TRANSPORT")) lines.push(...fees.TRANSPORT.filter((l) => l.mandatory !== false));
+  if (services.includes("DAYCARE")) {
+    lines.push(...fees.DAYCARE.one_off);
+    if (fees.DAYCARE.packages.length === 1) lines.push({ amount: fees.DAYCARE.packages[0].price, frequency: fees.DAYCARE.packages[0].billing });
+  }
+  const sum = new Map<string, number>();
+  for (const l of lines) sum.set(l.frequency, (sum.get(l.frequency) ?? 0) + Math.round(Number(l.amount) * 100));
+  return [...sum.entries()].filter(([, v]) => v > 0).sort((x, y) => FREQ_ORDER.indexOf(x[0]) - FREQ_ORDER.indexOf(y[0])).map(([k, v]) => [k, v / 100]);
+}

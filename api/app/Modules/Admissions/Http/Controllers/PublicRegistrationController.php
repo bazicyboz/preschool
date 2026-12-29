@@ -54,7 +54,7 @@ class PublicRegistrationController
             $data = $request->validate($this->rules($form->tenant_id));
             $photo = $request->file('photo')?->store('registration-photos', 'local');
             $answers = RegistrationAnswers::attributes($data, $photo);
-            $answers['form_data']['confirmation'] = ['name' => $data['signed_name'], 'at' => now()->toIso8601String(), 'version' => self::CONSENT_VERSION, 'ip' => $request->ip(), 'locale' => $data['locale'] ?? 'en'];
+            $answers['form_data']['confirmation'] = ['name' => $data['signed_name'] ?? null, 'at' => now()->toIso8601String(), 'version' => self::CONSENT_VERSION, 'ip' => $request->ip(), 'locale' => $data['locale'] ?? 'en'];
 
             $application = $this->admissions->create($answers + [
                 'school_id' => $form->school_id,
@@ -80,7 +80,7 @@ class PublicRegistrationController
     {
         return RegistrationAnswers::rules($tenant, true) + [
             'confirm' => ['accepted'],
-            'signed_name' => ['required', 'string', 'max:150'],
+            'signed_name' => ['nullable', 'string', 'max:150'],
             'consent_version' => ['required', Rule::in([self::CONSENT_VERSION])],
             'locale' => ['nullable', Rule::in(['en', 'ar'])],
             'channel' => ['nullable', Rule::in(self::CHANNELS)],
