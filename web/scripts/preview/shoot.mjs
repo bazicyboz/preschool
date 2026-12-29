@@ -40,6 +40,15 @@ for (const lang of ["en", "ar"]) {
 await page.goto("http://localhost:4173/en/applications/", { waitUntil: "networkidle" });
 await page.waitForTimeout(300);
 await page.screenshot({ path: "screenshots/b9-en-applications.png", fullPage: true });
+for (const lang of ["en", "ar"]) {
+  await page.goto(`http://localhost:4173/${lang}/applications/import/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `screenshots/b10-${lang}-upload.png`, fullPage: true });
+  await page.setInputFiles('input[type="file"]', { name: "export.csv", mimeType: "text/csv", buffer: Buffer.from("id,full_name,dob\n") });
+  await page.waitForSelector("table");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `screenshots/b10-${lang}-upload-check.png`, fullPage: true });
+}
 await page.goto("http://localhost:4173/en/users/", { waitUntil: "networkidle" });
 await page.getByRole("tab", { name: "Roles" }).click();
 await page.waitForSelector("text=Enquiries and leads");

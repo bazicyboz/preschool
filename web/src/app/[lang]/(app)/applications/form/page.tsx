@@ -43,7 +43,7 @@ export default function ApplicationFormPage() {
         "child.position": d.child?.position_in_family, "child.position_other": d.child?.position_other,
         program_id: x.program_id, preferred_start_date: x.preferred_start_date?.slice(0, 10),
         ...Object.fromEntries((["father", "mother"] as const).flatMap((who) => (["name", "nationality", "occupation", "phone", "email"] as const).map((k) => [`${who}.${k}`, d[who]?.[k]]))),
-        home_address: d.home_address,
+        home_address: d.home_address, home_phone: d.home_phone,
         ...Object.fromEntries([0, 1].flatMap((n) => (["name", "phone", "relation"] as const).map((k) => [`emergency.${n}.${k}`, d.emergency_contacts?.[n]?.[k]]))),
         acknowledgement_name: d.acknowledgement?.name ?? d.confirmation?.name,
         allergies: d.health?.allergies, health: d.health?.declaration, health_details: d.health?.details, days_needed: (d.days_needed ?? []).join(","),
@@ -172,6 +172,7 @@ export default function ApplicationFormPage() {
           </div>
         ))}
         {input("home_address", r.address, { wide: true })}
+        {input("home_phone", t.m.admissions.homePhone, { type: "tel", dir: "ltr" })}
       </>)}
       {section(a.emergencyData, <>
         {[0, 1].map((n) => (

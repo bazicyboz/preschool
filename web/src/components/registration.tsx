@@ -103,7 +103,7 @@ export function OnlineAnswers({ app }: { app: Application }) {
       [o.passport, d.child?.passport_last_4 ? <span key="p" dir="ltr">•••• {d.child.passport_last_4}</span> : "–"],
       [o.position, d.child?.position_in_family ? `${r.positions[d.child.position_in_family] ?? d.child.position_in_family}${d.child.position_other ? ` (${d.child.position_other})` : ""}` : "–"],
     ],
-    [[o.father, <bdi key="f">{parent(d.father)}</bdi>], [o.mother, <bdi key="mo">{parent(d.mother)}</bdi>], [o.address, <bdi key="a">{d.home_address || "–"}</bdi>]],
+    [[o.father, <bdi key="f">{parent(d.father)}</bdi>], [o.mother, <bdi key="mo">{parent(d.mother)}</bdi>], [o.address, <bdi key="a">{d.home_address || "–"}</bdi>], ...(d.home_phone ? [[t.m.admissions.homePhone, <span key="hp" dir="ltr">{d.home_phone}</span>] as [string, React.ReactNode]] : [])],
     (d.emergency_contacts ?? []).map((c, i) => [`${i + 1}`, <bdi key={i}>{`${c.name} (${c.relation}) · `}<span dir="ltr">{c.phone}</span></bdi>]),
     [
       [o.allergies, <bdi key="al">{d.health?.allergies || "–"}</bdi>],
@@ -132,7 +132,7 @@ export function OnlineAnswers({ app }: { app: Application }) {
           </dl>
         </section>
       ))}
-      {app.source === "ONLINE_FORM" && <p className="mt-2 text-xs text-[#6b6985]">{o.enrollNote}</p>}
+      {(d.father || d.mother) && <p className="mt-2 text-xs text-[#6b6985]">{o.enrollNote}</p>}
     </div>
   );
 }

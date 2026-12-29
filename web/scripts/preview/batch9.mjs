@@ -16,6 +16,15 @@ import { batch7 } from "./batch7.mjs";
 
 const a2 = batch7["GET /applications/a2"].data;
 export const batch9 = {
+  "POST /applications/import/check": { data: { token: "t".repeat(40), error: null, summary: { total: 5, submitted: 2, draft: 1, skipped: 2 },
+    classes: [{ value: "FS1", rows: 3, program_id: "p1" }, { value: "KG Blue", rows: 2, program_id: null }],
+    rows: [
+      { row: 2, status: "SUBMITTED", missing: [], left_out: [], note: null, child: "Hessa Khalid Al Mansoori", dob: "2023-03-14", class: "FS1", parent: "Khalid Al Mansoori" },
+      { row: 3, status: "DRAFT", missing: ["religion", "mother_email"], left_out: ["emirates_id"], note: null, child: "Rashid Saeed", dob: "2024-01-09", class: "FS1", parent: "Saeed Ali" },
+      { row: 4, status: "SUBMITTED", missing: [], left_out: [], note: null, child: "Mona Yousef", dob: "2022-11-30", class: "FS1", parent: "Yousef Omar" },
+      { row: 5, status: "SKIPPED", missing: [], left_out: [], note: "exists:ADM-000032", child: "Layla Omar Mansour", dob: "2023-11-02", class: "KG Blue", parent: "Omar Mansour" },
+      { row: 6, status: "SKIPPED", missing: ["admission_to"], left_out: [], note: "missing", child: "Ali Hassan", dob: "2023-05-21", class: "KG Blue", parent: "Hassan Ali" },
+    ] } },
   "GET /applications/a3": { data: { ...a2, id: "a3", status: "ACCEPTED", enrol_route: "DAYCARE" } },
   "GET /daycare/summary": { data: { children: 34, places_left: 7, billed_this_month: "96480.00", to_collect: "6912.00", billed_month: false } },
   "GET /daycare/enrolments": page([

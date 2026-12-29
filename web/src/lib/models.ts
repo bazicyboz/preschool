@@ -9,6 +9,8 @@ export type OnlineAnswers = {
   health?: { allergies?: string; declaration?: string; details?: string };
   confirmation?: { name: string; at: string };
   acknowledgement?: { name: string } | null;
+  home_phone?: string | null;
+  imported?: { source_id?: string; submitted_at?: string; file?: string; row?: number } | null;
   days_needed?: number[];
 };
 export type Application = {

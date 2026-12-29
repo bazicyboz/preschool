@@ -85,7 +85,7 @@ function RegisterForm() {
       { k: `${who}.occupation`, label: r.occupation },
       { k: `${who}.phone`, label: r.mobile, type: "tel", req: true, dir: "ltr" as const, ph: "05X XXX XXXX" },
       { k: `${who}.email`, label: r.email, type: "email", req: true, dir: "ltr" as const },
-    ] })).concat([{ title: r.home, fields: [{ k: "home_address", label: r.address, wide: true }] }]) },
+    ] })).concat([{ title: r.home, fields: [{ k: "home_address", label: r.address, wide: true }, { k: "home_phone", label: r.homePhone, type: "tel", dir: "ltr" as const }] }]) },
     { groups: [0, 1].map((n) => ({ title: n === 0 ? r.contact1 : r.contact2, fields: [
       { k: `emergency.${n}.name`, label: r.name, req: n === 0 || !!v[`emergency.${n}.phone`] },
       { k: `emergency.${n}.phone`, label: r.mobile, type: "tel", dir: "ltr" as const, req: n === 0 || !!v[`emergency.${n}.name`] },

@@ -38,6 +38,7 @@ export default function ApplicationsPage() {
       <PageHeader title={m.admissions.title} lead={m.admissions.lead} action={
         <div className="flex flex-wrap gap-2">
           {can("admissions.registration_form.read") && <button type="button" onClick={() => setForms(true)} className={secondary}>{m.onlineForm.button}</button>}
+          {can("admissions.application.create") && <Link href={`/${locale}/applications/import`} className={secondary}>{m.appImport.button}</Link>}
           {can("admissions.application.create") && <Link href={`/${locale}/applications/form`} className={primary}>+ {m.admissions.newApplication}</Link>}
         </div>
       } />
@@ -55,7 +56,7 @@ export default function ApplicationsPage() {
         onRow={(a) => router.push(`/${locale}/applications/view?id=${a.id}`)}
         columns={[
           { label: "#", cell: (a) => <span className="font-medium tabular-nums" dir="ltr">{a.application_no}</span> },
-          { label: m.admissions.child, cell: (a) => <span className="flex flex-wrap items-center gap-2"><bdi className="font-semibold">{f.name(`${a.child_first_name_en ?? ""} ${a.child_last_name_en ?? ""}`.trim(), [a.child_first_name_ar, a.child_last_name_ar].filter(Boolean).join(" "))}</bdi>{a.source === "ONLINE_FORM" && <Pill label={m.onlineForm.badge} tone="blue" />}</span> },
+          { label: m.admissions.child, cell: (a) => <span className="flex flex-wrap items-center gap-2"><bdi className="font-semibold">{f.name(`${a.child_first_name_en ?? ""} ${a.child_last_name_en ?? ""}`.trim(), [a.child_first_name_ar, a.child_last_name_ar].filter(Boolean).join(" "))}</bdi>{a.source === "ONLINE_FORM" && <Pill label={m.onlineForm.badge} tone="blue" />}{a.source === "IMPORT" && <Pill label={m.admissions.uploadedBadge} tone="grey" />}</span> },
           { label: m.common.program, cell: (a) => (a.program ? f.name(a.program.name_en, a.program.name_ar) : "") },
           { label: m.admissions.startDate, cell: (a) => f.date(a.preferred_start_date) },
           { label: m.admissions.applied, cell: (a) => f.date(a.submitted_at ?? a.created_at) },
