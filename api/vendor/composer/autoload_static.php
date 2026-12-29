@@ -581,6 +581,7 @@ class ComposerStaticInit144d0a89f985abcc04a69d710660faec
         'App\\Modules\\Admissions\\Services\\AdmissionService' => __DIR__ . '/../..' . '/app/Modules/Admissions/Services/AdmissionService.php',
         'App\\Modules\\Admissions\\Services\\ApplicationImport' => __DIR__ . '/../..' . '/app/Modules/Admissions/Services/ApplicationImport.php',
         'App\\Modules\\Admissions\\Services\\RegistrationAnswers' => __DIR__ . '/../..' . '/app/Modules/Admissions/Services/RegistrationAnswers.php',
+        'App\\Modules\\Admissions\\Services\\ServiceFees' => __DIR__ . '/../..' . '/app/Modules/Admissions/Services/ServiceFees.php',
         'App\\Modules\\Attendance\\Http\\Controllers\\AttendanceController' => __DIR__ . '/../..' . '/app/Modules/Attendance/Http/Controllers/AttendanceController.php',
         'App\\Modules\\Attendance\\Models\\StaffAttendance' => __DIR__ . '/../..' . '/app/Modules/Attendance/Models/StaffAttendance.php',
         'App\\Modules\\Attendance\\Models\\StudentAttendance' => __DIR__ . '/../..' . '/app/Modules/Attendance/Models/StudentAttendance.php',

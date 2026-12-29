@@ -29,6 +29,7 @@ return array(
     'App\\Modules\\Admissions\\Services\\AdmissionService' => $baseDir . '/app/Modules/Admissions/Services/AdmissionService.php',
     'App\\Modules\\Admissions\\Services\\ApplicationImport' => $baseDir . '/app/Modules/Admissions/Services/ApplicationImport.php',
     'App\\Modules\\Admissions\\Services\\RegistrationAnswers' => $baseDir . '/app/Modules/Admissions/Services/RegistrationAnswers.php',
+    'App\\Modules\\Admissions\\Services\\ServiceFees' => $baseDir . '/app/Modules/Admissions/Services/ServiceFees.php',
     'App\\Modules\\Attendance\\Http\\Controllers\\AttendanceController' => $baseDir . '/app/Modules/Attendance/Http/Controllers/AttendanceController.php',
     'App\\Modules\\Attendance\\Models\\StaffAttendance' => $baseDir . '/app/Modules/Attendance/Models/StaffAttendance.php',
     'App\\Modules\\Attendance\\Models\\StudentAttendance' => $baseDir . '/app/Modules/Attendance/Models/StudentAttendance.php',

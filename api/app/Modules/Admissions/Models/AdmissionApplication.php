@@ -34,12 +34,14 @@ class AdmissionApplication extends Model
     public const ENUMS = [
         'gender' => ['MALE', 'FEMALE'],
         'enrol_route' => ['CLASS', 'DAYCARE'],
+        'enrol_services' => ['CLASS', 'DAYCARE', 'TRANSPORT'],
         'status' => ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'ASSESSMENT_SCHEDULED', 'OFFERED', 'ACCEPTED', 'WAITLISTED', 'REJECTED', 'WITHDRAWN', 'ENROLLED'],
     ];
 
     protected function casts(): array
     {
         return [
+            'enrol_services' => 'array',
             'date_of_birth' => 'date:Y-m-d',
             'preferred_start_date' => 'date:Y-m-d',
             'submitted_at' => 'datetime',

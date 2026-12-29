@@ -98,8 +98,7 @@ class ApplicationImport
         $notes = [
             'Put one child on each row of the Applications sheet, from row 2. Row 1 keeps the column names.',
             'The Example sheet shows a made-up row. It is never imported.',
-            'Required: full_name, dob, gender and admission_to. Rows without these are skipped.',
-            'Rows missing religion, mother tongue, Emirates ID, passport, position in family, the acknowledgement name or either parent\'s name, nationality, phone or email are saved as drafts.',
+            'Needed: full_name, dob, gender and admission_to. Rows without these are skipped. Every other column is optional.',
             'Dates: YYYY-MM-DD, DD/MM/YYYY or an Excel date. Gender: Male or Female (Boy or Girl works too).',
             'Nationality: the country name (United Arab Emirates), the nationality (Emirati) or the 2-letter code (AE).',
             'admission_to: the class name as it shows in Settings. You can match other names on the preview.',

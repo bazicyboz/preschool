@@ -235,19 +235,17 @@ class AdmissionService
     }
 
     /** The family and both parents as given on the online registration form. */
-    /** Online, staff-entered and uploaded applications carry the parents in the form answers. */
+    /** Online, staff-entered and uploaded applications carry the parents, if any, in the form answers. */
     private function hasFormParents(AdmissionApplication $application): bool
     {
-        return ! empty($application->form_data['father']) || ! empty($application->form_data['mother']);
+        return ! empty($application->form_data['child']) || ! empty($application->form_data['father']) || ! empty($application->form_data['mother']);
     }
 
     private function familyFromForm(AdmissionApplication $application): Family
     {
         $form = $application->form_data ?? [];
+        // Parents are optional on the form; without a name and phone the family starts empty and staff add them on the student.
         $parents = $this->parentsFromForm($application);
-        if (! $parents) {
-            throw ValidationException::withMessages(['guardian' => ['Give the parent\'s name and phone number to create the family.']]);
-        }
         $family = Family::query()->create([
             'family_no' => $this->numbers->next('family'),
             'name' => trim(($application->child_last_name_en ?: $application->child_first_name_en).' family'),

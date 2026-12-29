@@ -7,9 +7,11 @@ use App\Modules\Admissions\Models\AdmissionApplication;
 use App\Modules\Admissions\Models\AdmissionAssessment;
 use App\Modules\Admissions\Services\AdmissionService;
 use App\Modules\Admissions\Services\RegistrationAnswers;
+use App\Modules\Admissions\Services\ServiceFees;
 use App\Modules\Daycare\Models\DaycareEnrolment;
 use App\Modules\Iam\Models\User;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Transport\Models\StudentTransport;
 use App\Support\Audit\AuditLogger;
 use App\Support\Http\ApiController;
 use App\Support\Http\ModelResource;
@@ -51,6 +53,7 @@ class ApplicationController extends ApiController
         $data = $request->validate($this->rules() + [
             'lead_child_id' => ['nullable', 'uuid', Rule::exists('lead_children', 'id')->where('tenant_id', TenantContext::current()->id())],
             'status' => ['nullable', Rule::in(['DRAFT', 'SUBMITTED'])],
+            ...self::servicesRules(),
         ]);
         $this->ensureSchool($data['school_id']);
 
@@ -70,7 +73,7 @@ class ApplicationController extends ApiController
         $photo = $request->file('photo')?->store('registration-photos', 'local');
         $application = $this->admissions->create(RegistrationAnswers::attributes($data, $photo) + [
             'school_id' => $data['school_id'], 'academic_year_id' => $data['academic_year_id'], 'status' => $data['status'] ?? 'SUBMITTED', 'source' => 'STAFF',
-        ]);
+        ] + self::services($data));
 
         return (new ModelResource($this->load($application)))->response()->setStatusCode(201);
     }
@@ -82,10 +85,10 @@ class ApplicationController extends ApiController
         if (! in_array($application->status, [...self::EDITABLE, 'OFFERED', 'ACCEPTED'], true)) {
             throw ValidationException::withMessages(['status' => ['This application can no longer be edited.']]);
         }
-        $data = $request->validate(RegistrationAnswers::rules(TenantContext::current()->id(), false, $application->status !== 'DRAFT', $application));
+        $data = $request->validate(RegistrationAnswers::rules(TenantContext::current()->id(), false, $application->status !== 'DRAFT', $application) + self::servicesRules());
         $photo = $request->file('photo')?->store('registration-photos', 'local');
         $old = $application->form_data['child']['photo_path'] ?? null;
-        $application->fill(RegistrationAnswers::attributes($data, $photo, $application))->save();
+        $application->fill(RegistrationAnswers::attributes($data, $photo, $application) + self::services($data))->save();
         if ($photo && $old && str_starts_with($old, 'registration-photos/')) {
             Storage::disk('local')->delete($old);
         }
@@ -196,7 +199,7 @@ class ApplicationController extends ApiController
         ]);
         $section = ClassSection::query()->findOrFail($data['class_section_id']);
         $student = $this->admissions->enroll($application, $section, $data);
-        $application->forceFill(['enrol_route' => 'CLASS'])->save();
+        $application->forceFill(['enrol_route' => 'CLASS', 'enrol_services' => $application->enrol_services ?: ['CLASS']])->save();
 
         return response()->json([
             'data' => [
@@ -206,15 +209,35 @@ class ApplicationController extends ApiController
         ], 201);
     }
 
-    /** POST /applications/{id}/route {route}: a nursery class or daycare, chosen before enrolment. */
+    /** GET /applications/{id}/fees: the fee set for each service the child can enrol in. */
+    public function fees(AdmissionApplication $application, ServiceFees $fees): JsonResponse
+    {
+        $this->authorizeApplication($application);
+
+        return response()->json(['data' => $fees->for($application)]);
+    }
+
+    /**
+     * POST /applications/{id}/route {services: [CLASS, DAYCARE, TRANSPORT]}: what
+     * the child enrols in, chosen before enrolment. A class or daycare is
+     * needed; transport comes on top. {route} alone still picks one of the two.
+     */
     public function route(Request $request, AdmissionApplication $application): ModelResource
     {
         $this->authorizeApplication($application);
-        $data = $request->validate(['route' => ['required', Rule::in(AdmissionApplication::ENUMS['enrol_route'])]]);
+        $data = $request->validate([
+            'route' => ['required_without:services', 'nullable', Rule::in(AdmissionApplication::ENUMS['enrol_route'])],
+            'services' => ['required_without:route', 'array', 'max:3'],
+            'services.*' => ['distinct', Rule::in(AdmissionApplication::ENUMS['enrol_services'])],
+        ]);
         if (in_array($application->status, ['ENROLLED', 'REJECTED', 'WITHDRAWN'], true)) {
             throw ValidationException::withMessages(['route' => ['This application is closed.']]);
         }
-        $application->forceFill(['enrol_route' => $data['route']])->save();
+        $services = array_values(array_intersect(AdmissionApplication::ENUMS['enrol_services'], $data['services'] ?? [$data['route']]));
+        if (! array_intersect($services, ['CLASS', 'DAYCARE'])) {
+            throw ValidationException::withMessages(['services' => ['Choose a class or daycare. Transport is added to one of them.']]);
+        }
+        $application->forceFill(['enrol_services' => $services, 'enrol_route' => in_array('CLASS', $services, true) ? 'CLASS' : 'DAYCARE'])->save();
 
         return new ModelResource($this->load($application));
     }
@@ -259,6 +282,8 @@ class ApplicationController extends ApiController
             'photo' => $image($application->form_data['child']['photo_path'] ?? null, 'registration-photos/'),
             'daycare' => DaycareEnrolment::query()->where('application_id', $application->id)->first(['weekdays']),
             'daysNeeded' => $application->form_data['days_needed'] ?? null,
+            'services' => $application->enrol_services ?? [],
+            'fees' => $application->enrol_services ? app(ServiceFees::class)->for($application) : null,
         ])->render();
 
         if ($full && $digits !== '') {
@@ -292,12 +317,36 @@ class ApplicationController extends ApiController
         return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, max-age=300']);
     }
 
+    /** @return array<string, array<int, mixed>> */
+    private static function servicesRules(): array
+    {
+        return ['enrol_services' => ['nullable', 'array', 'max:3'], 'enrol_services.*' => ['distinct', Rule::in(AdmissionApplication::ENUMS['enrol_services'])]];
+    }
+
+    /** The services picked on the staff form, with the route kept in step. */
+    private static function services(array $data): array
+    {
+        if (! array_key_exists('enrol_services', $data)) {
+            return [];
+        }
+        $services = array_values(array_intersect(AdmissionApplication::ENUMS['enrol_services'], $data['enrol_services'] ?? []));
+        if ($services && ! array_intersect($services, ['CLASS', 'DAYCARE'])) {
+            throw ValidationException::withMessages(['enrol_services' => ['Choose a class or daycare. Transport is added to one of them.']]);
+        }
+
+        return ['enrol_services' => $services ?: null, 'enrol_route' => $services ? (in_array('CLASS', $services, true) ? 'CLASS' : 'DAYCARE') : null];
+    }
+
     private function load(AdmissionApplication $application): AdmissionApplication
     {
         $application->load(['program', 'school:id,code,name_en,name_ar', 'statusHistory', 'assessments']);
         $daycare = DaycareEnrolment::query()->where('application_id', $application->id)->with(['package:id,name_en,name_ar', 'room:id,name_en,name_ar'])->first(['id', 'package_id', 'room_id', 'weekdays', 'start_date']);
 
-        return $application->setRelation('daycare_enrolment', $daycare);
+        $transport = $application->student_id
+            ? StudentTransport::query()->where('student_id', $application->student_id)->whereNull('end_date')->with(['route:id,code,name', 'stop:id,name,pickup_time,drop_time'])->first()
+            : null;
+
+        return $application->setRelation('daycare_enrolment', $daycare)->setRelation('transport', $transport);
     }
 
     private function authorizeApplication(AdmissionApplication $application): void
