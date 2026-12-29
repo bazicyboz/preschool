@@ -65,7 +65,7 @@ export default function ApplicationImportPage() {
       if (kind === "missing") return x.needs.replace("{cols}", cols(r.missing));
       return x.bad;
     }
-    return [r.missing.length ? x.missing.replace("{cols}", cols(r.missing)) : "", r.left_out.length ? x.leftOut.replace("{cols}", cols(r.left_out)) : ""].filter(Boolean).join(" ");
+    return [r.missing.length ? x.missing.replace("{cols}", cols(r.missing)) : "", r.left_out.length ? x.leftOut.replace("{cols}", cols(r.left_out)) : ""].filter(Boolean).join(" · ");
   };
   const skipped = () => {
     if (!check) return;
