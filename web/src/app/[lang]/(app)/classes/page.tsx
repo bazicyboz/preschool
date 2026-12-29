@@ -19,6 +19,13 @@ export default function ClassesPage() {
   const [open, setOpen] = useState<ClassSection | null>(null);
   const [roster, setRoster] = useState<RosterChild[] | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<ClassSection | null>(null);
+  const [drawerError, setDrawerError] = useState<string | null>(null);
+  const remove = (cls: ClassSection) => {
+    if (!window.confirm(c.deleteConfirm.replace("{name}", cls.name))) return;
+    setDrawerError(null);
+    api(`/class-sections/${cls.id}`, { method: "DELETE" }).then(() => { setOpen(null); setReload((n) => n + 1); }).catch((e) => setDrawerError(errorText(e, m.common.failed)));
+  };
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -55,7 +62,14 @@ export default function ClassesPage() {
         ]}
       />
       {open && (
-        <Drawer title={open.name} onClose={() => setOpen(null)}>
+        <Drawer title={open.name} onClose={() => { setOpen(null); setDrawerError(null); }}>
+          {(can("academics.class.update") || can("academics.class.delete")) && (
+            <div className="flex gap-2">
+              {can("academics.class.update") && <button type="button" onClick={() => { setEditing(open); setOpen(null); }} className={secondary}>{c.edit}</button>}
+              {can("academics.class.delete") && <button type="button" onClick={() => remove(open)} className={`${quiet} text-[#c0264a]`}>{c.delete}</button>}
+            </div>
+          )}
+          <Notice error={drawerError} />
           <p className="text-sm text-[#6b6985]">{c.roster} · <span dir="ltr">{roster?.length ?? "…"} / {open.capacity}</span></p>
           <ul className="flex flex-col gap-1.5">
             {roster?.map((child) => (
@@ -70,11 +84,15 @@ export default function ClassesPage() {
         </Drawer>
       )}
       {adding && <AddClass onClose={() => setAdding(false)} onAdded={() => { setAdding(false); setReload((n) => n + 1); }} />}
+      {editing && <AddClass initial={editing} onClose={() => setEditing(null)} onAdded={() => { setEditing(null); setReload((n) => n + 1); }} />}
     </div>
   );
 }
 
-function AddClass({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+type StaffRow = { id: string; first_name_en: string; last_name_en: string | null };
+type Fee = { service: string; ref_id: string; monthly: string | null; yearly: string | null };
+
+function AddClass({ onClose, onAdded, initial }: { onClose: () => void; onAdded: () => void; initial?: ClassSection }) {
   const { t, me, can } = useSession();
   const m = t.m;
   const f = useFormat();
@@ -83,7 +101,14 @@ function AddClass({ onClose, onAdded }: { onClose: () => void; onAdded: () => vo
   const programs = [...loaded, ...added.filter((a) => !loaded.some((p) => p.id === a.id))];
   const [newProgram, setNewProgram] = useState<{ code: string; name_en: string; name_ar: string; min_age_months: string; max_age_months: string } | null>(null);
   const years = useLookup<Year>("/academic-years?sort=-start_date");
-  const [form, setForm] = useState({ school_id: me?.schools[0]?.id ?? "", academic_year_id: "", program_id: "", name: "", room: "", capacity: "20", session_type: "FULL_DAY" });
+  const [form, setForm] = useState(initial
+    ? { school_id: initial.school_id, academic_year_id: initial.academic_year_id, program_id: initial.program_id, name: initial.name, room: initial.room ?? "", capacity: String(initial.capacity), session_type: initial.session_type ?? "FULL_DAY" }
+    : { school_id: me?.schools[0]?.id ?? "", academic_year_id: "", program_id: "", name: "", room: "", capacity: "20", session_type: "FULL_DAY" });
+  const [active, setActive] = useState(initial?.is_active ?? true);
+  const staff = useLookup<StaffRow>(initial && can("academics.class.update") ? "/staff?filter[status]=ACTIVE&per_page=100" : null);
+  const [teachers, setTeachers] = useState<string[]>((initial?.teachers ?? []).map((x) => x.staff_id));
+  const [fee, setFee] = useState<{ monthly: string; yearly: string } | null>(null);
+  const canFee = can("finance.fee_structure.update");
   const [error, setError] = useState<string | null>(null);
   const year = form.academic_year_id || years.find((y) => y.is_current)?.id || years[0]?.id || "";
   const addProgram = () => {
@@ -94,27 +119,42 @@ function AddClass({ onClose, onAdded }: { onClose: () => void; onAdded: () => vo
       .then((r) => { setAdded((a) => [...a, r.data]); setForm((x) => ({ ...x, program_id: r.data.id })); setNewProgram(null); })
       .catch((e) => setError(errorText(e, t.m.common.failed)));
   };
-  const save = () => {
+  useEffect(() => {
+    if (!initial || !canFee) return;
+    api<{ data: { CLASS: Fee[] } }>(`/service-fees?school_id=${initial.school_id}&academic_year_id=${initial.academic_year_id}`)
+      .then((r) => { const row = r.data.CLASS.find((x) => x.ref_id === initial.program_id); setFee({ monthly: row?.monthly ? String(Number(row.monthly)) : "", yearly: row?.yearly ? String(Number(row.yearly)) : "" }); })
+      .catch(() => setFee(null));
+  }, [initial, canFee]);
+  const save = async () => {
     setError(null);
-    api("/class-sections", { method: "POST", body: JSON.stringify({ ...form, academic_year_id: year, capacity: Number(form.capacity), room: form.room || null }) })
-      .then(onAdded)
-      .catch((e) => setError(errorText(e, t.m.common.failed)));
+    try {
+      if (!initial) {
+        await api("/class-sections", { method: "POST", body: JSON.stringify({ ...form, academic_year_id: year, capacity: Number(form.capacity), room: form.room || null }) });
+      } else {
+        await api(`/class-sections/${initial.id}`, { method: "PATCH", body: JSON.stringify({ name: form.name, program_id: form.program_id, capacity: Number(form.capacity), room: form.room || null, session_type: form.session_type, is_active: active }) });
+        await api(`/class-sections/${initial.id}/teachers`, { method: "PUT", body: JSON.stringify({ teachers: teachers.map((id, i) => ({ staff_id: id, role: i === 0 ? "LEAD" : "ASSISTANT" })) }) });
+        if (fee && canFee) await api("/service-fees", { method: "PUT", body: JSON.stringify({ school_id: initial.school_id, academic_year_id: initial.academic_year_id, fees: [{ service: "CLASS", ref_id: form.program_id, monthly: fee.monthly || null, yearly: fee.yearly || null }] }) });
+      }
+      onAdded();
+    } catch (e) {
+      setError(errorText(e, t.m.common.failed));
+    }
   };
   return (
-    <Drawer title={`${m.common.add} ${m.common.class.toLowerCase()}`} onClose={onClose}>
+    <Drawer title={initial ? m.classes.editTitle.replace("{name}", initial.name) : `${m.common.add} ${m.common.class.toLowerCase()}`} onClose={onClose}>
       <Label text={m.common.name}><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="FS1 A" className={field} /></Label>
-      {(me?.schools.length ?? 0) > 1 && (
+      {!initial && (me?.schools.length ?? 0) > 1 && (
         <Label text={m.common.branch}>
           <select value={form.school_id} onChange={(e) => setForm({ ...form, school_id: e.target.value })} className={field}>
             {me!.schools.map((s) => <option key={s.id} value={s.id}>{f.name(s.name_en, s.name_ar)}</option>)}
           </select>
         </Label>
       )}
-      <Label text={m.common.year}>
+      {!initial && <Label text={m.common.year}>
         <select value={year} onChange={(e) => setForm({ ...form, academic_year_id: e.target.value })} className={field}>
           {years.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
         </select>
-      </Label>
+      </Label>}
       <Label text={m.common.program}>
         <select value={newProgram ? "__new" : form.program_id} onChange={(e) => (e.target.value === "__new" ? setNewProgram({ code: "", name_en: "", name_ar: "", min_age_months: "", max_age_months: "" }) : (setNewProgram(null), setForm({ ...form, program_id: e.target.value })))} className={field}>
           <option value="">{m.common.choose}</option>
@@ -144,8 +184,26 @@ function AddClass({ onClose, onAdded }: { onClose: () => void; onAdded: () => vo
         <Label text={m.classes.capacity}><input type="number" min={1} max={200} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} className={field} /></Label>
         <Label text={m.classes.room}><input value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} className={field} /></Label>
       </div>
+      {initial && (
+        <>
+          <Label text={m.classes.teachers}>
+            <select multiple value={teachers} onChange={(e) => setTeachers(Array.from(e.target.selectedOptions).map((o) => o.value))} className={`${field} h-32`}>
+              {staff.map((p) => <option key={p.id} value={p.id}>{`${p.first_name_en} ${p.last_name_en ?? ""}`.trim()}</option>)}
+            </select>
+          </Label>
+          <p className="-mt-1 text-xs text-[#8a88a6]">{m.classes.teachersHint}</p>
+          {fee && (
+            <div className="grid grid-cols-2 gap-2.5">
+              <Label text={m.classes.feeMonthly}><input type="number" min={0} step="0.01" dir="ltr" value={fee.monthly} onChange={(e) => setFee({ ...fee, monthly: e.target.value })} className={field} /></Label>
+              <Label text={m.classes.feeYearly}><input type="number" min={0} step="0.01" dir="ltr" value={fee.yearly} onChange={(e) => setFee({ ...fee, yearly: e.target.value })} className={field} /></Label>
+            </div>
+          )}
+          {fee && <p className="-mt-1 text-xs text-[#8a88a6]">{m.classes.feeShared}</p>}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="accent-[#6c5ce7]" />{m.classes.activeLabel}</label>
+        </>
+      )}
       <Notice error={error} />
-      <button type="button" onClick={save} disabled={!form.name || !form.program_id || !year} className={primary}>{m.common.save}</button>
+      <button type="button" onClick={save} disabled={!form.name || !form.program_id || (!initial && !year)} className={primary}>{m.common.save}</button>
     </Drawer>
   );
 }

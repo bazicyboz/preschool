@@ -92,3 +92,13 @@ it('gives each child services with an exemption and bills a month', function () 
 
     $this->actingAsUser($this->admin)->deleteJson("/api/v1/student-services/{$busId}")->assertStatus(422);
 });
+
+it('edits a class and deletes it only when nothing is linked to it', function () {
+    $empty = $this->actingAsUser($this->admin)->postJson('/api/v1/class-sections', $this->place + ['program_id' => $this->crm['program']->id, 'name' => 'FS1 Spare', 'capacity' => 12])->assertCreated()->json('data');
+    $this->actingAsUser($this->admin)->patchJson("/api/v1/class-sections/{$empty['id']}", ['name' => 'FS1 Lilies', 'room' => 'Garden', 'capacity' => 14])->assertOk()->assertJsonPath('data.name', 'FS1 Lilies');
+    $this->actingAsUser($this->admin)->deleteJson("/api/v1/class-sections/{$empty['id']}")->assertNoContent();
+    expect(DB::table('audit_logs')->where('entity_type', 'ClassSection')->where('entity_id', $empty['id'])->where('action', 'DELETE')->exists())->toBeTrue();
+
+    serviceStudent($this);
+    $this->actingAsUser($this->admin)->deleteJson("/api/v1/class-sections/{$this->crm['section']->id}")->assertStatus(422);
+});

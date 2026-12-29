@@ -146,6 +146,7 @@ export const modulesEn = {
     language: "Language",
   },
   classes: {
+    edit: "Edit", delete: "Delete", deleteConfirm: "Delete the class {name}? This only works for a class with no children, attendance or daycare room.", editTitle: "Edit {name}", teachersHint: "Hold Ctrl or Cmd to pick more than one. The first is the lead teacher.", feeMonthly: "School fee a month", feeYearly: "School fee a year", feeShared: "The fee is for the whole program, so every class of this program shares it.", activeLabel: "Open for children",
     newProgram: "Add new program", programNameEn: "Program name in English", programNameAr: "Program name in Arabic", programCode: "Short code", ageFrom: "Age from (months)", ageTo: "Age to (months)", addProgram: "Add program", programFeeNote: "Set its fees in Fees, under fee structures. Programs are used by admissions, the registration form and the Excel import.",
     title: "Classes",
     lead: "Class sections, their teachers and who is in each one.",
@@ -808,6 +809,7 @@ export const modulesAr: typeof modulesEn = {
     language: "اللغة",
   },
   classes: {
+    edit: "تعديل", delete: "حذف", deleteConfirm: "حذف الصف {name}؟ يمكن ذلك فقط لصف بلا أطفال أو حضور أو غرفة رعاية.", editTitle: "تعديل {name}", teachersHint: "اضغط Ctrl أو Cmd لاختيار أكثر من واحدة. الأولى هي المعلمة الرئيسية.", feeMonthly: "الرسوم الدراسية شهريًا", feeYearly: "الرسوم الدراسية سنويًا", feeShared: "الرسوم للبرنامج كله، فتشترك فيها كل صفوف هذا البرنامج.", activeLabel: "مفتوح للأطفال",
     newProgram: "إضافة برنامج جديد", programNameEn: "اسم البرنامج بالإنجليزية", programNameAr: "اسم البرنامج بالعربية", programCode: "رمز مختصر", ageFrom: "العمر من (أشهر)", ageTo: "العمر إلى (أشهر)", addProgram: "إضافة البرنامج", programFeeNote: "حدد رسومه من الرسوم ضمن هياكل الرسوم. تستخدم البرامج في القبول واستمارة التسجيل والاستيراد من Excel.",
     title: "الصفوف",
     lead: "الشُّعب الدراسية ومعلموها ومن في كل منها.",
