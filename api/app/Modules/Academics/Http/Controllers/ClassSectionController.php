@@ -70,7 +70,10 @@ class ClassSectionController extends ApiController
     public function destroy(ClassSection $classSection): JsonResponse
     {
         $this->authorizeSection($classSection);
-        abort_if(Enrollment::query()->where('class_section_id', $classSection->id)->exists(), 422, 'This class has enrolments. Deactivate it instead.');
+        $used = Enrollment::query()->where('class_section_id', $classSection->id)->exists()
+            || DB::table('student_attendance')->where('class_section_id', $classSection->id)->exists()
+            || DB::table('rooms')->where('class_section_id', $classSection->id)->exists();
+        abort_if($used, 422, 'This class has children, attendance or a daycare room linked to it, so it can only be switched off, not deleted.');
         $classSection->delete();
 
         return response()->json(null, 204);
