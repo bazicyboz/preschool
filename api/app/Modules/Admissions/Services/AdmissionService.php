@@ -143,7 +143,7 @@ class AdmissionService
                 'status' => 'ACTIVE',
             ]);
 
-            $formRelations = $application->source === 'ONLINE_FORM' && empty($data['guardian']) && ! $application->family_id ? array_keys($this->parentsFromForm($application)) : [];
+            $formRelations = $this->hasFormParents($application) && empty($data['guardian']) && ! $application->family_id ? array_keys($this->parentsFromForm($application)) : [];
             foreach (Guardian::query()->where('family_id', $family->id)->orderBy('created_at')->get() as $i => $guardian) {
                 $student->guardians()->create([
                     'guardian_id' => $guardian->id,
@@ -185,7 +185,7 @@ class AdmissionService
 
     private function createFamily(AdmissionApplication $application, ?Lead $lead, array $data): Family
     {
-        if (empty($data['guardian']) && $application->source === 'ONLINE_FORM') {
+        if (empty($data['guardian']) && $this->hasFormParents($application)) {
             return $this->familyFromForm($application);
         }
         $g = $data['guardian'] ?? [];
@@ -235,6 +235,12 @@ class AdmissionService
     }
 
     /** The family and both parents as given on the online registration form. */
+    /** Online, staff-entered and uploaded applications carry the parents in the form answers. */
+    private function hasFormParents(AdmissionApplication $application): bool
+    {
+        return ! empty($application->form_data['father']) || ! empty($application->form_data['mother']);
+    }
+
     private function familyFromForm(AdmissionApplication $application): Family
     {
         $form = $application->form_data ?? [];

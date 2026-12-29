@@ -5,6 +5,7 @@ use App\Modules\Academics\Http\Controllers\ClassSectionController;
 use App\Modules\Academics\Http\Controllers\ProgramController;
 use App\Modules\Academics\Http\Controllers\TeacherTodayController;
 use App\Modules\Admissions\Http\Controllers\ApplicationController;
+use App\Modules\Admissions\Http\Controllers\ApplicationImportController;
 use App\Modules\Admissions\Http\Controllers\PublicRegistrationController;
 use App\Modules\Admissions\Http\Controllers\RegistrationFormController;
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
@@ -167,6 +168,9 @@ Route::middleware('auth:api')->group(function () {
     // Phase 4: admissions
     Route::get('applications', [ApplicationController::class, 'index'])->middleware('permission:admissions.application.read');
     Route::post('applications', [ApplicationController::class, 'store'])->middleware('permission:admissions.application.create');
+    Route::get('applications/import/template', [ApplicationImportController::class, 'template'])->middleware('permission:admissions.application.create');
+    Route::post('applications/import/check', [ApplicationImportController::class, 'check'])->middleware(['permission:admissions.application.create', 'throttle:30,1']);
+    Route::post('applications/import/run', [ApplicationImportController::class, 'run'])->middleware('permission:admissions.application.create');
     Route::post('applications/full', [ApplicationController::class, 'storeFull'])->middleware('permission:admissions.application.create');
     Route::get('applications/{application}', [ApplicationController::class, 'show'])->middleware('permission:admissions.application.read');
     Route::get('applications/{application}/photo', [ApplicationController::class, 'photo'])->middleware('permission:admissions.application.read');

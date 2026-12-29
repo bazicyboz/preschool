@@ -54,6 +54,7 @@ class RegistrationAnswers
             ...$person('father'),
             ...$person('mother'),
             'home_address' => ['nullable', 'string', 'max:300'],
+            'home_phone' => ['nullable', 'string', 'max:30'],
             'emergency' => [$public ? 'required' : 'nullable', 'array', ...($public ? ['min:1'] : []), 'max:2'],
             'emergency.0.name' => [$public ? 'required' : 'nullable', 'nullable', 'string', 'max:150'],
             'emergency.0.phone' => [$public ? 'required' : 'nullable', 'required_with:emergency.0.name', 'string', 'max:30'],
@@ -117,6 +118,7 @@ class RegistrationAnswers
                 'father' => $parent('father'),
                 'mother' => $parent('mother'),
                 'home_address' => $data['home_address'] ?? null,
+                'home_phone' => isset($data['home_phone']) && $data['home_phone'] !== '' ? (PhoneNumber::normalize($data['home_phone']) ?? $data['home_phone']) : null,
                 'emergency_contacts' => collect($data['emergency'] ?? [])->filter(fn ($c) => ! empty($c['name']))->map(fn ($c) => [
                     'name' => $c['name'], 'relation' => $c['relation'] ?? null, 'phone' => PhoneNumber::normalize($c['phone'] ?? null) ?? ($c['phone'] ?? null),
                 ])->values()->all(),

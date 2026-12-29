@@ -93,7 +93,7 @@
                 <td><span class="k">{{ $ml }}:</span> @if (in_array($key, ['phone', 'email'])){!! $ltr !!}{{ $m[$key] ?? '' }}{!! $end !!}@else{{ $key === 'nationality' ? $country($m[$key] ?? null) : ($m[$key] ?? '') }}@endif</td>
             </tr>
         @endforeach
-        <tr><td colspan="2"><span class="k">{{ $L('Home Address', 'عنوان السكن') }}:</span> {{ $d['home_address'] ?? '' }}</td></tr>
+        <tr><td colspan="2"><span class="k">{{ $L('Home Address', 'عنوان السكن') }}:</span> {{ $d['home_address'] ?? '' }}@if (! empty($d['home_phone'])) &nbsp; <span class="k">{{ $L('Home Tel', 'هاتف المنزل') }}:</span> <span dir="ltr">{{ $d['home_phone'] }}</span>@endif</td></tr>
     </table>
 
     <table>
