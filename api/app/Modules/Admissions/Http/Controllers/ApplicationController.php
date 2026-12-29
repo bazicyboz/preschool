@@ -9,7 +9,10 @@ use App\Modules\Admissions\Services\AdmissionService;
 use App\Modules\Admissions\Services\RegistrationAnswers;
 use App\Modules\Admissions\Services\ServiceFees;
 use App\Modules\Daycare\Models\DaycareEnrolment;
+use App\Modules\Finance\Models\ServiceFee;
+use App\Modules\Finance\Models\StudentService;
 use App\Modules\Iam\Models\User;
+use App\Modules\Students\Models\Student;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Transport\Models\StudentTransport;
 use App\Support\Audit\AuditLogger;
@@ -200,6 +203,7 @@ class ApplicationController extends ApiController
         $section = ClassSection::query()->findOrFail($data['class_section_id']);
         $student = $this->admissions->enroll($application, $section, $data);
         $application->forceFill(['enrol_route' => 'CLASS', 'enrol_services' => $application->enrol_services ?: ['CLASS']])->save();
+        $this->startClassFee($application, $student, $data['start_date']);
 
         return response()->json([
             'data' => [
@@ -229,6 +233,8 @@ class ApplicationController extends ApiController
             'route' => ['required_without:services', 'nullable', Rule::in(AdmissionApplication::ENUMS['enrol_route'])],
             'services' => ['required_without:route', 'array', 'max:3'],
             'services.*' => ['distinct', Rule::in(AdmissionApplication::ENUMS['enrol_services'])],
+            'plans' => ['nullable', 'array'],
+            'plans.*' => [Rule::in(['MONTHLY', 'YEARLY'])],
         ]);
         if (in_array($application->status, ['ENROLLED', 'REJECTED', 'WITHDRAWN'], true)) {
             throw ValidationException::withMessages(['route' => ['This application is closed.']]);
@@ -237,7 +243,8 @@ class ApplicationController extends ApiController
         if (! array_intersect($services, ['CLASS', 'DAYCARE'])) {
             throw ValidationException::withMessages(['services' => ['Choose a class or daycare. Transport is added to one of them.']]);
         }
-        $application->forceFill(['enrol_services' => $services, 'enrol_route' => in_array('CLASS', $services, true) ? 'CLASS' : 'DAYCARE'])->save();
+        $plans = array_intersect_key(($data['plans'] ?? []) + ($application->enrol_plans ?? []), array_flip($services));
+        $application->forceFill(['enrol_services' => $services, 'enrol_route' => in_array('CLASS', $services, true) ? 'CLASS' : 'DAYCARE', 'enrol_plans' => $plans ?: null])->save();
 
         return new ModelResource($this->load($application));
     }
@@ -284,6 +291,7 @@ class ApplicationController extends ApiController
             'daysNeeded' => $application->form_data['days_needed'] ?? null,
             'services' => $application->enrol_services ?? [],
             'fees' => $application->enrol_services ? app(ServiceFees::class)->for($application) : null,
+            'plans' => $application->enrol_plans ?? [],
         ])->render();
 
         if ($full && $digits !== '') {
@@ -315,6 +323,21 @@ class ApplicationController extends ApiController
         abort_unless($path && str_starts_with($path, 'registration-photos/') && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, max-age=300']);
+    }
+
+    /** The school fee the child pays from enrolment, taken from Fees › Service fees with the plan picked on the application. */
+    private function startClassFee(AdmissionApplication $application, Student $student, string $start): void
+    {
+        $fee = ServiceFee::query()->where(['school_id' => $application->school_id, 'academic_year_id' => $application->academic_year_id, 'service' => 'CLASS', 'ref_id' => $application->program_id])->first();
+        if (! $fee) {
+            return;
+        }
+        $plan = $application->enrol_plans['CLASS'] ?? 'MONTHLY';
+        $amount = $plan === 'YEARLY' ? ($fee->yearly ?? null) : ($fee->monthly ?? null);
+        if ($amount === null) {
+            [$plan, $amount] = $plan === 'YEARLY' ? ['MONTHLY', $fee->monthly] : ['YEARLY', $fee->yearly];
+        }
+        StudentService::query()->create(['student_id' => $student->id, 'academic_year_id' => $application->academic_year_id, 'service' => 'CLASS', 'ref_id' => $application->program_id, 'plan' => $plan, 'amount' => $amount, 'start_date' => $start]);
     }
 
     /** @return array<string, array<int, mixed>> */
