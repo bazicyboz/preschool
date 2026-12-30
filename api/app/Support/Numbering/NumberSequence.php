@@ -19,6 +19,8 @@ class NumberSequence
         'invoice' => 'INV-',
         'receipt' => 'RCT-',
         'refund' => 'RFD-',
+        'journal' => 'JV-',
+        'expense' => 'EXP-',
     ];
 
     public function next(string $name): string
