@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { FeesNav } from "@/components/SubNav";
-import { AddButton, Chips, Drawer, errorText, field, Label, Notice, Pager, PageHeader, Pill, primary, SearchBox, secondary, Table, textarea, useFormat } from "@/components/kit";
+import { AddButton, Chips, Drawer, errorText, field, Label, Notice, Pager, PageHeader, Pill, primary, quiet, SearchBox, secondary, Table, textarea, useFormat } from "@/components/kit";
 import { fill, Picker } from "@/components/pickers";
 import { api, type Paginated } from "@/lib/api";
 import { useLookup, type Year } from "@/lib/lookups";
@@ -82,12 +82,18 @@ export default function InvoicesPage() {
 
 type Line = { fee_head_id: string; description: string; quantity: string; unit_amount: string; discount_amount: string };
 
+type TaxRow = { id: string; code: string; name: string; rate: string; is_active?: boolean };
+
 function NewInvoice({ onClose, onSaved }: { onClose: () => void; onSaved: (id: string) => void }) {
-  const { t } = useSession();
+  const { t, can } = useSession();
   const m = t.m;
   const fe = m.fees;
   const f = useFormat();
-  const heads = useLookup<FeeHead>("/fee-heads");
+  const loadedHeads = useLookup<FeeHead>("/fee-heads");
+  const [addedHeads, setAddedHeads] = useState<FeeHead[]>([]);
+  const heads = [...loadedHeads, ...addedHeads.filter((a) => !loadedHeads.some((h) => h.id === a.id))];
+  const taxes = useLookup<TaxRow>(can("finance.fee_structure.create") ? "/tax-rates" : null);
+  const [newHead, setNewHead] = useState<{ line: number; name_en: string; name_ar: string; code: string; tax_rate_id: string } | null>(null);
   const [studentId, setStudentId] = useState("");
   const [dates, setDates] = useState({ issue_date: f.today, due_date: f.today, notes: "", issue: true });
   const [lines, setLines] = useState<Line[]>([{ fee_head_id: "", description: "", quantity: "1", unit_amount: "", discount_amount: "" }]);
@@ -100,6 +106,14 @@ function NewInvoice({ onClose, onSaved }: { onClose: () => void; onSaved: (id: s
     if (key === "fee_head_id" && !r.description) next.description = f.name(heads.find((h) => h.id === value)?.name_en, heads.find((h) => h.id === value)?.name_ar);
     return next;
   }));
+  const addHead = () => {
+    if (!newHead) return;
+    setError(null);
+    const code = (newHead.code || newHead.name_en).toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
+    api<{ data: FeeHead }>("/fee-heads", { method: "POST", body: JSON.stringify({ code, name_en: newHead.name_en, name_ar: newHead.name_ar || null, tax_rate_id: newHead.tax_rate_id || null }) })
+      .then((r) => { setAddedHeads((x) => [...x, { ...r.data, is_active: true }]); setLine(newHead.line, "fee_head_id", r.data.id); setNewHead(null); })
+      .catch((e) => setError(errorText(e, t.m.common.failed)));
+  };
   const sum = lines.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unit_amount || 0) - Number(l.discount_amount || 0), 0);
 
   const save = () => {
@@ -135,11 +149,33 @@ function NewInvoice({ onClose, onSaved }: { onClose: () => void; onSaved: (id: s
       {lines.map((l, i) => (
         <div key={i} className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2.5">
           <Label text={fe.feeItem} className="col-span-2">
-            <select value={l.fee_head_id} onChange={(e) => setLine(i, "fee_head_id", e.target.value)} className={field}>
+            <select value={newHead?.line === i ? "__new" : l.fee_head_id} onChange={(e) => (e.target.value === "__new" ? setNewHead({ line: i, name_en: "", name_ar: "", code: "", tax_rate_id: "" }) : (setNewHead(null), setLine(i, "fee_head_id", e.target.value)))} className={field}>
               <option value="">{m.common.choose}</option>
               {heads.filter((h) => h.is_active).map((h) => <option key={h.id} value={h.id}>{f.name(h.name_en, h.name_ar)}</option>)}
+              {can("finance.fee_structure.create") && <option value="__new">+ {fe.newItemInline}</option>}
             </select>
           </Label>
+          {newHead?.line === i && (
+            <div className="col-span-2 flex flex-col gap-2.5 rounded-2xl border border-[#d9d5f5] bg-[#fbfaff] p-3">
+              <p className="text-[13px] font-semibold">{fe.newItemInline}</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Label text={fe.itemNameEn}><input value={newHead.name_en} onChange={(e) => setNewHead({ ...newHead, name_en: e.target.value })} placeholder="Uniform" className={field} /></Label>
+                <Label text={fe.itemNameAr}><input dir="rtl" value={newHead.name_ar} onChange={(e) => setNewHead({ ...newHead, name_ar: e.target.value })} className={field} /></Label>
+                <Label text={fe.itemCode}><input dir="ltr" value={newHead.code} onChange={(e) => setNewHead({ ...newHead, code: e.target.value.toUpperCase() })} placeholder="UNIFORM" className={field} /></Label>
+                <Label text={fe.itemVat}>
+                  <select value={newHead.tax_rate_id} onChange={(e) => setNewHead({ ...newHead, tax_rate_id: e.target.value })} className={field}>
+                    <option value="">{fe.noVat}</option>
+                    {taxes.filter((x) => x.is_active !== false).map((x) => <option key={x.id} value={x.id}>{`${x.name} (${Number(x.rate)}%)`}</option>)}
+                  </select>
+                </Label>
+              </div>
+              <p className="text-xs text-[#6b6985]">{fe.itemSavedNote}</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={addHead} disabled={!newHead.name_en} className={secondary}>{fe.addItem}</button>
+                <button type="button" onClick={() => setNewHead(null)} className={quiet}>{t.cancel}</button>
+              </div>
+            </div>
+          )}
           <Label text={fe.description} className="col-span-2"><input value={l.description} onChange={(e) => setLine(i, "description", e.target.value)} className={field} /></Label>
           <Label text={fe.unitAmount}><input inputMode="decimal" dir="ltr" value={l.unit_amount} onChange={(e) => setLine(i, "unit_amount", e.target.value)} className={field} /></Label>
           <Label text={fe.quantity}><input inputMode="decimal" dir="ltr" value={l.quantity} onChange={(e) => setLine(i, "quantity", e.target.value)} className={field} /></Label>
