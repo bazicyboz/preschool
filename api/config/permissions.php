@@ -76,6 +76,12 @@ return [
             'payment' => ['read', 'create'],
             'refund' => ['read', 'create', 'approve'],
             'discount' => ['read', 'create', 'approve'],
+            'expense' => ['read', 'create', 'update', 'approve'],
+            'supplier' => [...$crud],
+            'ledger' => ['read', 'create', 'approve'],
+            'bank' => ['read', 'create', 'update'],
+            'vat' => ['read'],
+            'payroll' => ['read', 'create', 'approve'],
         ],
         'transport' => [
             'route' => [...$crud],

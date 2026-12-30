@@ -1,3 +1,5 @@
+import { accAr, accEn } from "./i18n-accounts";
+
 /** Words for the module screens (admissions, students, attendance, fees, staff, transport, messages). */
 export const modulesEn = {
   common: {
@@ -660,6 +662,7 @@ export const modulesEn = {
     activities: "Today's activities",
     noActivities: "Nothing scheduled today.",
   },
+  acc: accEn,
 };
 
 export const modulesAr: typeof modulesEn = {
@@ -1323,4 +1326,5 @@ export const modulesAr: typeof modulesEn = {
     activities: "أنشطة اليوم",
     noActivities: "لا يوجد شيء مجدول اليوم.",
   },
+  acc: accAr,
 };

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { PasswordGate } from "@/components/PasswordGate";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, GraduationCap, LayoutGrid, LogOut, Search, Users, UserCog, ClipboardList, Baby, House, Shapes, CalendarCheck, Receipt, IdCard, NotebookPen, Bus, MessagesSquare, Route as RouteIcon, Sun, HeartHandshake, Wallet, Building2, Settings, Sunrise } from "lucide-react";
+import { Baby, BarChart3, Bell, Building2, Bus, CalendarCheck, ClipboardList, GraduationCap, HeartHandshake, House, IdCard, Landmark, LayoutGrid, LogOut, MessagesSquare, NotebookPen, Receipt, Route as RouteIcon, Search, Settings, Shapes, Sun, Sunrise, UserCog, Users, Wallet } from "lucide-react";
 import { useSession } from "./AppProviders";
 import { api } from "@/lib/api";
 
@@ -38,6 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (me.user.must_change_password) return <PasswordGate />;
 
+  const accountsHome = [["expenses", "finance.expense.read"], ["bank", "finance.bank.read"], ["accounts", "finance.ledger.read"], ["vat", "finance.vat.read"], ["payroll", "finance.payroll.read"]].find(([, p]) => can(p))?.[0] ?? "";
   const nav = [
     { href: `/${locale}`, label: t.dashboard, icon: LayoutGrid, show: true },
     { href: `/${locale}/leads`, label: t.leads, icon: Users, show: can("crm.lead.read") },
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: `/${locale}/lesson-plans`, label: t.m.nav.classroom, icon: NotebookPen, show: can("academics.lesson_plan.read") || can("academics.daily_log.read"), also: ["/daily-logs", "/observations"] },
     { href: `/${locale}/staff`, label: t.m.nav.staff, icon: IdCard, show: can("staff.staff.read") || can("staff.leave.read"), also: ["/leave-requests"] },
     { href: `/${locale}/invoices`, label: t.m.nav.fees, icon: Receipt, show: can("finance.invoice.read") || can("finance.payment.read"), also: ["/payments", "/refunds", "/fees"] },
+    { href: `/${locale}/${accountsHome}`, label: t.m.acc.nav, icon: Landmark, show: Boolean(accountsHome), also: ["/expenses", "/bank", "/accounts", "/profit-loss", "/vat", "/payroll"] },
     { href: `/${locale}/facility`, label: t.m.nav.facility, icon: Building2, show: can("facility.room.read") },
     { href: `/${locale}/daycare`, label: t.m.nav.daycare, icon: Sunrise, show: can("daycare.enrolment.read") },
     { href: `/${locale}/transport`, label: t.m.nav.transport, icon: Bus, show: can("transport.route.read") },
