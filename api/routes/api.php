@@ -20,6 +20,7 @@ use App\Modules\Communication\Http\Controllers\AnnouncementController;
 use App\Modules\Communication\Http\Controllers\ConversationController;
 use App\Modules\Communication\Http\Controllers\NotificationController;
 use App\Modules\Crm\Http\Controllers\ActivityController;
+use App\Modules\Crm\Http\Controllers\EnquiryLinkController;
 use App\Modules\Crm\Http\Controllers\LeadController;
 use App\Modules\Crm\Http\Controllers\LookupController;
 use App\Modules\Crm\Http\Controllers\MetaConnectionController;
@@ -78,6 +79,7 @@ Route::prefix('auth')->group(function () {
 // Phase 4: public website enquiry form (no sign-in)
 Route::get('public/enquiries/{formKey}', [PublicEnquiryController::class, 'show'])->middleware('throttle:public-enquiry');
 Route::post('public/enquiries/{formKey}', [PublicEnquiryController::class, 'store'])->middleware('throttle:public-enquiry');
+Route::get('public/enquiries/{formKey}/logo', [PublicEnquiryController::class, 'logo'])->middleware('throttle:public-enquiry');
 Route::get('public/registration/{formKey}', [PublicRegistrationController::class, 'show'])->middleware('throttle:public-enquiry');
 Route::post('public/registration/{formKey}', [PublicRegistrationController::class, 'store'])->middleware('throttle:public-registration');
 
@@ -118,6 +120,8 @@ Route::middleware('auth:api')->group(function () {
     Route::patch('organisation', [OrganisationController::class, 'update'])->middleware('permission:tenancy.setting.update');
     Route::post('organisation/logo', [OrganisationController::class, 'uploadLogo'])->middleware('permission:tenancy.setting.update');
     Route::get('organisation/logo', [OrganisationController::class, 'logo']);
+    Route::get('enquiry-link', [EnquiryLinkController::class, 'show'])->middleware('permission:crm.setting.read');
+    Route::post('enquiry-link', [EnquiryLinkController::class, 'store'])->middleware('permission:crm.setting.update');
     Route::get('meta-connections', [MetaConnectionController::class, 'index'])->middleware('permission:crm.setting.read');
     Route::post('meta-connections', [MetaConnectionController::class, 'store'])->middleware('permission:crm.setting.update');
     Route::patch('meta-connections/{connection}', [MetaConnectionController::class, 'update'])->middleware('permission:crm.setting.update');

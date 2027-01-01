@@ -78,6 +78,7 @@ return array(
     'App\\Modules\\Communication\\Services\\Notifier' => $baseDir . '/app/Modules/Communication/Services/Notifier.php',
     'App\\Modules\\Crm\\Console\\SendFollowUpReminders' => $baseDir . '/app/Modules/Crm/Console/SendFollowUpReminders.php',
     'App\\Modules\\Crm\\Http\\Controllers\\ActivityController' => $baseDir . '/app/Modules/Crm/Http/Controllers/ActivityController.php',
+    'App\\Modules\\Crm\\Http\\Controllers\\EnquiryLinkController' => $baseDir . '/app/Modules/Crm/Http/Controllers/EnquiryLinkController.php',
     'App\\Modules\\Crm\\Http\\Controllers\\LeadController' => $baseDir . '/app/Modules/Crm/Http/Controllers/LeadController.php',
     'App\\Modules\\Crm\\Http\\Controllers\\LookupController' => $baseDir . '/app/Modules/Crm/Http/Controllers/LookupController.php',
     'App\\Modules\\Crm\\Http\\Controllers\\MetaConnectionController' => $baseDir . '/app/Modules/Crm/Http/Controllers/MetaConnectionController.php',

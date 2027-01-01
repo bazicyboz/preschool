@@ -630,6 +630,7 @@ class ComposerStaticInit144d0a89f985abcc04a69d710660faec
         'App\\Modules\\Communication\\Services\\Notifier' => __DIR__ . '/../..' . '/app/Modules/Communication/Services/Notifier.php',
         'App\\Modules\\Crm\\Console\\SendFollowUpReminders' => __DIR__ . '/../..' . '/app/Modules/Crm/Console/SendFollowUpReminders.php',
         'App\\Modules\\Crm\\Http\\Controllers\\ActivityController' => __DIR__ . '/../..' . '/app/Modules/Crm/Http/Controllers/ActivityController.php',
+        'App\\Modules\\Crm\\Http\\Controllers\\EnquiryLinkController' => __DIR__ . '/../..' . '/app/Modules/Crm/Http/Controllers/EnquiryLinkController.php',
         'App\\Modules\\Crm\\Http\\Controllers\\LeadController' => __DIR__ . '/../..' . '/app/Modules/Crm/Http/Controllers/LeadController.php',
         'App\\Modules\\Crm\\Http\\Controllers\\LookupController' => __DIR__ . '/../..' . '/app/Modules/Crm/Http/Controllers/LookupController.php',
         'App\\Modules\\Crm\\Http\\Controllers\\MetaConnectionController' => __DIR__ . '/../..' . '/app/Modules/Crm/Http/Controllers/MetaConnectionController.php',
