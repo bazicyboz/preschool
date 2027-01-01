@@ -1,4 +1,5 @@
 import { accAr, accEn } from "./i18n-accounts";
+import { enqAr, enqEn } from "./i18n-enquiry";
 
 /** Words for the module screens (admissions, students, attendance, fees, staff, transport, messages). */
 export const modulesEn = {
@@ -573,9 +574,9 @@ export const modulesEn = {
     password: "Change password", currentPassword: "Current password", newPassword: "New password", confirmPassword: "New password again", passwordChanged: "Your password is changed.",
     who: "Person", everyone: "Everyone", from: "From", to: "To", export: "Export to Excel", field: "Field", before: "Before", after: "After", nothingChanged: "No field changes recorded.", noEntries: "Nothing in the log for these filters.", system: "System or a parent",
     actions: { CREATE: "Added", UPDATE: "Changed", DELETE: "Deleted", RESTORE: "Restored", LOGIN: "Signed in", LOGIN_FAILED: "Sign-in failed", LOGOUT: "Signed out", EXPORT: "Exported", VIEW_SENSITIVE: "Viewed private data", PERMISSION_CHANGE: "Changed access", IMPERSONATE: "Signed in as someone" } as Record<string, string>,
-    igLinkTitle: "Link for your Instagram bio and stories", igLinkLead: "Registrations from this link are marked Instagram in Admissions.", igNoForm: "Make an online registration form in Admissions first, then its Instagram link shows here.", copy: "Copy link", copied: "Link copied",
+    igLinkTitle: "Full registration form link", igLinkLead: "For parents who are ready to apply. Registrations from this link are marked Instagram in Admissions.", igNoForm: "Make an online registration form in Admissions first, then its Instagram link shows here.", copy: "Copy link", copied: "Link copied",
     adsTitle: "Instagram and Facebook lead ads", adsLead: "When someone fills in your lead ad, Meta sends the lead here and it appears in the CRM marked Instagram or Facebook.",
-    steps: ["In Meta for Developers, create an app of type Business and add the Webhooks and Facebook Login for Business products.", "In the app's Webhooks settings, choose Page, paste the callback address and verify token shown below, and subscribe to the leadgen field.", "Make a page access token for your Facebook page with the leads_retrieval, pages_manage_metadata and pages_show_list permissions, and subscribe the page to the app.", "Paste the page ID, app secret and page access token here, then send a test lead from Meta's Lead Ads Testing Tool."],
+    steps: ["In Meta for Developers, create an app of type Business and add the Webhooks and Facebook Login for Business products.", "Make a page access token for your Facebook page with the leads_retrieval, pages_manage_metadata and pages_show_list permissions.", "Paste the page ID, app secret and page access token below and connect. The verify token for the page shows here once it is saved.", "In the app's Webhooks settings, choose Page, paste the callback address and that verify token, subscribe to the leadgen field and subscribe your page to the app. Then send a test lead from Meta's Lead Ads Testing Tool."],
     callback: "Callback address", verifyToken: "Verify token", pageId: "Facebook page ID", pageName: "Page name", appSecret: "App secret", pageToken: "Page access token", branchForLeads: "Branch for these leads", connect: "Save connection",
     keysSaved: "Saved, not shown again", leadsIn: "{n} leads received", lastLead: "Last lead", lastError: "Last problem", active: "Receiving leads", paused: "Paused", pause: "Pause", resume: "Resume", remove: "Remove", addConnection: "Add a page",
   },
@@ -663,6 +664,7 @@ export const modulesEn = {
     noActivities: "Nothing scheduled today.",
   },
   acc: accEn,
+  enq: enqEn,
 };
 
 export const modulesAr: typeof modulesEn = {
@@ -1237,9 +1239,9 @@ export const modulesAr: typeof modulesEn = {
     password: "تغيير كلمة المرور", currentPassword: "كلمة المرور الحالية", newPassword: "كلمة المرور الجديدة", confirmPassword: "أعد كتابة كلمة المرور الجديدة", passwordChanged: "تم تغيير كلمة المرور.",
     who: "الشخص", everyone: "الجميع", from: "من", to: "إلى", export: "تصدير إلى Excel", field: "الحقل", before: "قبل", after: "بعد", nothingChanged: "لا توجد تغييرات مسجلة في الحقول.", noEntries: "لا شيء في السجل لهذه التصفية.", system: "النظام أو ولي أمر",
     actions: { CREATE: "إضافة", UPDATE: "تعديل", DELETE: "حذف", RESTORE: "استعادة", LOGIN: "تسجيل دخول", LOGIN_FAILED: "فشل تسجيل الدخول", LOGOUT: "تسجيل خروج", EXPORT: "تصدير", VIEW_SENSITIVE: "عرض بيانات خاصة", PERMISSION_CHANGE: "تغيير الصلاحيات", IMPERSONATE: "الدخول باسم شخص آخر" } as Record<string, string>,
-    igLinkTitle: "رابط لنبذة إنستغرام والقصص", igLinkLead: "تُميَّز التسجيلات من هذا الرابط بإنستغرام في القبول.", igNoForm: "أنشئ استمارة تسجيل إلكترونية في القبول أولًا، ثم يظهر رابط إنستغرام هنا.", copy: "نسخ الرابط", copied: "تم نسخ الرابط",
+    igLinkTitle: "رابط استمارة التسجيل الكاملة", igLinkLead: "لأولياء الأمور المستعدين للتقديم. تُميَّز التسجيلات من هذا الرابط بإنستغرام في القبول.", igNoForm: "أنشئ استمارة تسجيل إلكترونية في القبول أولًا، ثم يظهر رابط إنستغرام هنا.", copy: "نسخ الرابط", copied: "تم نسخ الرابط",
     adsTitle: "إعلانات العملاء المحتملين في إنستغرام وفيسبوك", adsLead: "عندما يملأ أحد إعلانك، ترسل Meta بياناته إلى هنا ويظهر في إدارة العملاء مميزًا بإنستغرام أو فيسبوك.",
-    steps: ["في Meta for Developers أنشئ تطبيقًا من نوع Business وأضف منتجي Webhooks وFacebook Login for Business.", "في إعدادات Webhooks اختر Page والصق عنوان الاستدعاء ورمز التحقق الظاهرين أدناه، واشترك في الحقل leadgen.", "أنشئ رمز وصول لصفحتك على فيسبوك بصلاحيات leads_retrieval وpages_manage_metadata وpages_show_list، واربط الصفحة بالتطبيق.", "الصق هنا رقم الصفحة وسر التطبيق ورمز الوصول، ثم أرسل عميلًا تجريبيًا من أداة اختبار إعلانات العملاء في Meta."],
+    steps: ["في Meta for Developers، أنشئ تطبيقًا من نوع Business وأضف منتجي Webhooks وFacebook Login for Business.", "أنشئ رمز وصول لصفحتك على فيسبوك بصلاحيات leads_retrieval وpages_manage_metadata وpages_show_list.", "الصق رقم الصفحة وسر التطبيق ورمز الوصول أدناه ثم اربط. يظهر رمز التحقق للصفحة هنا بعد الحفظ.", "في إعدادات Webhooks في التطبيق اختر Page والصق عنوان الاستدعاء ورمز التحقق، واشترك في حقل leadgen واربط صفحتك بالتطبيق. ثم أرسل عميلًا تجريبيًا من أداة Lead Ads Testing Tool."],
     callback: "عنوان الاستدعاء", verifyToken: "رمز التحقق", pageId: "رقم صفحة فيسبوك", pageName: "اسم الصفحة", appSecret: "سر التطبيق", pageToken: "رمز وصول الصفحة", branchForLeads: "الفرع لهؤلاء العملاء", connect: "حفظ الربط",
     keysSaved: "محفوظ ولا يظهر مرة أخرى", leadsIn: "وصل {n} عميل", lastLead: "آخر عميل", lastError: "آخر مشكلة", active: "يستقبل العملاء", paused: "متوقف مؤقتًا", pause: "إيقاف مؤقت", resume: "استئناف", remove: "إزالة", addConnection: "إضافة صفحة",
   },
@@ -1327,4 +1329,5 @@ export const modulesAr: typeof modulesEn = {
     noActivities: "لا يوجد شيء مجدول اليوم.",
   },
   acc: accAr,
+  enq: enqAr,
 };

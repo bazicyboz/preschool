@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { AddButton, Card, Chips, Drawer, errorText, field, Label, Notice, Pager, PageHeader, Pill, primary, quiet, secondary, Tabs, useFormat } from "@/components/kit";
+import { EnquiryLinkCard } from "@/components/enquirylink";
 import { api, fetchBlob, type Paginated } from "@/lib/api";
 
 type Org = { name: string; name_ar: string | null; legal_name: string | null; trn: string | null; trade_licence_no: string | null; phone: string | null; email: string | null; website: string | null; address: string | null; default_locale: string; default_currency: string; timezone: string; has_logo: boolean };
@@ -423,6 +424,7 @@ function InstagramTab() {
   return (
     <div className="flex max-w-4xl flex-col gap-5">
       <Notice error={error} message={message} />
+      {can("crm.setting.read") && <EnquiryLinkCard />}
       {can("admissions.registration_form.read") && (
         <Card title={s.igLinkTitle}>
           <p className="mb-3 text-sm text-[#6b6985]">{s.igLinkLead}</p>
