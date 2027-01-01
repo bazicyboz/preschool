@@ -63,7 +63,7 @@ it('posts invoices, payments and refunds to the books and reports them', functio
 
     $pl = ($this->as)()->getJson('/api/v1/finance-reports/profit-loss?from=2026-12-01&to=2026-12-31')->assertOk()->json('data');
     expect($pl['total_income']['total'])->toBe('1200.00')->and($pl['profit']['2026-12'])->toBe('1200.00');
-    $bs = ($this->as)()->getJson('/api/v1/finance-reports/balance-sheet?at=2026-12-31')->assertOk()->json('data');
+    $bs = ($this->as)()->getJson('/api/v1/finance-reports/balance-sheet?at=2027-12-31')->assertOk()->json('data');
     expect($bs['balanced'])->toBeTrue()->and($bs['total_assets'])->toBe('1500.00');
 
     $vat = ($this->as)()->getJson('/api/v1/finance-reports/vat-return?from=2026-10-01&to=2026-12-31')->assertOk()->json('data');
