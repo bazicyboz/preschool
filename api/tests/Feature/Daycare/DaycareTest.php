@@ -85,6 +85,8 @@ it('gives a child in a class a daycare place that keeps their own daycare fee', 
     $child = $this->s->childA; // in class A, a class of their own
     $fee = (string) Str::uuid();
     DB::table('student_services')->insert(['id' => $fee, 'tenant_id' => $this->tenant->id, 'student_id' => $child->id, 'academic_year_id' => $this->s->year->id, 'service' => 'DAYCARE', 'plan' => 'MONTHLY', 'amount' => '350.00', 'start_date' => '2027-01-01', 'exemption' => 'NONE']);
+    // Another fee from the same day, with a higher id, must not hide the daycare fee.
+    DB::table('student_services')->insert(['id' => 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'tenant_id' => $this->tenant->id, 'student_id' => $child->id, 'academic_year_id' => $this->s->year->id, 'service' => 'TRANSPORT', 'plan' => 'MONTHLY', 'amount' => '300.00', 'start_date' => '2027-01-01', 'exemption' => 'NONE']);
 
     $waiting = ($this->as)()->getJson("/api/v1/daycare/unplaced?school_id={$this->school->id}")->assertOk()->json('data');
     expect($waiting)->toHaveCount(1)->and($waiting[0]['amount'])->toBe('350.00')->and($waiting[0]['student']['id'])->toBe($child->id);

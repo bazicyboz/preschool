@@ -96,14 +96,15 @@ class Student extends Model
     /** The child's current daycare place, when they stay for daycare. */
     public function daycarePlace(): HasOne
     {
-        return $this->hasOne(DaycareEnrolment::class, 'student_id')->where('status', 'ACTIVE')
-            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', now('Asia/Dubai')->toDateString()))->latestOfMany('start_date');
+        // Constraints go inside ofMany so the latest row is picked among current places only.
+        return $this->hasOne(DaycareEnrolment::class, 'student_id')->ofMany(['start_date' => 'max', 'id' => 'max'], fn ($q) => $q->where('status', 'ACTIVE')
+            ->where(fn ($w) => $w->whereNull('end_date')->orWhereDate('end_date', '>=', now('Asia/Dubai')->toDateString())));
     }
 
     /** The child's current daycare fee, set on their Fees tab. */
     public function daycareFee(): HasOne
     {
-        return $this->hasOne(StudentService::class, 'student_id')->where('service', 'DAYCARE')
-            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', now('Asia/Dubai')->toDateString()))->latestOfMany('start_date');
+        return $this->hasOne(StudentService::class, 'student_id')->ofMany(['start_date' => 'max', 'id' => 'max'], fn ($q) => $q->where('service', 'DAYCARE')
+            ->where(fn ($w) => $w->whereNull('end_date')->orWhereDate('end_date', '>=', now('Asia/Dubai')->toDateString())));
     }
 }
