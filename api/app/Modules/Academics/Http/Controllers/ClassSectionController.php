@@ -38,7 +38,7 @@ class ClassSectionController extends ApiController
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules()) + ['capacity' => ClassSection::DEFAULT_CAPACITY];
         $this->ensureSchool($data['school_id']);
 
         return (new ModelResource(ClassSection::query()->create($data)))->response()->setStatusCode(201);
@@ -144,7 +144,7 @@ class ClassSectionController extends ApiController
             'program_id' => ['required', 'uuid', Rule::exists('programs', 'id')->where('tenant_id', $tenant)],
             'name' => ['required', 'string', 'max:60'],
             'room' => ['nullable', 'string', 'max:60'],
-            'capacity' => ['required', 'integer', 'min:1', 'max:200'],
+            'capacity' => ['sometimes', 'integer', 'min:1', 'max:200'],
             'session_type' => ['nullable', Rule::in(['FULL_DAY', 'MORNING', 'AFTERNOON'])],
             'is_active' => ['sometimes', 'boolean'],
         ];

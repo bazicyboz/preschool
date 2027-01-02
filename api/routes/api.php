@@ -48,6 +48,7 @@ use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Students\Http\Controllers\FamilyController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Students\Http\Controllers\StudentImportController;
+use App\Modules\Students\Http\Controllers\VacationController;
 use App\Modules\Tenancy\Http\Controllers\AcademicYearController;
 use App\Modules\Tenancy\Http\Controllers\OrganisationController;
 use App\Modules\Tenancy\Http\Controllers\SchoolController;
@@ -225,6 +226,10 @@ Route::middleware('auth:api')->group(function () {
     Route::get('students', [StudentController::class, 'index'])->middleware('permission:students.student.read');
     Route::post('students', [StudentController::class, 'store'])->middleware('permission:students.student.create');
     Route::get('students/{student}', [StudentController::class, 'show'])->middleware('permission:students.student.read');
+    Route::get('students/{student}/vacations', [VacationController::class, 'index'])->middleware('permission:students.student.read');
+    Route::post('students/{student}/vacations', [VacationController::class, 'store'])->middleware('permission:students.student.update');
+    Route::patch('vacations/{vacation}', [VacationController::class, 'update'])->middleware('permission:students.student.update');
+    Route::delete('vacations/{vacation}', [VacationController::class, 'destroy'])->middleware('permission:students.student.update');
     Route::patch('students/{student}', [StudentController::class, 'update'])->middleware('permission:students.student.update');
     Route::put('students/{student}/guardians/{guardian}', [StudentController::class, 'linkGuardian'])->middleware('permission:students.student.update');
     Route::delete('students/{student}/guardians/{guardian}', [StudentController::class, 'unlinkGuardian'])->middleware('permission:students.student.update');

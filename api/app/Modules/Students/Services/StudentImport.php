@@ -126,6 +126,7 @@ class StudentImport
         $familyKeys = [];
         $seen = [];
         $rows = [];
+        $free = []; // places left in each class, so a file can't overfill one
 
         foreach ($raw as $i => $cells) {
             if ($i < 2) {
@@ -170,6 +171,11 @@ class StudentImport
                 $errors[] = 'class';
             } elseif (! TenantContext::current()->canAccessSchool($class->school_id)) {
                 $errors[] = 'class_branch';
+            } else {
+                $free[$class->id] ??= max(0, (int) $class->capacity - Enrollment::query()->where('class_section_id', $class->id)->where('status', 'ACTIVE')->count());
+                if ($free[$class->id] <= 0) {
+                    $errors[] = 'class_full';
+                }
             }
             if (! $start) {
                 $errors[] = 'start_date';
@@ -200,6 +206,7 @@ class StudentImport
                 $note = 'row '.$seen[$dupKey];
             }
             if ($status === 'READY') {
+                $free[$class->id]--;
                 $seen[$dupKey] = $line;
                 $phones = array_values(array_filter([$fatherPhone, $motherPhone]));
                 $existingFamily = collect($phones)->map(fn ($p) => $existingGuardians->get($p))->filter()->first();
@@ -281,6 +288,7 @@ class StudentImport
                     StudentGuardian::query()->create(['student_id' => $student->id, 'guardian_id' => $g->id, 'relation' => $relation, 'is_primary' => $first, 'is_billing_contact' => $first, 'can_pickup' => true, 'has_custody' => true, 'receives_notices' => true]);
                     $first = false;
                 }
+                ClassSection::assertHasPlace($d['class_section_id']);
                 Enrollment::query()->create(['student_id' => $student->id, 'academic_year_id' => $yearId, 'class_section_id' => $d['class_section_id'], 'start_date' => $d['start_date'], 'status' => 'ACTIVE']);
                 if ($d['emergency_name'] !== '') {
                     EmergencyContact::query()->create(['student_id' => $student->id, 'name' => $d['emergency_name'], 'relation' => $d['emergency_relation'] ?: 'Other', 'phone' => PhoneNumber::normalize($d['emergency_mobile']), 'can_pickup' => false, 'priority' => 1]);
@@ -304,7 +312,7 @@ class StudentImport
     /** @return Collection<int, ClassSection> */
     private function classes(string $yearId): Collection
     {
-        return ClassSection::query()->forAllowedSchools()->where('academic_year_id', $yearId)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'school_id']);
+        return ClassSection::query()->forAllowedSchools()->where('academic_year_id', $yearId)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'school_id', 'capacity']);
     }
 
     private function cell(mixed $v): string
