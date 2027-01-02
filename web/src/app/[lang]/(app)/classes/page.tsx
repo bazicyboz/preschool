@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
-import { AddButton, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, quiet, secondary, Table, useFormat } from "@/components/kit";
+import { AddButton, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, quiet, secondary, Table, Tabs, useFormat } from "@/components/kit";
+import { ProgramsTab } from "@/components/programs";
 import { api, type Paginated } from "@/lib/api";
 import { type ClassSection, type Program, useLookup, type Year } from "@/lib/lookups";
 
@@ -27,6 +28,7 @@ export default function ClassesPage() {
     api(`/class-sections/${cls.id}`, { method: "DELETE" }).then(() => { setOpen(null); setReload((n) => n + 1); }).catch((e) => setDrawerError(errorText(e, m.common.failed)));
   };
   const [reload, setReload] = useState(0);
+  const [tab, setTab] = useState<"classes" | "programs">("classes");
 
   useEffect(() => {
     api<Paginated<ClassSection>>("/class-sections?per_page=100&sort=name").then((r) => {
@@ -46,8 +48,9 @@ export default function ClassesPage() {
 
   return (
     <div>
-      <PageHeader title={c.title} lead={c.lead} action={can("academics.class.create") ? <AddButton label={`${m.common.add} ${m.common.class.toLowerCase()}`} onClick={() => setAdding(true)} /> : undefined} />
-      <Table
+      <PageHeader title={c.title} lead={c.lead} action={tab === "classes" && can("academics.class.create") ? <AddButton label={`${m.common.add} ${m.common.class.toLowerCase()}`} onClick={() => setAdding(true)} /> : undefined} />
+      {can("academics.program.read") && <div className="mb-4"><Tabs<"classes" | "programs"> value={tab} onChange={setTab} tabs={[{ value: "classes", label: m.programs.classesTab }, { value: "programs", label: m.programs.tab }]} /></div>}
+      {tab === "programs" ? <ProgramsTab /> : <Table
         rows={rows}
         rowKey={(r) => r.id}
         empty={c.noClasses}
@@ -60,7 +63,7 @@ export default function ClassesPage() {
           { label: c.room, cell: (r) => r.room ?? "" },
           { label: m.common.status, cell: (r) => <Pill label={r.is_active ? t.users.status.ACTIVE : t.users.status.DISABLED} tone={r.is_active ? "green" : "grey"} /> },
         ]}
-      />
+      />}
       {open && (
         <Drawer title={open.name} onClose={() => { setOpen(null); setDrawerError(null); }}>
           {(can("academics.class.update") || can("academics.class.delete")) && (
