@@ -2,6 +2,8 @@
 
 require_once __DIR__.'/../Crm/CrmTestHelpers.php';
 
+use App\Modules\Academics\Models\ClassSection;
+use App\Modules\Academics\Models\Program;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -114,4 +116,20 @@ it('approves a new application and adds the child to Students in one step', func
     expect($result['application']['status'])->toBe('ENROLLED')->and($result['student']['first_name_en'])->toBe('Noor');
     $this->actingAsUser($this->principal)->getJson('/api/v1/students?search=Noor')->assertOk()->assertJsonCount(1, 'data');
     $this->assertDatabaseHas('application_status_history', ['application_id' => $application['id'], 'from_status' => 'SUBMITTED', 'to_status' => 'ENROLLED']);
+});
+
+it('approves a child into another program picked from Programs', function () {
+    $application = applyFromLead($this);
+    $t = ['tenant_id' => $this->tenant->id];
+    $other = Program::factory()->create($t + ['code' => 'KG1']);
+    $otherClass = ClassSection::factory()->create($t + ['school_id' => $this->school->id, 'academic_year_id' => $this->crm['year']->id, 'program_id' => $other->id, 'capacity' => 5]);
+    $off = Program::factory()->create($t + ['code' => 'OLD', 'is_active' => false]);
+    $principal = $this->actingAsUser($this->principal);
+
+    // The class has to be one of the picked program's, and a turned-off program can't be picked.
+    $principal->postJson("/api/v1/applications/{$application['id']}/enroll", ['program_id' => $other->id, 'class_section_id' => $this->crm['section']->id, 'start_date' => '2026-08-31'])->assertStatus(422)->assertJsonValidationErrors('class_section_id');
+    $principal->postJson("/api/v1/applications/{$application['id']}/enroll", ['program_id' => $off->id, 'class_section_id' => $otherClass->id, 'start_date' => '2026-08-31'])->assertStatus(422)->assertJsonValidationErrors('program_id');
+
+    $principal->postJson("/api/v1/applications/{$application['id']}/enroll", ['program_id' => $other->id, 'class_section_id' => $otherClass->id, 'start_date' => '2026-08-31'])->assertCreated();
+    $this->assertDatabaseHas('admission_applications', ['id' => $application['id'], 'program_id' => $other->id, 'status' => 'ENROLLED']);
 });

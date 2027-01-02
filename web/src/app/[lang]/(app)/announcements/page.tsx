@@ -6,7 +6,7 @@ import { AddButton, Drawer, errorText, field, Label, Notice, PageHeader, Pill, p
 import { fill } from "@/components/pickers";
 import { MessagesNav } from "@/components/SubNav";
 import { api, type Paginated } from "@/lib/api";
-import { classesPath, type ClassSection, type Program, useLookup } from "@/lib/lookups";
+import { classesPath, type ClassSection, pickablePrograms, type Program, useLookup } from "@/lib/lookups";
 import type { Announcement } from "@/lib/models";
 
 export default function AnnouncementsPage() {
@@ -69,7 +69,7 @@ function Write({ onClose, onSent }: { onClose: () => void; onSent: (recipients: 
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form, v: string | boolean) => setForm((x) => ({ ...x, [k]: v }));
   const targets = audience.audience_type === "SCHOOL" ? (me?.schools ?? []).map((s) => ({ id: s.id, label: f.name(s.name_en, s.name_ar) }))
-    : audience.audience_type === "PROGRAM" ? programs.map((p) => ({ id: p.id, label: f.name(p.name_en, p.name_ar) }))
+    : audience.audience_type === "PROGRAM" ? pickablePrograms(programs).map((p) => ({ id: p.id, label: f.name(p.name_en, p.name_ar) }))
     : audience.audience_type === "SECTION" ? classes.map((c) => ({ id: c.id, label: c.name }))
     : null;
   const targetId = targets ? audience.target_id || targets[0]?.id || "" : null;

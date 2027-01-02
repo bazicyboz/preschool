@@ -6,7 +6,7 @@ import { useSession } from "@/components/AppProviders";
 import { AddButton, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, quiet, secondary, Table, Tabs, useFormat } from "@/components/kit";
 import { ProgramsTab } from "@/components/programs";
 import { api, type Paginated } from "@/lib/api";
-import { type ClassSection, type Program, useLookup, type Year } from "@/lib/lookups";
+import { type ClassSection, pickablePrograms, type Program, useLookup, type Year } from "@/lib/lookups";
 
 type RosterChild = { id: string; student_no: string; first_name_en: string; last_name_en: string | null; first_name_ar: string | null; date_of_birth: string; gender: string; allergies?: { id: string; allergen: string; severity: string }[] };
 
@@ -161,7 +161,7 @@ function AddClass({ onClose, onAdded, initial }: { onClose: () => void; onAdded:
       <Label text={m.common.program}>
         <select value={newProgram ? "__new" : form.program_id} onChange={(e) => (e.target.value === "__new" ? setNewProgram({ code: "", name_en: "", name_ar: "", min_age_months: "", max_age_months: "" }) : (setNewProgram(null), setForm({ ...form, program_id: e.target.value })))} className={field}>
           <option value="">{m.common.choose}</option>
-          {programs.map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
+          {pickablePrograms(programs, initial?.program_id).map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
           {can("academics.program.create") && <option value="__new">+ {m.classes.newProgram}</option>}
         </select>
       </Label>

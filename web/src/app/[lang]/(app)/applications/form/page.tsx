@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { errorText, field, Notice, PageHeader, primary, secondary, textarea } from "@/components/kit";
 import { api, ApiError } from "@/lib/api";
-import { type Program, useLookup, type Year } from "@/lib/lookups";
+import { pickablePrograms, type Program, useLookup, type Year } from "@/lib/lookups";
 import type { Application } from "@/lib/models";
 
 type V = Record<string, string>;
@@ -138,7 +138,7 @@ export default function ApplicationFormPage() {
       {section(a.childData, <>
         {input("child.full_name_en", r.fullName, { req: true, wide: true })}
         {input("child.full_name_ar", r.fullNameAr, { dir: "rtl", wide: true })}
-        {select("program_id", r.program, programs.map((p) => [p.id, name(p.name_en, p.name_ar)]), true)}
+        {select("program_id", r.program, pickablePrograms(programs, String(v.program_id ?? "")).map((p) => [p.id, name(p.name_en, p.name_ar)]), true)}
         {input("preferred_start_date", r.startDate, { type: "date", dir: "ltr" })}
         {input("child.date_of_birth", r.dob, { type: "date", dir: "ltr", req: true, hint: age })}
         {select("child.gender", r.gender, [["MALE", r.boy], ["FEMALE", r.girl]], true)}

@@ -22,6 +22,8 @@ return [
     'daycare_room_full' => 'The room is full on :day.',
     'daycare_room_class' => 'Link this room to a class in Facility first, so the child can join its register.',
     'daycare_no_fee' => 'This child has no daycare fee to give a place to.',
+    'program_not_active' => 'This program is turned off. Turn it on in Classes > Programs, or pick another.',
+    'class_not_in_program' => 'This class is not in the program you picked.',
     'daycare_already' => 'This child already has a daycare enrolment. End it first.',
     'daycare_not_visits' => 'Visits are only for drop-in and hourly packages.',
     'daycare_min_hours' => 'Book at least :n hours.',

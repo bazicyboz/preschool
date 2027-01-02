@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { errorText, field, Label, Notice, PageHeader, Pill, primary, quiet, secondary, useFormat } from "@/components/kit";
 import { api, fetchBlob } from "@/lib/api";
-import { type Program, useLookup, type Year } from "@/lib/lookups";
+import { pickablePrograms, type Program, useLookup, type Year } from "@/lib/lookups";
 
 type Row = { row: number; status: "SUBMITTED" | "DRAFT" | "SKIPPED"; missing: string[]; left_out: string[]; note: string | null; child: string; dob: string | null; class: string; parent: string };
 type Check = { token: string; error: string | null; summary: Record<"total" | "submitted" | "draft" | "skipped", number>; classes: { value: string; rows: number; program_id: string | null }[]; rows: Row[] };
@@ -126,7 +126,7 @@ export default function ApplicationImportPage() {
                   <Label key={c.value} text={`${c.value} · ${x.rowsN.replace("{n}", String(c.rows))}`}>
                     <select value={map[c.value] ?? c.program_id ?? ""} disabled={busy} onChange={(e) => { const next = { ...map, [c.value]: e.target.value }; setMap(next); if (file) send(file, next); }} className={field}>
                       <option value="">{x.noMatch}</option>
-                      {programs.map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
+                      {pickablePrograms(programs, map[c.value] ?? c.program_id).map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
                     </select>
                   </Label>
                 ))}

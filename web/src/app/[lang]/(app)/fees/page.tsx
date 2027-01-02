@@ -6,7 +6,7 @@ import { FeesNav } from "@/components/SubNav";
 import { AddButton, Card, Drawer, errorText, field, Label, Notice, PageHeader, Pill, primary, secondary, Table, Tabs, useFormat } from "@/components/kit";
 import { api } from "@/lib/api";
 import { ServiceFeesTab } from "@/components/servicefees";
-import { type Program, useLookup, type Year } from "@/lib/lookups";
+import { pickablePrograms, type Program, useLookup, type Year } from "@/lib/lookups";
 import type { Discount, FeeHead, FeeStructure, InstallmentPlan, TaxRate } from "@/lib/models";
 
 type Tab = "services" | "structures" | "heads" | "plans" | "discounts" | "taxes";
@@ -216,7 +216,7 @@ function AddSetup({ tab, heads, taxes, title, onClose, onSaved }: { tab: Tab; he
             <Label text={m.common.program}>
               <select value={String(form.program_id ?? "")} onChange={(e) => set("program_id", e.target.value)} className={field}>
                 <option value="">{m.common.choose}</option>
-                {programs.map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
+                {pickablePrograms(programs, String(form.program_id ?? "")).map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
               </select>
             </Label>
           </div>

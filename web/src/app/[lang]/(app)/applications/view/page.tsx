@@ -7,7 +7,7 @@ import { useSession } from "@/components/AppProviders";
 import { Card, errorText, Facts, field, Label, Notice, PageHeader, Pill, primary, secondary, textarea, useFormat } from "@/components/kit";
 import { OnlineAnswers } from "@/components/registration";
 import { api, fetchBlob, openPage } from "@/lib/api";
-import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
+import { classesPath, type ClassSection, pickablePrograms, type Program, programsPath, useLookup } from "@/lib/lookups";
 import { APPLICATION_TONE, type Application, type FeeOptions, type Plans, type Service, type ServiceFees, serviceTotals } from "@/lib/models";
 
 type BusRoute = { id: string; code: string; name: string; school_id: string; is_active: boolean; stops: { id: string; name: string; sequence: number; pickup_time: string | null }[] };
@@ -36,7 +36,8 @@ export default function ApplicationPage() {
   const [missing, setMissing] = useState(false);
   const [move, setMove] = useState({ status: "", note: "", rejection_reason: "", offer_expires_at: "" });
   const [assessment, setAssessment] = useState({ scheduled_at: "", notes: "" });
-  const [enroll, setEnroll] = useState({ class_section_id: "", start_date: "" });
+  const [enroll, setEnroll] = useState({ program_id: "", class_section_id: "", start_date: "" });
+  const programs = useLookup<Program>(can("academics.program.read") ? programsPath : null);
   const [enrolledStudent, setEnrolledStudent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -117,8 +118,9 @@ export default function ApplicationPage() {
   const stops = schoolRoutes.find((r) => r.id === ride.route_id)?.stops ?? [];
   const schoolClasses = classes.filter((c) => c.school_id === app.school_id);
   // The class for the program the parents chose, when there is only one, and the start date they asked for.
-  const programClasses = schoolClasses.filter((c) => c.program_id === app.program_id && (!c.academic_year_id || c.academic_year_id === app.academic_year_id));
-  const enrollClass = enroll.class_section_id || (programClasses.length === 1 ? programClasses[0].id : "");
+  const enrollProgram = enroll.program_id || app.program_id || "";
+  const programClasses = schoolClasses.filter((c) => c.program_id === enrollProgram && (!c.academic_year_id || c.academic_year_id === app.academic_year_id));
+  const enrollClass = enroll.class_section_id && programClasses.some((c) => c.id === enroll.class_section_id) ? enroll.class_section_id : programClasses.length === 1 ? programClasses[0].id : "";
   const enrollDate = enroll.start_date || (app.preferred_start_date && app.preferred_start_date > f.today ? app.preferred_start_date : f.today);
 
   return (
@@ -333,16 +335,26 @@ export default function ApplicationPage() {
             <Card title={a.enroll} tone="green">
               <p className="mb-3 text-sm text-[#177a70]">{both || services.includes("TRANSPORT") ? a.bothNote : a.enrollHelp}</p>
               <div className="flex flex-col gap-2.5">
-                <select aria-label={m.common.class} value={enrollClass} onChange={(e) => setEnroll({ ...enroll, class_section_id: e.target.value })} className={field}>
-                  <option value="">{m.common.class}</option>
-                  {schoolClasses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                {programs.length > 0 && (
+                  <Label text={m.common.program}>
+                    <select value={enrollProgram} onChange={(e) => setEnroll({ ...enroll, program_id: e.target.value, class_section_id: "" })} className={field}>
+                      {pickablePrograms(programs, app.program_id).map((p) => <option key={p.id} value={p.id}>{f.name(p.name_en, p.name_ar)}</option>)}
+                    </select>
+                  </Label>
+                )}
+                <Label text={m.common.class}>
+                  <select value={enrollClass} onChange={(e) => setEnroll({ ...enroll, class_section_id: e.target.value })} className={field}>
+                    <option value="">{m.common.choose}</option>
+                    {(programs.length > 0 ? programClasses : schoolClasses).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </Label>
+                {programs.length > 0 && programClasses.length === 0 && <p className="text-xs text-[#c85a26]">{a.noClassForProgram}</p>}
                 <Label text={m.students.effectiveDate}><input type="date" value={enrollDate} onChange={(e) => setEnroll({ ...enroll, start_date: e.target.value })} className={field} /></Label>
                 <button
                   type="button"
                   disabled={busy || !enrollClass || !enrollDate}
                   onClick={() => run(async () => {
-                    const r = await api<{ data: { student: { id: string } } }>(`/applications/${app.id}/enroll`, { method: "POST", body: JSON.stringify({ class_section_id: enrollClass, start_date: enrollDate }) });
+                    const r = await api<{ data: { student: { id: string } } }>(`/applications/${app.id}/enroll`, { method: "POST", body: JSON.stringify({ program_id: programs.length > 0 ? enrollProgram : undefined, class_section_id: enrollClass, start_date: enrollDate }) });
                     setEnrolledStudent(r.data.student.id);
                   }, a.enrolled)}
                   className={primary}
