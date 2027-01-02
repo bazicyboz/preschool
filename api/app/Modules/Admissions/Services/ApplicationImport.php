@@ -419,6 +419,6 @@ class ApplicationImport
 
     private function programs()
     {
-        return Program::query()->where('is_active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_ar']);
+        return Program::query()->where('is_active', true)->orderBy('sequence')->orderBy('name_en')->get(['id', 'name_en', 'name_ar']);
     }
 }

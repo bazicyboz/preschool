@@ -44,12 +44,12 @@ class AdmissionsByProgram extends Report
         return $this->schools(DB::table('admission_applications as a')->leftJoin('programs as p', 'p.id', '=', 'a.program_id')
             ->where('a.tenant_id', $this->tenantId)->whereNull('a.deleted_at')->where('a.status', '!=', 'DRAFT')
             ->whereBetween('a.created_at', [$start, $end]), 'a.school_id')
-            ->groupBy('p.id', 'p.name_en', 'p.name_ar')
+            ->groupBy('p.id', 'p.name_en', 'p.name_ar', 'p.sequence')
             ->selectRaw("p.name_en, p.name_ar, COUNT(*) as applications,
                 SUM(a.status IN ('SUBMITTED','UNDER_REVIEW','ASSESSMENT_SCHEDULED')) as in_review,
                 SUM(a.status IN ('OFFERED','ACCEPTED')) as offered, SUM(a.status = 'ENROLLED') as enrolled,
                 SUM(a.status = 'WAITLISTED') as waitlisted, SUM(a.status IN ('REJECTED','WITHDRAWN')) as closed")
-            ->orderBy('p.name_en')->get()
+            ->orderBy('p.sequence')->orderBy('p.name_en')->get()
             ->map(fn ($r) => [
                 'program' => ($ar ? ($r->name_ar ?: $r->name_en) : $r->name_en) ?? '-',
                 'applications' => (int) $r->applications,

@@ -59,7 +59,7 @@ class Enrolment extends Report
             ->join('schools', 'schools.id', '=', 'class_sections.school_id')
             ->where('class_sections.tenant_id', $this->tenantId)
             ->when($year, fn ($q) => $q->where('class_sections.academic_year_id', $year)), 'class_sections.school_id')
-            ->orderBy('schools.name_en')->orderBy('programs.name_en')->orderBy('class_sections.name')
+            ->orderBy('schools.name_en')->orderBy('programs.sequence')->orderBy('programs.name_en')->orderBy('class_sections.name')
             ->get(['class_sections.id', 'class_sections.name', 'class_sections.capacity', 'programs.name_en as p_en', 'programs.name_ar as p_ar', 'schools.name_en as s_en', 'schools.name_ar as s_ar'])
             ->map(function ($c) use ($enrolled, $ar) {
                 $n = (int) ($enrolled[$c->id] ?? 0);

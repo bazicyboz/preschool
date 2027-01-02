@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\Http\Controllers;
 
 use App\Modules\Academics\Models\ClassSection;
+use App\Modules\Academics\Models\Program;
 use App\Modules\Admissions\Models\AdmissionApplication;
 use App\Modules\Admissions\Models\AdmissionAssessment;
 use App\Modules\Admissions\Services\AdmissionService;
@@ -192,6 +193,7 @@ class ApplicationController extends ApiController
         $data = $request->validate([
             'class_section_id' => ['required', 'uuid'],
             'start_date' => ['required', 'date'],
+            'program_id' => ['nullable', 'uuid'],
             'guardian' => ['nullable', 'array'],
             'guardian.first_name_en' => ['nullable', 'string', 'max:100'],
             'guardian.last_name_en' => ['nullable', 'string', 'max:100'],
@@ -201,6 +203,18 @@ class ApplicationController extends ApiController
             'guardian.relation' => ['nullable', Rule::in(['MOTHER', 'FATHER', 'GUARDIAN', 'GRANDPARENT', 'SIBLING', 'OTHER'])],
         ]);
         $section = ClassSection::query()->findOrFail($data['class_section_id']);
+        // Staff can approve the child into any program from Classes > Programs; the class must be one of that program's.
+        $programId = $data['program_id'] ?? $section->program_id;
+        $program = Program::query()->find($programId);
+        if (! $program || (! $program->is_active && $programId !== $application->program_id)) {
+            throw ValidationException::withMessages(['program_id' => [__('messages.program_not_active')]]);
+        }
+        if ($section->program_id !== $program->id) {
+            throw ValidationException::withMessages(['class_section_id' => [__('messages.class_not_in_program')]]);
+        }
+        if ($application->program_id !== $program->id && in_array($application->status, AdmissionService::APPROVABLE, true)) {
+            $application->forceFill(['program_id' => $program->id])->save();
+        }
         $student = $this->admissions->enroll($application, $section, $data);
         $application->forceFill(['enrol_route' => 'CLASS', 'enrol_services' => $application->enrol_services ?: ['CLASS']])->save();
         $this->startClassFee($application, $student, $data['start_date']);
