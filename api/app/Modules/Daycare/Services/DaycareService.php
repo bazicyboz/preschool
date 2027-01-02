@@ -191,6 +191,7 @@ class DaycareService
             }
             if ($section && $data['source'] !== 'APPLICATION' && ! Enrollment::query()->where('student_id', $student->id)->where('academic_year_id', $section->academic_year_id)->where('status', 'ACTIVE')->exists()) {
                 // So the child is on the room's register and can be signed in and out.
+                ClassSection::assertHasPlace($section->id, 'room_id');
                 Enrollment::query()->create(['student_id' => $student->id, 'academic_year_id' => $section->academic_year_id, 'class_section_id' => $section->id, 'start_date' => $data['start_date'], 'status' => 'ACTIVE']);
             }
 

@@ -1,6 +1,7 @@
 import { accAr, accEn } from "./i18n-accounts";
 import { enqAr, enqEn } from "./i18n-enquiry";
 import { careAr, careEn } from "./i18n-care";
+import { attViewAr, attViewEn, vacAr, vacEn } from "./i18n-vacation";
 
 /** Words for the module screens (admissions, students, attendance, fees, staff, transport, messages). */
 export const modulesEn = {
@@ -623,7 +624,7 @@ export const modulesEn = {
     row: "Row", child: "Child", cls: "Class", parent: "Parent", check: "Check",
     statuses: { READY: "Ready", JOINS_FAMILY: "Ready, joins a family", DUPLICATE: "Already a student", ERROR: "Needs fixing" } as Record<string, string>,
     joinsExisting: "A parent mobile matches a family already in the app.", joinsRow: "Same parent mobile as {row}, so they go in one family.", dupOf: "Already student {no}. This row is skipped.", dupRow: "Same child as {row}. This row is skipped.",
-    errors: { first_name: "Child first name is missing.", date_of_birth: "Date of birth is missing or not a real date.", gender: "Gender should be Boy or Girl.", nationality: "Nationality should be 2 letters, like AE.", emirates_id: "Emirates ID should be 15 digits starting 784.", class: "No class with this name this year.", class_branch: "This class is in a branch you can't add to.", start_date: "Start date is not a real date.", parent: "A parent name and mobile are needed.", mobile: "A mobile number isn't right.", email: "An email isn't right.", emergency: "Emergency contact mobile is missing or not right." } as Record<string, string>,
+    errors: { first_name: "Child first name is missing.", date_of_birth: "Date of birth is missing or not a real date.", gender: "Gender should be Boy or Girl.", nationality: "Nationality should be 2 letters, like AE.", emirates_id: "Emirates ID should be 15 digits starting 784.", class: "No class with this name this year.", class_branch: "This class is in a branch you can't add to.", class_full: "This class is full. Raise its limit in Classes or use another class.", start_date: "Start date is not a real date.", parent: "A parent name and mobile are needed.", mobile: "A mobile number isn't right.", email: "An email isn't right.", emergency: "Emergency contact mobile is missing or not right." } as Record<string, string>,
     importN: "Import {n} children", fix: "Fix the file and upload again", skipNote: "Rows with problems are skipped. Download them, fix them and upload again.", downloadSkipped: "Download skipped rows",
     doneTitle: "{n} children imported", doneLead: "They are in Students with their classes, parents and emergency contacts. {f} new families were made. The import is in the audit log.", another: "Import another file", toStudents: "Go to Students", noYear: "Add a school year in Settings first.",
   },
@@ -678,6 +679,8 @@ export const modulesEn = {
   acc: accEn,
   enq: enqEn,
   care: careEn,
+  vac: vacEn,
+  attView: attViewEn,
 };
 
 export const modulesAr: typeof modulesEn = {
@@ -1300,7 +1303,7 @@ export const modulesAr: typeof modulesEn = {
     row: "الصف", child: "الطفل", cls: "الصف الدراسي", parent: "ولي الأمر", check: "الفحص",
     statuses: { READY: "جاهز", JOINS_FAMILY: "جاهز، ينضم لعائلة", DUPLICATE: "طالب موجود", ERROR: "يحتاج تصحيحًا" } as Record<string, string>,
     joinsExisting: "هاتف أحد الوالدين يطابق عائلة موجودة في التطبيق.", joinsRow: "نفس هاتف ولي الأمر في {row}، فيُضافان إلى عائلة واحدة.", dupOf: "موجود باسم الطالب {no}. يُتخطى هذا الصف.", dupRow: "نفس الطفل في {row}. يُتخطى هذا الصف.",
-    errors: { first_name: "الاسم الأول للطفل ناقص.", date_of_birth: "تاريخ الميلاد ناقص أو غير صحيح.", gender: "الجنس يجب أن يكون ولد أو بنت.", nationality: "الجنسية حرفان مثل AE.", emirates_id: "الهوية الإماراتية 15 رقمًا تبدأ بـ 784.", class: "لا يوجد صف بهذا الاسم هذا العام.", class_branch: "هذا الصف في فرع لا يمكنك الإضافة إليه.", start_date: "تاريخ البدء غير صحيح.", parent: "اسم ولي الأمر وهاتفه مطلوبان.", mobile: "رقم هاتف غير صحيح.", email: "بريد إلكتروني غير صحيح.", emergency: "هاتف جهة الطوارئ ناقص أو غير صحيح." } as Record<string, string>,
+    errors: { first_name: "الاسم الأول للطفل ناقص.", date_of_birth: "تاريخ الميلاد ناقص أو غير صحيح.", gender: "الجنس يجب أن يكون ولد أو بنت.", nationality: "الجنسية حرفان مثل AE.", emirates_id: "الهوية الإماراتية 15 رقمًا تبدأ بـ 784.", class: "لا يوجد صف بهذا الاسم هذا العام.", class_branch: "هذا الصف في فرع لا يمكنك الإضافة إليه.", class_full: "هذا الصف ممتلئ. ارفع حده من الصفوف أو استخدم صفًا آخر.", start_date: "تاريخ البدء غير صحيح.", parent: "اسم ولي الأمر وهاتفه مطلوبان.", mobile: "رقم هاتف غير صحيح.", email: "بريد إلكتروني غير صحيح.", emergency: "هاتف جهة الطوارئ ناقص أو غير صحيح." } as Record<string, string>,
     importN: "استيراد {n} طفل", fix: "صحّح الملف وارفعه مجددًا", skipNote: "تُتخطى الصفوف التي فيها مشاكل. نزّلها وصحّحها وارفعها مجددًا.", downloadSkipped: "تنزيل الصفوف المتخطاة",
     doneTitle: "تم استيراد {n} طفل", doneLead: "أصبحوا في الطلاب مع صفوفهم وأولياء أمورهم وجهات الطوارئ. أُنشئت {f} عائلة جديدة. الاستيراد مسجل في سجل التدقيق.", another: "استيراد ملف آخر", toStudents: "الذهاب إلى الطلاب", noYear: "أضف عامًا دراسيًا من الإعدادات أولًا.",
   },
@@ -1355,4 +1358,6 @@ export const modulesAr: typeof modulesEn = {
   acc: accAr,
   enq: enqAr,
   care: careAr,
+  vac: vacAr,
+  attView: attViewAr,
 };

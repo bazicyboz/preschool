@@ -92,3 +92,30 @@ it('records staff attendance for a branch', function () {
         'records' => [['staff_id' => $this->s->teacher->id, 'status' => 'PRESENT', 'check_in_at' => now()->toIso8601String()]],
     ])->assertOk()->assertJsonPath('data.0.attendance.status', 'PRESENT');
 });
+
+it('puts a child on vacation until their return date and shows it on the register and the daily report', function () {
+    $admin = $this->userWithRole($this->tenant, 'school_admin', $this->school->id);
+    $child = $this->s->childA;
+    $from = now('Asia/Dubai')->subDays(2)->toDateString();
+    $back = now('Asia/Dubai')->addDays(5)->toDateString();
+
+    $this->actingAsUser($admin)->postJson("/api/v1/students/{$child->id}/vacations", ['from_date' => $back, 'return_date' => $from])->assertStatus(422)->assertJsonValidationErrors('return_date');
+    $id = $this->actingAsUser($admin)->postJson("/api/v1/students/{$child->id}/vacations", ['from_date' => $from, 'return_date' => $back, 'note' => 'Family trip'])->assertCreated()->json('data.id');
+    $this->actingAsUser($admin)->postJson("/api/v1/students/{$child->id}/vacations", ['from_date' => $this->today, 'return_date' => $back])->assertStatus(422)->assertJsonValidationErrors('from_date');
+
+    $this->actingAsUser($admin)->getJson('/api/v1/students?on_vacation=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.current_vacation.return_date', $back);
+    $register = $this->actingAsUser($this->s->teacherUser)->getJson("/api/v1/attendance/students?class_section_id={$this->s->classA->id}&date={$this->today}")->assertOk()->json('data');
+    expect(collect($register)->firstWhere('student.id', $child->id)['vacation']['note'])->toBe('Family trip');
+    // Back on the return date, so not on vacation then.
+    $later = $this->actingAsUser($this->s->teacherUser)->getJson("/api/v1/attendance/students?class_section_id={$this->s->classA->id}&date={$back}")->json('data');
+    expect(collect($later)->firstWhere('student.id', $child->id)['vacation'])->toBeNull();
+
+    $this->actingAsUser($this->s->teacherUser)->putJson('/api/v1/attendance/students', ['class_section_id' => $this->s->classA->id, 'date' => $this->today, 'records' => [['student_id' => $child->id, 'status' => 'ON_LEAVE', 'absence_reason' => 'Vacation']]])->assertOk();
+    $rows = $this->actingAsUser($admin)->getJson("/api/v1/reports/attendance.daily?from={$from}&to={$this->today}&status=VACATION")->assertOk()->json('data.rows');
+    expect($rows)->toHaveCount(1)->and($rows[0]['status'])->toBe('On leave')->and($rows[0]['vacation'])->toBe('Yes');
+
+    // Coming back early: move the return date to today.
+    $this->actingAsUser($admin)->patchJson("/api/v1/vacations/{$id}", ['return_date' => $this->today])->assertOk();
+    $this->actingAsUser($admin)->getJson('/api/v1/students?on_vacation=1')->assertJsonCount(0, 'data');
+    $this->actingAsUser($admin)->deleteJson("/api/v1/vacations/{$id}")->assertNoContent();
+});

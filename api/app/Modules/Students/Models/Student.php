@@ -107,4 +107,15 @@ class Student extends Model
         return $this->hasOne(StudentService::class, 'student_id')->ofMany(['start_date' => 'max', 'id' => 'max'], fn ($q) => $q->where('service', 'DAYCARE')
             ->where(fn ($w) => $w->whereNull('end_date')->orWhereDate('end_date', '>=', now('Asia/Dubai')->toDateString())));
     }
+
+    /** The vacation the child is on today, if any. */
+    public function currentVacation(): HasOne
+    {
+        return $this->hasOne(StudentVacation::class, 'student_id')->ofMany(['from_date' => 'max', 'id' => 'max'], fn ($q) => $q->covering(now('Asia/Dubai')->toDateString()));
+    }
+
+    public function vacations(): HasMany
+    {
+        return $this->hasMany(StudentVacation::class, 'student_id');
+    }
 }

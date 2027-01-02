@@ -14,9 +14,23 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
 
 class ClassSection extends Model
 {
+    /** Children a new class takes unless set otherwise. */
+    public const DEFAULT_CAPACITY = 30;
+
+    /** Stop a child going into a class that has no free place. Call inside a transaction. */
+    public static function assertHasPlace(string $sectionId, string $field = 'class_section_id'): void
+    {
+        $section = static::query()->whereKey($sectionId)->lockForUpdate()->firstOrFail();
+        $taken = Enrollment::query()->where('class_section_id', $section->id)->where('status', 'ACTIVE')->count();
+        if ($taken >= $section->capacity) {
+            throw ValidationException::withMessages([$field => [__('messages.class_full_named', ['class' => $section->name, 'n' => $section->capacity])]]);
+        }
+    }
+
     use Auditable, BelongsToTenant, HasFactory, HasUuids, SoftDeletes;
 
     protected $table = 'class_sections';

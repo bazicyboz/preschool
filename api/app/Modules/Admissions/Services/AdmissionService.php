@@ -121,7 +121,7 @@ class AdmissionService
             $section = ClassSection::query()->whereKey($section->id)->lockForUpdate()->firstOrFail();
             $taken = Enrollment::query()->where('class_section_id', $section->id)->where('status', 'ACTIVE')->count();
             if ($taken >= $section->capacity) {
-                throw ValidationException::withMessages(['class_section_id' => [__('messages.class_full')]]);
+                throw ValidationException::withMessages(['class_section_id' => [__('messages.class_full_named', ['class' => $section->name, 'n' => $section->capacity])]]);
             }
 
             $lead = $application->lead_id ? Lead::query()->find($application->lead_id) : null;

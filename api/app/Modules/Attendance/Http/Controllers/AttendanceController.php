@@ -12,10 +12,12 @@ use App\Modules\Students\Models\Enrollment;
 use App\Modules\Students\Models\Guardian;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentGuardian;
+use App\Modules\Students\Models\StudentVacation;
 use App\Modules\Students\Services\StudentAccess;
 use App\Modules\Tenancy\Models\Setting;
 use App\Support\Http\ModelResource;
 use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -47,7 +49,9 @@ class AttendanceController
         $students = Student::query()->whereIn('id', $studentIds)->orderBy('first_name_en')
             ->get(['id', 'student_no', 'first_name_en', 'last_name_en', 'first_name_ar', 'last_name_ar']);
 
-        return response()->json(['data' => $students->map(fn ($s) => ['student' => $s, 'attendance' => $records->get($s->id)])->values()]);
+        $away = StudentVacation::query()->whereIn('student_id', $studentIds)->covering(CarbonImmutable::parse($data['date'])->toDateString())->get(['student_id', 'from_date', 'return_date', 'note'])->keyBy('student_id');
+
+        return response()->json(['data' => $students->map(fn ($s) => ['student' => $s, 'attendance' => $records->get($s->id), 'vacation' => $away->get($s->id)])->values()]);
     }
 
     /** PUT /attendance/students: mark the whole class for a day. */

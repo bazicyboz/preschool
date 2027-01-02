@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { Card, errorText, field, Notice, PageHeader, Pill, primary, secondary, Tabs, type Tone, useFormat } from "@/components/kit";
+import { AttendanceView } from "@/components/attendanceview";
 import { api } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
 import type { Student } from "@/lib/models";
 
 type Mark = { id: string; status: string; absence_reason: string | null; check_in_at: string | null; check_out_at: string | null; dropped_off_by: string | null; picked_up_by: string | null };
-type Row = { student: { id: string; student_no: string; first_name_en: string; last_name_en: string | null; first_name_ar: string | null; last_name_ar: string | null }; attendance: Mark | null };
+type Row = { student: { id: string; student_no: string; first_name_en: string; last_name_en: string | null; first_name_ar: string | null; last_name_ar: string | null }; attendance: Mark | null; vacation?: { from_date: string; return_date: string; note: string | null } | null };
 type StaffRow = { staff: { id: string; first_name_en: string; last_name_en: string | null; designation: string | null }; attendance: { status: string; note: string | null } | null };
-type Tab = "register" | "desk" | "staff";
+type Tab = "register" | "desk" | "view" | "staff";
 const STATUSES = ["PRESENT", "ABSENT", "LATE", "EXCUSED", "HALF_DAY", "ON_LEAVE"];
 const TONE: Record<string, Tone> = { PRESENT: "green", LATE: "orange", ABSENT: "red", EXCUSED: "blue", HALF_DAY: "purple", ON_LEAVE: "grey" };
 
@@ -22,6 +23,7 @@ export default function AttendancePage() {
   if (!can("attendance.student.read") && !can("attendance.staff.read")) return <p className="text-sm text-[#6b6985]">{m.common.noAccess}</p>;
   const tabs: { value: Tab; label: string }[] = [
     ...(can("attendance.student.read") ? [{ value: "register" as Tab, label: at.register }, { value: "desk" as Tab, label: at.frontDesk }] : []),
+    ...(can("attendance.student.read") && can("reports.report.read") ? [{ value: "view" as Tab, label: m.attView.tab }] : []),
     ...(can("attendance.staff.read") ? [{ value: "staff" as Tab, label: at.staffTab }] : []),
   ];
   const current = tabs.some((x) => x.value === tab) ? tab : tabs[0].value;
@@ -31,6 +33,7 @@ export default function AttendancePage() {
       <Tabs tabs={tabs} value={current} onChange={setTab} />
       {current === "register" && <Register desk={false} />}
       {current === "desk" && <Register desk />}
+      {current === "view" && <AttendanceView />}
       {current === "staff" && <StaffDay />}
     </div>
   );
@@ -57,9 +60,10 @@ function Register({ desk }: { desk: boolean }) {
     if (!cls) return;
     api<{ data: Row[] }>(`/attendance/students?class_section_id=${cls}&date=${day}`).then((r) => {
       setRows(r.data);
-      setDraft(Object.fromEntries(r.data.map((x) => [x.student.id, { status: x.attendance?.status ?? "", absence_reason: x.attendance?.absence_reason ?? "" }])));
+      // A child on vacation starts as on leave, with the reason filled in.
+      setDraft(Object.fromEntries(r.data.map((x) => [x.student.id, { status: x.attendance?.status ?? (x.vacation ? "ON_LEAVE" : ""), absence_reason: x.attendance?.absence_reason ?? (x.vacation ? t.m.vac.reason : "") }])));
     }).catch(() => setRows([]));
-  }, [cls, day]);
+  }, [cls, day, t.m.vac.reason]);
   useEffect(load, [load]);
 
   const name = (s: Row["student"]) => f.name(`${s.first_name_en} ${s.last_name_en ?? ""}`.trim(), [s.first_name_ar, s.last_name_ar].filter(Boolean).join(" "));
@@ -106,7 +110,7 @@ function Register({ desk }: { desk: boolean }) {
           const d = draft[row.student.id] ?? { status: "", absence_reason: "" };
           return (
             <li key={row.student.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#f0eff6] p-3 text-sm">
-              <bdi className="min-w-40 flex-1 font-semibold">{name(row.student)}</bdi>
+              <bdi className="min-w-40 flex-1 font-semibold">{name(row.student)}{row.vacation && <span className="ms-2 align-middle"><Pill label={m.vac.backOn.replace("{date}", f.date(row.vacation.return_date))} tone="blue" /></span>}</bdi>
               {desk ? (
                 <>
                   {mark?.check_in_at ? <span className="text-xs text-[#6b6985]">{at.checkedIn} <bdi>{f.time(mark.check_in_at)}</bdi></span> : <span className="text-xs text-[#8a88a6]">{at.notHere}</span>}

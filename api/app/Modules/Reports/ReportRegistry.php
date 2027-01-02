@@ -13,6 +13,7 @@ class ReportRegistry
         Reports\AdmissionsByProgram::class,
         Reports\Enrolment::class,
         Reports\StudentAttendance::class,
+        Reports\AttendanceDaily::class,
         Reports\AgedReceivables::class,
         Reports\Collections::class,
         Reports\StaffLeave::class,

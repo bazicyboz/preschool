@@ -27,7 +27,8 @@ export default function StudentsPage() {
     const params = new URLSearchParams({ page: String(page), per_page: "25", sort: "first_name_en" });
     if (search) params.set("search", search);
     if (status) params.set("filter[status]", status);
-    if (care) params.set("care", care);
+    if (care === "vacation") params.set("on_vacation", "1");
+    else if (care) params.set("care", care);
     const timer = setTimeout(() => api<Paginated<Student>>(`/students?${params}`).then(setResult).catch(() => setResult({ data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 25 } })), 250);
     return () => clearTimeout(timer);
   }, [search, status, care, page]);
@@ -42,7 +43,7 @@ export default function StudentsPage() {
       </div>
       <div className="mb-4 flex flex-col gap-2">
         <Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: "", label: m.common.all }, ...Object.keys(s.statuses).map((k) => ({ value: k, label: s.statuses[k] }))]} />
-        <Chips value={care} onChange={(v) => { setCare(v); setPage(1); }} options={Object.keys(m.care.filter).map((k) => ({ value: k, label: m.care.filter[k] }))} />
+        <Chips value={care} onChange={(v) => { setCare(v); setPage(1); }} options={[...Object.keys(m.care.filter).map((k) => ({ value: k, label: m.care.filter[k] })), { value: "vacation", label: m.vac.filter }]} />
       </div>
       <Table
         rows={result?.data ?? null}
@@ -62,7 +63,7 @@ export default function StudentsPage() {
             : r.daycare_fee ? <Pill label={m.care.noPlace} tone="grey" /> : "" },
           { label: s.family, cell: (r) => <bdi>{r.family?.name ?? ""}</bdi> },
           { label: m.common.dob, cell: (r) => f.date(r.date_of_birth) },
-          { label: m.common.status, cell: (r) => <Pill label={s.statuses[r.status] ?? r.status} tone={STUDENT_TONE[r.status]} /> },
+          { label: m.common.status, cell: (r) => r.current_vacation ? <Pill label={m.vac.backOn.replace("{date}", f.date(r.current_vacation.return_date))} tone="blue" /> : <Pill label={s.statuses[r.status] ?? r.status} tone={STUDENT_TONE[r.status]} /> },
         ]}
       />
       <Pager page={page} last={result?.meta.last_page ?? 1} onPage={setPage} />

@@ -137,6 +137,7 @@ function Profile({ student, run, busy }: { student: Student; run: Run; busy: boo
         ]} />
       </Card>
       <DaycareCard student={student} />
+      <VacationCard student={student} />
       </div>
       {editable && (
         <div className="flex flex-col gap-4">
@@ -437,6 +438,64 @@ function DaycareCard({ student }: { student: Student }) {
         <p className="text-sm text-[#6b6985]">{c.feeNoPlace}</p>
       )}
       {can("daycare.enrolment.read") && <Link href={`/${locale}/daycare${p ? "" : "?tab=place"}`} className={`${secondary} mt-3 w-fit`}>{p ? c.openDaycare : c.givePlace}</Link>}
+    </Card>
+  );
+}
+
+type Vacation = { id: string; from_date: string; return_date: string; note: string | null };
+
+/** The child's vacations: away from the first day, back by themselves on the return date. */
+function VacationCard({ student }: { student: Student }) {
+  const { t, can } = useSession();
+  const v = t.m.vac;
+  const f = useFormat();
+  const [rows, setRows] = useState<Vacation[] | null>(null);
+  const [form, setForm] = useState<{ from_date: string; return_date: string; note: string } | null>(null);
+  const [n, setN] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    api<{ data: Vacation[] }>(`/students/${student.id}/vacations`).then((r) => setRows(r.data)).catch(() => setRows([]));
+  }, [student.id, n]);
+  const edit = can("students.student.update") && student.status === "ACTIVE";
+  const act = (p: Promise<unknown>, msg: string) => {
+    setBusy(true);
+    setError(null);
+    p.then(() => { setNotice(msg); setForm(null); setN((x) => x + 1); }).catch((e) => setError(errorText(e, t.m.common.failed))).finally(() => setBusy(false));
+  };
+  const when = (r: Vacation) => (r.return_date <= f.today ? v.past : r.from_date <= f.today ? v.now : v.upcoming);
+
+  return (
+    <Card title={v.title} action={edit && !form ? <button type="button" onClick={() => setForm({ from_date: f.today, return_date: "", note: "" })} className={quiet}>+ {v.add}</button> : undefined}>
+      <Notice error={error} message={notice} />
+      {rows && rows.length === 0 && !form && <p className="text-sm text-[#6b6985]">{v.none}</p>}
+      {rows && rows.length > 0 && (
+        <ul className="flex flex-col gap-2 text-sm">
+          {rows.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#f0eff6] p-2.5">
+              <span className="flex-1"><bdi>{f.date(r.from_date)}</bdi> → <bdi>{f.date(r.return_date)}</bdi>{r.note && <span className="block text-xs text-[#6b6985]">{r.note}</span>}</span>
+              <Pill label={when(r)} tone={when(r) === v.now ? "blue" : "grey"} />
+              {edit && when(r) === v.now && <button type="button" disabled={busy} onClick={() => act(api(`/vacations/${r.id}`, { method: "PATCH", body: JSON.stringify({ return_date: f.today }) }), v.saved)} className={quiet}>{v.endToday}</button>}
+              {edit && when(r) !== v.past && <button type="button" disabled={busy} onClick={() => act(api(`/vacations/${r.id}`, { method: "DELETE" }), v.removed)} className={quiet}>{v.remove}</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {form && (
+        <div className="mt-2 flex flex-col gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <Label text={v.from}><input type="date" value={form.from_date} onChange={(e) => setForm({ ...form, from_date: e.target.value })} className={field} /></Label>
+            <Label text={v.back}><input type="date" value={form.return_date} min={form.from_date} onChange={(e) => setForm({ ...form, return_date: e.target.value })} className={field} /></Label>
+          </div>
+          <Label text={v.note}><input value={form.note} maxLength={255} onChange={(e) => setForm({ ...form, note: e.target.value })} className={field} /></Label>
+          <p className="text-xs text-[#8a88a6]">{v.help}</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy || !form.from_date || !form.return_date} onClick={() => act(api(`/students/${student.id}/vacations`, { method: "POST", body: JSON.stringify({ ...form, note: form.note || null }) }), v.saved)} className={primary}>{v.save}</button>
+            <button type="button" onClick={() => setForm(null)} className={secondary}>{t.cancel}</button>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

@@ -106,7 +106,7 @@ function AddClass({ onClose, onAdded, initial }: { onClose: () => void; onAdded:
   const years = useLookup<Year>("/academic-years?sort=-start_date");
   const [form, setForm] = useState(initial
     ? { school_id: initial.school_id, academic_year_id: initial.academic_year_id, program_id: initial.program_id, name: initial.name, room: initial.room ?? "", capacity: String(initial.capacity), session_type: initial.session_type ?? "FULL_DAY" }
-    : { school_id: me?.schools[0]?.id ?? "", academic_year_id: "", program_id: "", name: "", room: "", capacity: "20", session_type: "FULL_DAY" });
+    : { school_id: me?.schools[0]?.id ?? "", academic_year_id: "", program_id: "", name: "", room: "", capacity: "30", session_type: "FULL_DAY" });
   const [active, setActive] = useState(initial?.is_active ?? true);
   const staff = useLookup<StaffRow>(initial && can("academics.class.update") ? "/staff?filter[status]=ACTIVE&per_page=100" : null);
   const [teachers, setTeachers] = useState<string[]>((initial?.teachers ?? []).map((x) => x.staff_id));

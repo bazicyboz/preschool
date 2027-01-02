@@ -30,9 +30,10 @@ class StudentController extends ApiController
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = $this->access->apply(Student::query())
-            ->with(['activeEnrollment.classSection:id,name,program_id', 'family:id,family_no,name', 'daycarePlace:id,student_id,package_id,weekdays,with_class,start_date', 'daycarePlace.package:id,name_en,name_ar,billing', 'daycareFee:id,student_id,amount,plan,start_date'])
+            ->with(['activeEnrollment.classSection:id,name,program_id', 'family:id,family_no,name', 'daycarePlace:id,student_id,package_id,weekdays,with_class,start_date', 'daycarePlace.package:id,name_en,name_ar,billing', 'daycareFee:id,student_id,amount,plan,start_date', 'currentVacation:id,student_id,from_date,return_date,note'])
             ->when($request->query('class_section_id'), fn ($q, $id) => $q->whereHas('enrollments', fn ($e) => $e->where('status', 'ACTIVE')->where('class_section_id', $id)))
-            ->when($request->query('care'), fn ($q, $care) => $this->careFilter($q, (string) $care));
+            ->when($request->query('care'), fn ($q, $care) => $this->careFilter($q, (string) $care))
+            ->when($request->boolean('on_vacation'), fn ($q) => $q->whereHas('currentVacation'));
 
         return ModelResource::collection($this->listQuery(
             $request, $query,
@@ -298,7 +299,7 @@ class StudentController extends ApiController
         $section = ClassSection::query()->whereKey($section->id)->lockForUpdate()->firstOrFail();
         $taken = Enrollment::query()->where('class_section_id', $section->id)->where('status', 'ACTIVE')->count();
         if ($taken >= $section->capacity) {
-            throw ValidationException::withMessages(['class_section_id' => [__('messages.class_full')]]);
+            throw ValidationException::withMessages(['class_section_id' => [__('messages.class_full_named', ['class' => $section->name, 'n' => $section->capacity])]]);
         }
 
         Enrollment::query()->create([
@@ -339,6 +340,7 @@ class StudentController extends ApiController
             'daycarePlace.package:id,name_en,name_ar,billing,start_time,end_time',
             'daycarePlace.room:id,name_en,name_ar',
             'daycareFee:id,student_id,amount,plan,start_date',
+            'currentVacation',
         ]);
     }
 
