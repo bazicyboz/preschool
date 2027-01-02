@@ -8,13 +8,24 @@ use App\Support\Http\ModelResource;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProgramController
 {
     public function index(): JsonResponse
     {
-        return response()->json(['data' => Program::query()->orderBy('sequence')->orderBy('name_en')->get()]);
+        $programs = Program::query()->orderBy('sequence')->orderBy('name_en')->get();
+        $ids = $programs->pluck('id');
+        $classes = ClassSection::query()->whereIn('program_id', $ids)->selectRaw('program_id, COUNT(*) n')->groupBy('program_id')->pluck('n', 'program_id');
+        $applications = DB::table('admission_applications')->where('tenant_id', TenantContext::current()->id())->whereIn('program_id', $ids)->whereNull('deleted_at')
+            ->selectRaw('program_id, COUNT(*) n')->groupBy('program_id')->pluck('n', 'program_id');
+
+        return response()->json(['data' => $programs->map(fn ($p) => $p->toArray() + [
+            'classes_count' => (int) ($classes[$p->id] ?? 0),
+            'applications_count' => (int) ($applications[$p->id] ?? 0),
+        ])]);
     }
 
     public function store(Request $request): JsonResponse
@@ -31,7 +42,15 @@ class ProgramController
 
     public function destroy(Program $program): JsonResponse
     {
-        abort_if(ClassSection::query()->withTrashed()->where('program_id', $program->id)->exists(), 422, 'This program has classes. Deactivate it instead.');
+        $tenant = TenantContext::current()->id();
+        $used = ClassSection::query()->withTrashed()->where('program_id', $program->id)->exists()
+            || DB::table('admission_applications')->where('tenant_id', $tenant)->where('program_id', $program->id)->exists()
+            || DB::table('fee_structures')->where('tenant_id', $tenant)->where('program_id', $program->id)->exists()
+            || DB::table('lead_children')->where('tenant_id', $tenant)->where('program_id', $program->id)->exists()
+            || DB::table('service_fees')->where('tenant_id', $tenant)->where('service', 'CLASS')->where('ref_id', $program->id)->exists();
+        if ($used) {
+            throw ValidationException::withMessages(['program' => ['This program is used by classes, applications, enquiries or fees, so it can only be turned off.']]);
+        }
         $program->delete();
 
         return response()->json(null, 204);
