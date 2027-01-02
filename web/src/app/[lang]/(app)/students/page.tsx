@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
+import { dayText } from "@/components/daycare";
 import { AddButton, Chips, Drawer, errorText, field, Label, Notice, Pager, PageHeader, Pill, primary, SearchBox, secondary, Table, useFormat } from "@/components/kit";
 import { api, type Paginated } from "@/lib/api";
 import { classesPath, type ClassSection, useLookup } from "@/lib/lookups";
@@ -17,6 +18,7 @@ export default function StudentsPage() {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ACTIVE");
+  const [care, setCare] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Paginated<Student> | null>(null);
   const [adding, setAdding] = useState(false);
@@ -25,9 +27,10 @@ export default function StudentsPage() {
     const params = new URLSearchParams({ page: String(page), per_page: "25", sort: "first_name_en" });
     if (search) params.set("search", search);
     if (status) params.set("filter[status]", status);
+    if (care) params.set("care", care);
     const timer = setTimeout(() => api<Paginated<Student>>(`/students?${params}`).then(setResult).catch(() => setResult({ data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 25 } })), 250);
     return () => clearTimeout(timer);
-  }, [search, status, page]);
+  }, [search, status, care, page]);
 
   if (!can("students.student.read")) return <p className="text-sm text-[#6b6985]">{m.common.noAccess}</p>;
 
@@ -37,8 +40,9 @@ export default function StudentsPage() {
       <div className="mb-3 flex flex-wrap gap-2.5">
         <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder={s.search} />
       </div>
-      <div className="mb-4">
+      <div className="mb-4 flex flex-col gap-2">
         <Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: "", label: m.common.all }, ...Object.keys(s.statuses).map((k) => ({ value: k, label: s.statuses[k] }))]} />
+        <Chips value={care} onChange={(v) => { setCare(v); setPage(1); }} options={Object.keys(m.care.filter).map((k) => ({ value: k, label: m.care.filter[k] }))} />
       </div>
       <Table
         rows={result?.data ?? null}
@@ -52,7 +56,10 @@ export default function StudentsPage() {
               <div className="text-xs text-[#8a88a6]" dir="ltr">{r.student_no}</div>
             </div>
           ) },
-          { label: m.common.class, cell: (r) => r.active_enrollment?.class_section?.name ?? "" },
+          { label: m.common.class, cell: (r) => r.daycare_place && !r.daycare_place.with_class ? "" : r.active_enrollment?.class_section?.name ?? "" },
+          { label: m.care.daycare, cell: (r) => r.daycare_place
+            ? <span className="flex flex-col gap-0.5"><Pill label={f.name(r.daycare_place.package?.name_en, r.daycare_place.package?.name_ar) || m.care.daycare} tone="orange" /><span className="text-xs text-[#8a88a6]">{dayText(r.daycare_place.weekdays, m.daycare.weekdays, m.daycare.everyDay, m.daycare.asBooked)}</span></span>
+            : r.daycare_fee ? <Pill label={m.care.noPlace} tone="grey" /> : "" },
           { label: s.family, cell: (r) => <bdi>{r.family?.name ?? ""}</bdi> },
           { label: m.common.dob, cell: (r) => f.date(r.date_of_birth) },
           { label: m.common.status, cell: (r) => <Pill label={s.statuses[r.status] ?? r.status} tone={STUDENT_TONE[r.status]} /> },

@@ -6,6 +6,7 @@ use App\Modules\Attendance\Models\StudentAttendance;
 use App\Modules\Facility\Models\Room;
 use App\Modules\Finance\Models\TaxRate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     [$this->tenant, $this->school] = $this->tenantWithSchool();
@@ -78,4 +79,37 @@ it('invoices drop-in visits when they are booked', function () {
 it('keeps daycare to staff allowed to enrol', function () {
     $this->actingAsUser($this->s->teacherUser)->getJson('/api/v1/daycare/enrolments')->assertForbidden();
     $this->actingAsUser($this->s->teacherUser)->postJson('/api/v1/daycare/enrolments', [])->assertForbidden();
+});
+
+it('gives a child in a class a daycare place that keeps their own daycare fee', function () {
+    $child = $this->s->childA; // in class A, a class of their own
+    $fee = (string) Str::uuid();
+    DB::table('student_services')->insert(['id' => $fee, 'tenant_id' => $this->tenant->id, 'student_id' => $child->id, 'academic_year_id' => $this->s->year->id, 'service' => 'DAYCARE', 'plan' => 'MONTHLY', 'amount' => '350.00', 'start_date' => '2027-01-01', 'exemption' => 'NONE']);
+
+    $waiting = ($this->as)()->getJson("/api/v1/daycare/unplaced?school_id={$this->school->id}")->assertOk()->json('data');
+    expect($waiting)->toHaveCount(1)->and($waiting[0]['amount'])->toBe('350.00')->and($waiting[0]['student']['id'])->toBe($child->id);
+    ($this->as)()->getJson('/api/v1/students?care=both')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $child->id);
+
+    ($this->as)()->postJson('/api/v1/daycare/places', ['items' => [['student_service_id' => $fee, 'package_id' => $this->part, 'room_id' => $this->room->id, 'weekdays' => [1, 3, 5], 'start_date' => '2027-01-04']]])
+        ->assertCreated()->assertJsonPath('data.placed', 1);
+    $place = DB::table('daycare_enrolments')->where('student_id', $child->id)->first();
+    expect($place->student_service_id)->toBe($fee)->and((bool) $place->with_class)->toBeTrue();
+    expect(DB::table('student_services')->where('id', $fee)->value('ref_id'))->toBe($this->part);
+    expect(DB::table('daycare_invoices')->where('enrolment_id', $place->id)->count())->toBe(0);
+    expect(($this->as)()->getJson("/api/v1/daycare/unplaced?school_id={$this->school->id}")->json('data'))->toBe([]);
+
+    // The package price is not billed on top of the child's own fee, and class days are not extra daycare days.
+    StudentAttendance::query()->forceCreate(['tenant_id' => $this->tenant->id, 'student_id' => $child->id, 'class_section_id' => $this->s->classA->id, 'date' => '2027-01-12', 'status' => 'PRESENT', 'check_in_at' => '2027-01-12 03:30:00', 'check_out_at' => '2027-01-12 09:00:00']);
+    expect(($this->as)()->postJson('/api/v1/daycare/billing-run', ['period' => '2027-02'])->json('data.created'))->toBe(0);
+
+    $students = ($this->as)()->getJson('/api/v1/students?care=both')->assertOk()->json('data');
+    expect($students[0]['daycare_place']['package']['name_en'])->toBe('3 days');
+    expect(collect(($this->as)()->getJson('/api/v1/students?care=class')->json('data'))->pluck('id'))->not->toContain($child->id);
+
+    // Wednesday 6 Jan 2027: on the register, coming from class A.
+    $today = ($this->as)()->getJson("/api/v1/daycare/today?school_id={$this->school->id}&date=2027-01-06")->assertOk()->json('data');
+    expect($today)->toHaveCount(1)->and($today[0]['class'])->toBe($this->s->classA->name);
+    expect(($this->as)()->getJson("/api/v1/daycare/today?school_id={$this->school->id}&date=2027-01-05")->json('data'))->toBe([]);
+
+    ($this->as)()->postJson('/api/v1/daycare/places', ['items' => [['student_service_id' => $fee, 'package_id' => $this->part, 'room_id' => $this->room->id, 'weekdays' => [1, 3, 5]]]])->assertStatus(422);
 });

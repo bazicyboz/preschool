@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
+import { dayText, hhmm } from "@/components/daycare";
 import { StudentServices } from "@/components/servicefees";
 import { Card, errorText, Facts, field, Label, Notice, PageHeader, Pill, primary, quiet, secondary, Tabs, textarea, useFormat } from "@/components/kit";
 import { api, download } from "@/lib/api";
@@ -122,6 +123,7 @@ function Profile({ student, run, busy }: { student: Student; run: Run; busy: boo
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="flex flex-col gap-4">
       <Card title={s.profile}>
         <Facts items={[
           [m.common.dob, f.date(student.date_of_birth)],
@@ -134,6 +136,8 @@ function Profile({ student, run, busy }: { student: Student; run: Run; busy: boo
           [s.family, student.family?.name],
         ]} />
       </Card>
+      <DaycareCard student={student} />
+      </div>
       {editable && (
         <div className="flex flex-col gap-4">
           <Card title={s.transfer}>
@@ -405,6 +409,34 @@ function Documents({ student, run, busy }: { student: Student; run: Run; busy: b
           <button type="button" onClick={load} className={quiet}>↻</button>
         </div>
       )}
+    </Card>
+  );
+}
+
+/** The child's daycare place on top of their class, or the daycare fee that still needs a place. */
+function DaycareCard({ student }: { student: Student }) {
+  const { t, can, locale } = useSession();
+  const c = t.m.care;
+  const d = t.m.daycare;
+  const f = useFormat();
+  const p = student.daycare_place;
+  if (!p && !student.daycare_fee) return null;
+  const fee = student.daycare_fee;
+  return (
+    <Card title={c.daycareCard}>
+      {p ? (
+        <Facts items={[
+          [d.package, f.name(p.package?.name_en, p.package?.name_ar)],
+          [c.days, dayText(p.weekdays, d.weekdays, d.everyDay, d.asBooked)],
+          [c.teacherTimes, <span key="t" dir="ltr">{hhmm(p.drop_off ?? p.package?.start_time)} – {hhmm(p.pick_up ?? p.package?.end_time)}</span>],
+          [c.room, f.name(p.room?.name_en, p.room?.name_ar)],
+          [c.since, f.date(p.start_date)],
+          [c.fee, fee && p.student_service_id === fee.id ? c.ownFee.replace("{amount}", f.money(fee.amount)).replace("{plan}", c.plan[fee.plan] ?? "") : p.package?.price ? c.packagePrice.replace("{amount}", f.money(p.package.price)) : null],
+        ]} />
+      ) : (
+        <p className="text-sm text-[#6b6985]">{c.feeNoPlace}</p>
+      )}
+      {can("daycare.enrolment.read") && <Link href={`/${locale}/daycare${p ? "" : "?tab=place"}`} className={`${secondary} mt-3 w-fit`}>{p ? c.openDaycare : c.givePlace}</Link>}
     </Card>
   );
 }

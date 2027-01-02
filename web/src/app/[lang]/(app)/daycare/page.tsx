@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/AppProviders";
 import { dayText, type Enrolment, hhmm, type Pkg } from "@/components/daycare";
+import { DaycareToday, GivePlaces } from "@/components/daycareplaces";
 import { Chips, Drawer, errorText, Facts, field, Label, Notice, Pager, PageHeader, Pill, primary, SearchBox, secondary, Table, Tabs, useFormat } from "@/components/kit";
 import { api, type Paginated } from "@/lib/api";
 
@@ -18,7 +19,10 @@ export default function DaycarePage() {
   const f = useFormat();
   const router = useRouter();
   const schoolId = me?.schools[0]?.id ?? "";
-  const [tab, setTab] = useState<"enrolments" | "packages">("enrolments");
+  const params = useSearchParams();
+  type TabKey = "today" | "enrolments" | "place" | "packages";
+  const [tab, setTab] = useState<TabKey>((params.get("tab") as TabKey) || "enrolments");
+  const [unplaced, setUnplaced] = useState(0);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [rows, setRows] = useState<Paginated<Enrolment> | null>(null);
   const [state, setState] = useState("current");
@@ -32,6 +36,10 @@ export default function DaycarePage() {
   useEffect(() => {
     api<{ data: Summary }>("/daycare/summary").then((r) => setSummary(r.data)).catch(() => undefined);
   }, [reload]);
+  useEffect(() => {
+    if (!schoolId || !can("daycare.enrolment.create")) return;
+    api<{ data: unknown[] }>(`/daycare/unplaced?school_id=${schoolId}`).then((r) => setUnplaced(r.data.length)).catch(() => undefined);
+  }, [schoolId, reload, can]);
   useEffect(() => {
     api<Paginated<Enrolment>>(`/daycare/enrolments?per_page=25&page=${page}&state=${state}&search=${encodeURIComponent(search)}`).then(setRows).catch(() => setRows({ data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 25 } } as unknown as Paginated<Enrolment>));
   }, [page, state, search, reload]);
@@ -60,7 +68,12 @@ export default function DaycarePage() {
           <div key={k} className="rounded-2xl border border-[#eceaf5] bg-white p-3.5"><div className={`text-xl font-bold tabular-nums ${k === "toCollect" ? "text-[#c0264a]" : ""}`}>{v ?? "…"}</div><div className="text-xs text-[#6b6985]">{d.tiles[k]}</div></div>
         ))}
       </div>
-      <div className="mb-4"><Tabs tabs={[{ value: "enrolments", label: d.tabs.enrolments }, { value: "packages", label: d.tabs.packages }]} value={tab} onChange={setTab} /></div>
+      <div className="mb-4"><Tabs<TabKey> tabs={[
+        { value: "today", label: t.m.care.tabs.today },
+        { value: "enrolments", label: d.tabs.enrolments },
+        ...(can("daycare.enrolment.create") && (unplaced > 0 || tab === "place") ? [{ value: "place" as TabKey, label: `${t.m.care.tabs.place}${unplaced ? ` (${unplaced})` : ""}` }] : []),
+        { value: "packages", label: d.tabs.packages },
+      ]} value={tab} onChange={setTab} /></div>
 
       {tab === "enrolments" && (
         <>
@@ -86,6 +99,8 @@ export default function DaycarePage() {
         </>
       )}
       {tab === "packages" && schoolId && <Packages schoolId={schoolId} />}
+      {tab === "today" && schoolId && <DaycareToday schoolId={schoolId} />}
+      {tab === "place" && schoolId && <GivePlaces schoolId={schoolId} onDone={() => setReload((x) => x + 1)} />}
       {open && <EnrolmentDrawer id={open} onClose={() => setOpen(null)} onChange={() => setReload((x) => x + 1)} onInvoice={(id) => router.push(`/${locale}/invoices/view?id=${id}`)} />}
     </div>
   );

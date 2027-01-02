@@ -14,6 +14,7 @@ use App\Modules\Daycare\Models\DaycareVisit;
 use App\Modules\Facility\Models\Room;
 use App\Modules\Finance\Models\FeeHead;
 use App\Modules\Finance\Models\Invoice;
+use App\Modules\Finance\Models\StudentService;
 use App\Modules\Finance\Models\TaxRate;
 use App\Modules\Finance\Services\InvoiceService;
 use App\Modules\Finance\Services\PaymentService;
@@ -125,7 +126,7 @@ class DaycareService
     }
 
     /** Invoice lines for a new enrolment, before anything is saved. */
-    public function enrolmentLines(DaycarePackage $package, array $weekdays, string $startDate, bool $registration, bool $deposit): array
+    public function enrolmentLines(DaycarePackage $package, array $weekdays, string $startDate, bool $registration, bool $deposit, bool $firstMonth = true): array
     {
         $settings = $this->settings($package->school_id);
         $lines = [];
@@ -135,7 +136,7 @@ class DaycareService
         if ($deposit && Money::toFils($settings->deposit) > 0) {
             $lines[] = ['fee_head_id' => $this->feeHead('DEPOSIT')->id, 'description' => 'Security deposit', 'unit_amount' => $settings->deposit];
         }
-        if ($package->billing === 'MONTHLY') {
+        if ($package->billing === 'MONTHLY' && $firstMonth) {
             $start = CarbonImmutable::parse($startDate);
             $fee = $this->monthFee($package, $weekdays, $start, $start, null);
             if ($fee['fils'] > 0) {
@@ -193,14 +194,19 @@ class DaycareService
                 Enrollment::query()->create(['student_id' => $student->id, 'academic_year_id' => $section->academic_year_id, 'class_section_id' => $section->id, 'start_date' => $data['start_date'], 'status' => 'ACTIVE']);
             }
 
+            $fee = $this->unplacedFee($student->id, $data['start_date']);
             $enrolment = DaycareEnrolment::query()->create([
                 'school_id' => $room->school_id, 'student_id' => $student->id, 'package_id' => $package->id, 'room_id' => $room->id,
                 'application_id' => $this->applicationFor($data, $student),
+                'student_service_id' => $fee?->id, 'with_class' => $this->hasOwnClass($student->id, $room),
                 'weekdays' => $weekdays, 'drop_off' => $data['drop_off'] ?? $package->start_time, 'pick_up' => $data['pick_up'] ?? $package->end_time,
                 'start_date' => $data['start_date'], 'status' => 'ACTIVE', 'created_by_id' => TenantContext::current()->user()?->id,
             ]);
 
-            $lines = $this->enrolmentLines($package, $weekdays, $data['start_date'], (bool) ($data['charge_registration'] ?? true), (bool) ($data['charge_deposit'] ?? true));
+            $lines = $this->enrolmentLines($package, $weekdays, $data['start_date'], (bool) ($data['charge_registration'] ?? true), (bool) ($data['charge_deposit'] ?? true), ! $fee);
+            if ($fee) {
+                $fee->forceFill(['ref_id' => $package->id])->save();
+            }
             $invoice = null;
             $payment = null;
             if ($lines) {
@@ -284,7 +290,8 @@ class DaycareService
             $package = DaycarePackage::query()->find($enrolment->package_id);
             $fee = $this->monthFee($package, $enrolment->weekdays, $month, CarbonImmutable::parse($enrolment->start_date), $enrolment->end_date ? CarbonImmutable::parse($enrolment->end_date) : null);
             $lines = [];
-            if ($fee['fils'] > 0) {
+            // A place that carries the child's own daycare fee is billed with their other fees.
+            if ($fee['fils'] > 0 && ! $enrolment->student_service_id) {
                 $lines[] = ['fee_head_id' => $this->feeHead('DAYCARE')->id, 'description' => $this->monthLabel($package, $month, $fee), 'unit_amount' => Money::format($fee['fils'])];
             }
             $lines = [...$lines, ...$this->extras($enrolment, $package, $month->subMonthNoOverflow())];
@@ -328,7 +335,8 @@ class DaycareService
         $extraDays = 0;
         foreach ($days as $day) {
             $date = CarbonImmutable::parse($day->date)->toDateString();
-            if (! in_array(CarbonImmutable::parse($date)->dayOfWeekIso, $enrolment->weekdays, true)) {
+            // A child with a class of their own comes to school on other days too.
+            if (! $enrolment->with_class && ! in_array(CarbonImmutable::parse($date)->dayOfWeekIso, $enrolment->weekdays, true)) {
                 $extraDays++;
             }
             if ($day->check_out_at && $lateFee > 0) {
@@ -384,6 +392,122 @@ class DaycareService
         $label = $package->name_en.', '.$month->format('F Y');
 
         return $fee['days'] === $fee['of'] ? $label : "{$label} ({$fee['days']} of {$fee['of']} days)";
+    }
+
+    /**
+     * Children with a daycare fee on their Fees tab but no daycare place yet,
+     * for the Give daycare places step.
+     */
+    public function unplaced(string $schoolId): array
+    {
+        $today = CarbonImmutable::now(self::TZ)->toDateString();
+        $services = StudentService::query()->where('service', 'DAYCARE')
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $today))
+            ->whereHas('student', fn ($q) => $q->where('school_id', $schoolId)->where('status', 'ACTIVE'))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('daycare_enrolments')->whereColumn('daycare_enrolments.student_service_id', 'student_services.id')->where('daycare_enrolments.status', 'ACTIVE'))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('daycare_enrolments')->whereColumn('daycare_enrolments.student_id', 'student_services.student_id')->where('daycare_enrolments.status', 'ACTIVE'))
+            ->with(['student:id,student_no,first_name_en,last_name_en,first_name_ar,last_name_ar', 'student.activeEnrollment.classSection:id,name'])
+            ->orderBy('start_date')->get();
+
+        return $services->map(fn (StudentService $s) => [
+            'student_service_id' => $s->id,
+            'student' => $s->student->only(['id', 'student_no', 'first_name_en', 'last_name_en', 'first_name_ar', 'last_name_ar']),
+            'class' => $s->student->activeEnrollment?->classSection?->name,
+            'plan' => $s->plan, 'amount' => $s->amount, 'start_date' => $s->start_date?->toDateString(),
+        ])->values()->all();
+    }
+
+    /**
+     * Give daycare places to children who already pay a daycare fee. No
+     * invoice is raised: their own fee stays as it is and is billed with their
+     * other fees.
+     *
+     * @param  array<int, array{student_service_id: string, package_id: string, room_id: string, weekdays?: array<int, int>, start_date?: string|null}>  $items
+     */
+    public function place(array $items): array
+    {
+        return DB::transaction(function () use ($items) {
+            $made = [];
+            foreach ($items as $i => $item) {
+                $fee = StudentService::query()->whereKey($item['student_service_id'])->where('service', 'DAYCARE')->lockForUpdate()->first();
+                $student = $fee ? Student::query()->forAllowedSchools()->whereKey($fee->student_id)->where('status', 'ACTIVE')->first() : null;
+                if (! $student) {
+                    throw ValidationException::withMessages(["items.$i.student_service_id" => [__('messages.daycare_no_fee')]]);
+                }
+                if (DaycareEnrolment::query()->where('student_id', $student->id)->where('status', 'ACTIVE')->exists()) {
+                    throw ValidationException::withMessages(["items.$i.student_service_id" => [__('messages.daycare_already')]]);
+                }
+                $package = DaycarePackage::query()->findOrFail($item['package_id']);
+                $room = Room::query()->whereKey($item['room_id'])->lockForUpdate()->firstOrFail();
+                if ($room->school_id !== $student->school_id || $package->school_id !== $student->school_id || ! $package->is_active || ! $room->is_active) {
+                    throw ValidationException::withMessages(["items.$i.room_id" => [__('messages.daycare_room_school')]]);
+                }
+                $weekdays = $this->weekdays($package, $item['weekdays'] ?? []);
+                $today = CarbonImmutable::now(self::TZ)->toDateString();
+                $start = $item['start_date'] ?? max($today, $fee->start_date?->toDateString() ?? $today);
+                $this->ensurePlaces($room, $weekdays, $start);
+                $made[] = DaycareEnrolment::query()->create([
+                    'school_id' => $student->school_id, 'student_id' => $student->id, 'package_id' => $package->id, 'room_id' => $room->id,
+                    'student_service_id' => $fee->id, 'with_class' => $this->hasOwnClass($student->id, $room),
+                    'weekdays' => $weekdays, 'drop_off' => $package->start_time, 'pick_up' => $package->end_time,
+                    'start_date' => $start, 'status' => 'ACTIVE', 'created_by_id' => TenantContext::current()->user()?->id,
+                ]);
+                $fee->forceFill(['ref_id' => $package->id])->save();
+            }
+
+            return $made;
+        });
+    }
+
+    /**
+     * Today's daycare register: every child whose place covers today, with the
+     * class they come from and their sign-in and sign-out.
+     */
+    public function today(string $schoolId, ?string $date = null): array
+    {
+        $day = CarbonImmutable::parse($date ?? CarbonImmutable::now(self::TZ)->toDateString(), self::TZ);
+        $places = DaycareEnrolment::query()->where('school_id', $schoolId)->where('status', 'ACTIVE')
+            ->whereDate('start_date', '<=', $day)->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $day))
+            ->with(['package:id,name_en,name_ar,billing,start_time,end_time', 'room:id,name_en,name_ar', 'student:id,student_no,first_name_en,last_name_en,first_name_ar,last_name_ar', 'student.activeEnrollment.classSection:id,name'])
+            ->get();
+        $visits = DaycareVisit::query()->whereIn('enrolment_id', $places->pluck('id'))->whereDate('date', $day)->pluck('enrolment_id')->all();
+        $places = $places->filter(fn (DaycareEnrolment $e) => $e->package?->billing === 'MONTHLY'
+            ? in_array($day->dayOfWeekIso, $e->weekdays ?? [], true)
+            : in_array($e->id, $visits, true))->values();
+        $marks = StudentAttendance::query()->whereIn('student_id', $places->pluck('student_id'))->whereDate('date', $day)->get()->keyBy('student_id');
+
+        return $places->map(function (DaycareEnrolment $e) use ($marks) {
+            $mark = $marks->get($e->student_id);
+
+            return [
+                'enrolment_id' => $e->id,
+                'student' => $e->student?->only(['id', 'student_no', 'first_name_en', 'last_name_en', 'first_name_ar', 'last_name_ar']),
+                'class' => $e->with_class ? $e->student?->activeEnrollment?->classSection?->name : null,
+                'package' => $e->package?->only(['id', 'name_en', 'name_ar']),
+                'room' => $e->room?->only(['id', 'name_en', 'name_ar']),
+                'drop_off' => $e->drop_off, 'pick_up' => $e->pick_up,
+                'status' => $mark?->status,
+                'check_in_at' => $mark?->check_in_at?->toIso8601String(),
+                'check_out_at' => $mark?->check_out_at?->toIso8601String(),
+                'picked_up_by' => $mark?->picked_up_by,
+            ];
+        })->sortBy(fn ($r) => ($r['student']['first_name_en'] ?? '').' '.($r['student']['last_name_en'] ?? ''))->values()->all();
+    }
+
+    /** The child's daycare fee that no place carries yet. */
+    private function unplacedFee(string $studentId, string $from): ?StudentService
+    {
+        return StudentService::query()->where('student_id', $studentId)->where('service', 'DAYCARE')
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $from))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('daycare_enrolments')->whereColumn('daycare_enrolments.student_service_id', 'student_services.id')->where('daycare_enrolments.status', 'ACTIVE'))
+            ->orderBy('start_date')->first();
+    }
+
+    /** Whether the child is in a class of their own, not only the daycare room's class. */
+    private function hasOwnClass(string $studentId, Room $room): bool
+    {
+        return Enrollment::query()->where('student_id', $studentId)->where('status', 'ACTIVE')
+            ->when($room->class_section_id, fn ($q, $id) => $q->where('class_section_id', '!=', $id))->exists();
     }
 
     private function currentStudent(string $id, Room $room): Student

@@ -20,6 +20,9 @@ use Illuminate\Validation\ValidationException;
 
 class AdmissionService
 {
+    /** Stages an application can be approved from, which adds the child to Students. */
+    public const APPROVABLE = ['SUBMITTED', 'UNDER_REVIEW', 'ASSESSMENT_SCHEDULED', 'WAITLISTED', 'OFFERED', 'ACCEPTED'];
+
     public function __construct(private NumberSequence $numbers, private LeadService $leads) {}
 
     public function create(array $data): AdmissionApplication
@@ -105,7 +108,8 @@ class AdmissionService
         if ($application->status === 'ENROLLED' || $application->student_id) {
             throw ValidationException::withMessages(['application' => [__('messages.already_enrolled')]]);
         }
-        if (! in_array($application->status, ['OFFERED', 'ACCEPTED'], true)) {
+        // Approving an application adds the child to Students straight away, from any open stage.
+        if (! in_array($application->status, self::APPROVABLE, true)) {
             throw ValidationException::withMessages(['status' => [__('messages.invalid_transition', ['from' => $application->status, 'to' => 'ENROLLED'])]]);
         }
         if ($section->school_id !== $application->school_id || $section->academic_year_id !== $application->academic_year_id) {
@@ -173,7 +177,7 @@ class AdmissionService
 
             $from = $application->status;
             $application->forceFill(['status' => 'ENROLLED', 'student_id' => $student->id, 'family_id' => $family->id])->save();
-            $this->history($application, $from, 'ENROLLED', 'Enrolled in '.$section->name);
+            $this->history($application, $from, 'ENROLLED', 'Approved and added to Students in '.$section->name);
 
             if ($lead && $lead->status !== 'CONVERTED' && ($won = PipelineStage::query()->where('is_won', true)->orderBy('sequence')->first())) {
                 $this->leads->moveToStage($lead, $won);

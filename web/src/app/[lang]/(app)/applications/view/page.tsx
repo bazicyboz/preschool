@@ -23,6 +23,8 @@ const NEXT: Record<string, string[]> = {
   ACCEPTED: ["WITHDRAWN"],
 };
 const DECISIONS = ["OFFERED", "WAITLISTED", "REJECTED"];
+/** Approving from any of these adds the child to Students straight away. */
+const APPROVABLE = ["SUBMITTED", "UNDER_REVIEW", "ASSESSMENT_SCHEDULED", "WAITLISTED", "OFFERED", "ACCEPTED"];
 
 export default function ApplicationPage() {
   const id = useSearchParams().get("id") ?? "";
@@ -77,7 +79,7 @@ export default function ApplicationPage() {
 
   const child = f.name(`${app.child_first_name_en ?? ""} ${app.child_last_name_en ?? ""}`.trim(), [app.child_first_name_ar, app.child_last_name_ar].filter(Boolean).join(" ")) || app.application_no;
   const next = (NEXT[app.status] ?? []).filter((s) => !DECISIONS.includes(s) || can("admissions.application.approve"));
-  const canEnroll = app.status === "ACCEPTED" && can("admissions.application.approve");
+  const canEnroll = APPROVABLE.includes(app.status) && can("admissions.application.approve");
   const open = !["ENROLLED", "REJECTED", "WITHDRAWN"].includes(app.status);
   const services: Service[] = app.enrol_services?.length ? app.enrol_services : app.enrol_route ? [app.enrol_route] : [];
   const hasClass = services.length === 0 || services.includes("CLASS");
@@ -114,6 +116,10 @@ export default function ApplicationPage() {
   const schoolRoutes = (routes ?? []).filter((r) => r.school_id === app.school_id && r.is_active !== false);
   const stops = schoolRoutes.find((r) => r.id === ride.route_id)?.stops ?? [];
   const schoolClasses = classes.filter((c) => c.school_id === app.school_id);
+  // The class for the program the parents chose, when there is only one, and the start date they asked for.
+  const programClasses = schoolClasses.filter((c) => c.program_id === app.program_id && (!c.academic_year_id || c.academic_year_id === app.academic_year_id));
+  const enrollClass = enroll.class_section_id || (programClasses.length === 1 ? programClasses[0].id : "");
+  const enrollDate = enroll.start_date || (app.preferred_start_date && app.preferred_start_date > f.today ? app.preferred_start_date : f.today);
 
   return (
     <div className="flex flex-col gap-5">
@@ -327,16 +333,16 @@ export default function ApplicationPage() {
             <Card title={a.enroll} tone="green">
               <p className="mb-3 text-sm text-[#177a70]">{both || services.includes("TRANSPORT") ? a.bothNote : a.enrollHelp}</p>
               <div className="flex flex-col gap-2.5">
-                <select aria-label={m.common.class} value={enroll.class_section_id} onChange={(e) => setEnroll({ ...enroll, class_section_id: e.target.value })} className={field}>
+                <select aria-label={m.common.class} value={enrollClass} onChange={(e) => setEnroll({ ...enroll, class_section_id: e.target.value })} className={field}>
                   <option value="">{m.common.class}</option>
                   {schoolClasses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
-                <Label text={m.students.effectiveDate}><input type="date" value={enroll.start_date} onChange={(e) => setEnroll({ ...enroll, start_date: e.target.value })} className={field} /></Label>
+                <Label text={m.students.effectiveDate}><input type="date" value={enrollDate} onChange={(e) => setEnroll({ ...enroll, start_date: e.target.value })} className={field} /></Label>
                 <button
                   type="button"
-                  disabled={busy || !enroll.class_section_id || !enroll.start_date}
+                  disabled={busy || !enrollClass || !enrollDate}
                   onClick={() => run(async () => {
-                    const r = await api<{ data: { student: { id: string } } }>(`/applications/${app.id}/enroll`, { method: "POST", body: JSON.stringify(enroll) });
+                    const r = await api<{ data: { student: { id: string } } }>(`/applications/${app.id}/enroll`, { method: "POST", body: JSON.stringify({ class_section_id: enrollClass, start_date: enrollDate }) });
                     setEnrolledStudent(r.data.student.id);
                   }, a.enrolled)}
                   className={primary}

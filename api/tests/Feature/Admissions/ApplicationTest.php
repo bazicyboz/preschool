@@ -101,3 +101,17 @@ it('keeps applications inside the tenant', function () {
     $this->actingAsUser($this->userWithRole($otherTenant, 'school_admin'))
         ->getJson("/api/v1/applications/{$application['id']}")->assertNotFound();
 });
+
+it('approves a new application and adds the child to Students in one step', function () {
+    $application = applyFromLead($this);
+
+    // An officer cannot approve; the principal can, straight from Submitted.
+    $this->actingAsUser($this->officer)->postJson("/api/v1/applications/{$application['id']}/enroll", ['class_section_id' => $this->crm['section']->id, 'start_date' => '2026-08-31'])->assertForbidden();
+    $result = $this->actingAsUser($this->principal)->postJson("/api/v1/applications/{$application['id']}/enroll", [
+        'class_section_id' => $this->crm['section']->id, 'start_date' => '2026-08-31',
+    ])->assertCreated()->json('data');
+
+    expect($result['application']['status'])->toBe('ENROLLED')->and($result['student']['first_name_en'])->toBe('Noor');
+    $this->actingAsUser($this->principal)->getJson('/api/v1/students?search=Noor')->assertOk()->assertJsonCount(1, 'data');
+    $this->assertDatabaseHas('application_status_history', ['application_id' => $application['id'], 'from_status' => 'SUBMITTED', 'to_status' => 'ENROLLED']);
+});

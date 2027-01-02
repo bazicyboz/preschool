@@ -2,6 +2,8 @@
 
 namespace App\Modules\Students\Models;
 
+use App\Modules\Daycare\Models\DaycareEnrolment;
+use App\Modules\Finance\Models\StudentService;
 use App\Modules\Tenancy\Models\School;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Audit\Auditable;
@@ -89,5 +91,19 @@ class Student extends Model
     public function activeEnrollment(): HasOne
     {
         return $this->hasOne(Enrollment::class, 'student_id')->where('status', 'ACTIVE')->latestOfMany('start_date');
+    }
+
+    /** The child's current daycare place, when they stay for daycare. */
+    public function daycarePlace(): HasOne
+    {
+        return $this->hasOne(DaycareEnrolment::class, 'student_id')->where('status', 'ACTIVE')
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', now('Asia/Dubai')->toDateString()))->latestOfMany('start_date');
+    }
+
+    /** The child's current daycare fee, set on their Fees tab. */
+    public function daycareFee(): HasOne
+    {
+        return $this->hasOne(StudentService::class, 'student_id')->where('service', 'DAYCARE')
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', now('Asia/Dubai')->toDateString()))->latestOfMany('start_date');
     }
 }

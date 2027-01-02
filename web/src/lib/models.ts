@@ -83,6 +83,8 @@ export type Student = {
   emergency_contacts?: { id: string; name: string; relation: string; phone: string; alt_phone: string | null; can_pickup: boolean; priority: number | null }[];
   allergies?: { id: string; allergen: string; reaction: string | null; severity: string; action_plan: string | null }[];
   status_changes?: { id: string; type: string; effective_date: string; reason: string | null; destination_school: string | null; created_at: string }[];
+  daycare_place?: { id: string; package_id: string; weekdays: number[]; with_class: boolean; start_date: string; drop_off?: string | null; pick_up?: string | null; student_service_id?: string | null; package?: { id: string; name_en: string; name_ar: string | null; billing: string; start_time?: string; end_time?: string; price?: string }; room?: { id: string; name_en: string; name_ar: string | null } } | null;
+  daycare_fee?: { id: string; amount: string; plan: "MONTHLY" | "YEARLY"; start_date: string } | null;
 };
 export const STUDENT_TONE: Record<string, Tone> = { ACTIVE: "green", ON_HOLD: "orange", TRANSFERRED: "blue", WITHDRAWN: "grey", GRADUATED: "purple" };
 export type Family = {

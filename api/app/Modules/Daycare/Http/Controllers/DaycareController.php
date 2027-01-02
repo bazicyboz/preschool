@@ -3,6 +3,7 @@
 namespace App\Modules\Daycare\Http\Controllers;
 
 use App\Modules\Admissions\Models\AdmissionApplication;
+use App\Modules\Admissions\Services\AdmissionService;
 use App\Modules\Daycare\Models\DaycareEnrolment;
 use App\Modules\Daycare\Models\DaycareInvoice;
 use App\Modules\Daycare\Models\DaycarePackage;
@@ -123,7 +124,7 @@ class DaycareController extends ApiController
         $school = $request->validate(['school_id' => ['required', 'uuid']])['school_id'];
         $this->ensureSchool($school, 'school_id');
 
-        return response()->json(['data' => AdmissionApplication::query()->where('school_id', $school)->whereIn('status', ['OFFERED', 'ACCEPTED'])->whereNull('student_id')
+        return response()->json(['data' => AdmissionApplication::query()->where('school_id', $school)->whereIn('status', AdmissionService::APPROVABLE)->whereNull('student_id')
             ->orderByDesc('created_at')->limit(100)->get(['id', 'application_no', 'child_first_name_en', 'child_last_name_en', 'child_first_name_ar', 'child_last_name_ar', 'date_of_birth', 'status'])]);
     }
 
@@ -253,6 +254,41 @@ class DaycareController extends ApiController
             'price' => [$req, ...self::MONEY], 'min_hours' => ['nullable', 'integer', 'between:1,12'],
             'is_active' => ['sometimes', 'boolean'], 'sequence' => ['sometimes', 'integer', 'between:0,999'],
         ]);
+    }
+
+    /** GET /daycare/unplaced?school_id=: children with a daycare fee and no daycare place. */
+    public function unplaced(Request $request): JsonResponse
+    {
+        $school = (string) $request->validate(['school_id' => ['required', 'uuid']])['school_id'];
+        $this->ensureSchool($school);
+
+        return response()->json(['data' => $this->daycare->unplaced($school)]);
+    }
+
+    /** POST /daycare/places {items: [{student_service_id, package_id, room_id, weekdays, start_date}]} */
+    public function places(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:200'],
+            'items.*.student_service_id' => ['required', 'uuid', 'distinct'],
+            'items.*.package_id' => ['required', 'uuid'],
+            'items.*.room_id' => ['required', 'uuid'],
+            'items.*.weekdays' => ['nullable', 'array', 'max:7'],
+            'items.*.weekdays.*' => ['integer', 'between:1,7'],
+            'items.*.start_date' => ['nullable', 'date'],
+        ]);
+        $made = $this->daycare->place($data['items']);
+
+        return response()->json(['data' => ['placed' => count($made)]], 201);
+    }
+
+    /** GET /daycare/today?school_id=&date=: today's daycare register. */
+    public function today(Request $request): JsonResponse
+    {
+        $data = $request->validate(['school_id' => ['required', 'uuid'], 'date' => ['nullable', 'date']]);
+        $this->ensureSchool($data['school_id']);
+
+        return response()->json(['data' => $this->daycare->today($data['school_id'], $data['date'] ?? null)]);
     }
 
     private function ensureSchool(string $schoolId, ?string $field = null): void

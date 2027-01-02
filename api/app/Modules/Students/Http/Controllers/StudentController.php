@@ -30,8 +30,9 @@ class StudentController extends ApiController
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = $this->access->apply(Student::query())
-            ->with(['activeEnrollment.classSection:id,name,program_id', 'family:id,family_no,name'])
-            ->when($request->query('class_section_id'), fn ($q, $id) => $q->whereHas('enrollments', fn ($e) => $e->where('status', 'ACTIVE')->where('class_section_id', $id)));
+            ->with(['activeEnrollment.classSection:id,name,program_id', 'family:id,family_no,name', 'daycarePlace:id,student_id,package_id,weekdays,with_class,start_date', 'daycarePlace.package:id,name_en,name_ar,billing', 'daycareFee:id,student_id,amount,plan,start_date'])
+            ->when($request->query('class_section_id'), fn ($q, $id) => $q->whereHas('enrollments', fn ($e) => $e->where('status', 'ACTIVE')->where('class_section_id', $id)))
+            ->when($request->query('care'), fn ($q, $care) => $this->careFilter($q, (string) $care));
 
         return ModelResource::collection($this->listQuery(
             $request, $query,
@@ -309,6 +310,24 @@ class StudentController extends ApiController
         ]);
     }
 
+    /**
+     * ?care=both: in a class and daycare; class: a class only; daycare: daycare
+     * only. Daycare is a daycare place or a daycare fee.
+     */
+    private function careFilter($query, string $care)
+    {
+        $daycare = fn ($q) => $q->where(fn ($w) => $w->whereHas('daycarePlace')->orWhereHas('daycareFee'));
+        $onlyDaycare = fn ($q) => $q->where(fn ($w) => $w->whereHas('daycarePlace', fn ($p) => $p->where('with_class', false))
+            ->orWhere(fn ($x) => $x->whereDoesntHave('daycarePlace')->whereHas('daycareFee')->whereDoesntHave('activeEnrollment')));
+
+        return match ($care) {
+            'both' => $query->where($daycare)->whereNot($onlyDaycare),
+            'class' => $query->whereDoesntHave('daycarePlace')->whereDoesntHave('daycareFee'),
+            'daycare' => $query->where($onlyDaycare),
+            default => $query,
+        };
+    }
+
     private function load(Student $student): Student
     {
         return $student->load([
@@ -317,6 +336,9 @@ class StudentController extends ApiController
             'emergencyContacts',
             'activeEnrollment.classSection:id,name,program_id,school_id',
             'statusChanges',
+            'daycarePlace.package:id,name_en,name_ar,billing,start_time,end_time',
+            'daycarePlace.room:id,name_en,name_ar',
+            'daycareFee:id,student_id,amount,plan,start_date',
         ]);
     }
 

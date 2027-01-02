@@ -1,5 +1,6 @@
 import { accAr, accEn } from "./i18n-accounts";
 import { enqAr, enqEn } from "./i18n-enquiry";
+import { careAr, careEn } from "./i18n-care";
 
 /** Words for the module screens (admissions, students, attendance, fees, staff, transport, messages). */
 export const modulesEn = {
@@ -46,7 +47,7 @@ export const modulesEn = {
   nav: { admissions: "Admissions", students: "Students", families: "Families", classes: "Classes", attendance: "Attendance", fees: "Fees", staff: "Staff", classroom: "Classroom", transport: "Transport", messages: "Messages", myDay: "My class today", portal: "My children", driver: "My trips", facility: "Facility", daycare: "Daycare", settings: "Settings" },
   admissions: {
     viewForm: "View form", downloadPdf: "Download PDF", editApplication: "Edit application", edit: "Edit", childData: "Child data", familyData: "Family data", emergencyData: "Emergency contact person", saveDraft: "Save as draft", submitApp: "Save application", saveChanges: "Save changes", keepSaved: "Leave empty to keep the saved number (ends in {n}).", formAnswers: "Registration form", homePhone: "Home phone", uploadedBadge: "Uploaded", ackData: "Acknowledgement", ackHint: "The parent or guardian who confirmed the details.",
-    routeTitle: "Where will this child go?", routeLead: "Tick everything the child will join. You can change it until the child is enrolled.", routeTransport: "Transportation", routeTransportSub: "A seat on a bus route, from a stop.", routeNeedOne: "Tick a class or daycare too. Transport is added to one of them.", servicesTitle: "Services and fees", feeNone: "No fee set yet.", feeWhereClass: "Set the school fee in Finance, under fee structures for this class.", feeWhereTransport: "Add a Transport line to this class's fee structure in Finance.", feeWhereDaycare: "Set daycare packages in Daycare.", feeTotal: "Total", feePlusPackage: "plus the daycare package you choose", feePackages: "Packages", feeOneOff: "When joining", per: { ONE_TIME: "one time", ANNUAL: "a year", TERM: "a term", MONTHLY: "a month", PER_DAY: "a day", PER_HOUR: "an hour" } as Record<string, string>, bothNote: "Enrol in the class first. Daycare and transport are added for the same child after that.", addDaycare: "Add daycare for this child", addDaycareHelp: "The child is enrolled. Add the daycare package, room and days.", transportTitle: "Put the child on a bus route", transportHelp: "Pick the route and the stop the child will use.", transportRoute: "Route", transportStop: "Stop", transportDirection: "Direction", directions: { BOTH: "Pick-up and drop-off", PICKUP: "Pick-up only", DROP: "Drop-off only" } as Record<string, string>, transportSave: "Add to route", transportSaved: "Added to the route.", onTransport: "On transport", noRoutes: "No bus routes yet. Add one in Transport.", routeClass: "Nursery class", routeDaycare: "Daycare", routeClassSub: "A class with a program and teachers.", routeDaycareSub: "A daycare package, room and days, with daycare fees.", routeSaved: "Saved.",
+    routeTitle: "Where will this child go?", routeLead: "Tick everything the child will join. You can change it until the child is enrolled.", routeTransport: "Transportation", routeTransportSub: "A seat on a bus route, from a stop.", routeNeedOne: "Tick a class or daycare too. Transport is added to one of them.", servicesTitle: "Services and fees", feeNone: "No fee set yet.", feeWhereClass: "Set the school fee in Finance, under fee structures for this class.", feeWhereTransport: "Add a Transport line to this class's fee structure in Finance.", feeWhereDaycare: "Set daycare packages in Daycare.", feeTotal: "Total", feePlusPackage: "plus the daycare package you choose", feePackages: "Packages", feeOneOff: "When joining", per: { ONE_TIME: "one time", ANNUAL: "a year", TERM: "a term", MONTHLY: "a month", PER_DAY: "a day", PER_HOUR: "an hour" } as Record<string, string>, bothNote: "Approve to add the child to Students in their class. Daycare and transport are added for the same child after that.", addDaycare: "Add daycare for this child", addDaycareHelp: "The child is enrolled. Add the daycare package, room and days.", transportTitle: "Put the child on a bus route", transportHelp: "Pick the route and the stop the child will use.", transportRoute: "Route", transportStop: "Stop", transportDirection: "Direction", directions: { BOTH: "Pick-up and drop-off", PICKUP: "Pick-up only", DROP: "Drop-off only" } as Record<string, string>, transportSave: "Add to route", transportSaved: "Added to the route.", onTransport: "On transport", noRoutes: "No bus routes yet. Add one in Transport.", routeClass: "Nursery class", routeDaycare: "Daycare", routeClassSub: "A class with a program and teachers.", routeDaycareSub: "A daycare package, room and days, with daycare fees.", routeSaved: "Saved.",
     route: "Going to", enrolDaycare: "Enrol in daycare", enrolDaycareHelp: "Opens daycare enrolment with the child and parents from this application.", enrolledDaycare: "Enrolled in daycare", openDaycare: "Open in Daycare",
     title: "Admissions",
     lead: "Applications from enquiry to enrolment.",
@@ -67,9 +68,9 @@ export const modulesEn = {
     result: "Result",
     results: { PENDING: "Pending", RECOMMENDED: "Recommended", NOT_RECOMMENDED: "Not recommended", NO_SHOW: "Did not come" } as Record<string, string>,
     noAssessments: "No assessment booked yet.",
-    enroll: "Enrol the child",
-    enrollHelp: "Creates the student and family records and places the child in a class.",
-    enrolled: "Enrolled. The student record is ready.",
+    enroll: "Approve and add to Students",
+    enrollHelp: "Approving adds the child to Students with their family and class. There is no separate enrolment step.",
+    enrolled: "Approved. The child is now in Students.",
     viewStudent: "Open the student record",
     noApplications: "No applications match these filters.",
     firstNameEn: "Child's first name",
@@ -675,6 +676,7 @@ export const modulesEn = {
   },
   acc: accEn,
   enq: enqEn,
+  care: careEn,
 };
 
 export const modulesAr: typeof modulesEn = {
@@ -721,7 +723,7 @@ export const modulesAr: typeof modulesEn = {
   nav: { admissions: "القبول", students: "الطلاب", families: "العائلات", classes: "الصفوف", attendance: "الحضور", fees: "الرسوم", staff: "الموظفون", classroom: "الصف الدراسي", transport: "النقل", messages: "الرسائل", myDay: "صفي اليوم", portal: "أطفالي", driver: "رحلاتي", facility: "المرافق", daycare: "الرعاية النهارية", settings: "الإعدادات" },
   admissions: {
     viewForm: "عرض الاستمارة", downloadPdf: "تنزيل PDF", editApplication: "تعديل الطلب", edit: "تعديل", childData: "بيانات الطفل", familyData: "بيانات العائلة", emergencyData: "جهة الاتصال في حالات الطوارئ", saveDraft: "حفظ كمسودة", submitApp: "حفظ الطلب", saveChanges: "حفظ التغييرات", keepSaved: "اتركه فارغًا للإبقاء على الرقم المحفوظ (ينتهي بـ {n}).", formAnswers: "استمارة التسجيل", homePhone: "هاتف المنزل", uploadedBadge: "مرفوع", ackData: "الإقرار", ackHint: "ولي الأمر الذي أكد صحة البيانات.",
-    routeTitle: "إلى أين سيذهب هذا الطفل؟", routeLead: "حدد كل ما سينضم إليه الطفل. يمكنك تغييره حتى يُسجل الطفل.", routeTransport: "المواصلات", routeTransportSub: "مقعد في خط حافلة من إحدى المحطات.", routeNeedOne: "حدد صفًا أو الرعاية النهارية أيضًا. تُضاف المواصلات إلى أحدهما.", servicesTitle: "الخدمات والرسوم", feeNone: "لم تُحدَّد رسوم بعد.", feeWhereClass: "حدد الرسوم الدراسية في المالية، ضمن هياكل الرسوم لهذا الصف.", feeWhereTransport: "أضف بند المواصلات إلى هيكل رسوم هذا الصف في المالية.", feeWhereDaycare: "حدد باقات الرعاية من قسم الرعاية النهارية.", feeTotal: "المجموع", feePlusPackage: "إضافة إلى باقة الرعاية التي تختارها", feePackages: "الباقات", feeOneOff: "عند الالتحاق", per: { ONE_TIME: "مرة واحدة", ANNUAL: "سنويًا", TERM: "لكل فصل", MONTHLY: "شهريًا", PER_DAY: "لليوم", PER_HOUR: "للساعة" } as Record<string, string>, bothNote: "سجّل الطفل في الصف أولًا، ثم تُضاف الرعاية والمواصلات للطفل نفسه.", addDaycare: "إضافة الرعاية النهارية لهذا الطفل", addDaycareHelp: "الطفل مسجل. أضف باقة الرعاية والغرفة والأيام.", transportTitle: "إضافة الطفل إلى خط حافلة", transportHelp: "اختر الخط والمحطة التي سيستخدمها الطفل.", transportRoute: "الخط", transportStop: "المحطة", transportDirection: "الاتجاه", directions: { BOTH: "الذهاب والعودة", PICKUP: "الذهاب فقط", DROP: "العودة فقط" } as Record<string, string>, transportSave: "إضافة إلى الخط", transportSaved: "أُضيف إلى الخط.", onTransport: "على المواصلات", noRoutes: "لا توجد خطوط حافلات بعد. أضف خطًا من قسم المواصلات.", routeClass: "صف في الحضانة", routeDaycare: "الرعاية النهارية", routeClassSub: "صف ببرنامج ومعلمات.", routeDaycareSub: "باقة رعاية وغرفة وأيام، برسوم الرعاية.", routeSaved: "تم الحفظ.",
+    routeTitle: "إلى أين سيذهب هذا الطفل؟", routeLead: "حدد كل ما سينضم إليه الطفل. يمكنك تغييره حتى يُسجل الطفل.", routeTransport: "المواصلات", routeTransportSub: "مقعد في خط حافلة من إحدى المحطات.", routeNeedOne: "حدد صفًا أو الرعاية النهارية أيضًا. تُضاف المواصلات إلى أحدهما.", servicesTitle: "الخدمات والرسوم", feeNone: "لم تُحدَّد رسوم بعد.", feeWhereClass: "حدد الرسوم الدراسية في المالية، ضمن هياكل الرسوم لهذا الصف.", feeWhereTransport: "أضف بند المواصلات إلى هيكل رسوم هذا الصف في المالية.", feeWhereDaycare: "حدد باقات الرعاية من قسم الرعاية النهارية.", feeTotal: "المجموع", feePlusPackage: "إضافة إلى باقة الرعاية التي تختارها", feePackages: "الباقات", feeOneOff: "عند الالتحاق", per: { ONE_TIME: "مرة واحدة", ANNUAL: "سنويًا", TERM: "لكل فصل", MONTHLY: "شهريًا", PER_DAY: "لليوم", PER_HOUR: "للساعة" } as Record<string, string>, bothNote: "وافق لإضافة الطفل إلى الطلاب في صفه، ثم تُضاف الرعاية والمواصلات للطفل نفسه.", addDaycare: "إضافة الرعاية النهارية لهذا الطفل", addDaycareHelp: "الطفل مسجل. أضف باقة الرعاية والغرفة والأيام.", transportTitle: "إضافة الطفل إلى خط حافلة", transportHelp: "اختر الخط والمحطة التي سيستخدمها الطفل.", transportRoute: "الخط", transportStop: "المحطة", transportDirection: "الاتجاه", directions: { BOTH: "الذهاب والعودة", PICKUP: "الذهاب فقط", DROP: "العودة فقط" } as Record<string, string>, transportSave: "إضافة إلى الخط", transportSaved: "أُضيف إلى الخط.", onTransport: "على المواصلات", noRoutes: "لا توجد خطوط حافلات بعد. أضف خطًا من قسم المواصلات.", routeClass: "صف في الحضانة", routeDaycare: "الرعاية النهارية", routeClassSub: "صف ببرنامج ومعلمات.", routeDaycareSub: "باقة رعاية وغرفة وأيام، برسوم الرعاية.", routeSaved: "تم الحفظ.",
     route: "الوجهة", enrolDaycare: "التسجيل في الرعاية النهارية", enrolDaycareHelp: "يفتح تسجيل الرعاية ببيانات الطفل وأولياء الأمر من هذا الطلب.", enrolledDaycare: "مسجل في الرعاية النهارية", openDaycare: "فتح في الرعاية النهارية",
     title: "القبول",
     lead: "الطلبات من الاستفسار حتى التسجيل.",
@@ -742,9 +744,9 @@ export const modulesAr: typeof modulesEn = {
     result: "النتيجة",
     results: { PENDING: "قيد الانتظار", RECOMMENDED: "موصى به", NOT_RECOMMENDED: "غير موصى به", NO_SHOW: "لم يحضر" },
     noAssessments: "لم يُحجز تقييم بعد.",
-    enroll: "تسجيل الطفل",
-    enrollHelp: "يُنشئ سجل الطالب والعائلة ويضع الطفل في صف.",
-    enrolled: "تم التسجيل. سجل الطالب جاهز.",
+    enroll: "الموافقة والإضافة إلى الطلاب",
+    enrollHelp: "الموافقة تضيف الطفل إلى الطلاب مع عائلته وصفه، دون خطوة تسجيل منفصلة.",
+    enrolled: "تمت الموافقة. الطفل الآن ضمن الطلاب.",
     viewStudent: "فتح سجل الطالب",
     noApplications: "لا توجد طلبات مطابقة.",
     firstNameEn: "الاسم الأول للطفل (إنجليزي)",
@@ -1350,4 +1352,5 @@ export const modulesAr: typeof modulesEn = {
   },
   acc: accAr,
   enq: enqAr,
+  care: careAr,
 };
