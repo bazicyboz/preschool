@@ -15,6 +15,19 @@ export function ProgramsTab() {
   const [rows, setRows] = useState<ProgramRow[] | null>(null);
   const [editing, setEditing] = useState<ProgramRow | "new" | null>(null);
   const [reload, setReload] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const remove = (r: ProgramRow) => {
+    if (!window.confirm(p.deleteConfirm.replace("{name}", f.name(r.name_en, r.name_ar)))) return;
+    setError(null);
+    setMessage(null);
+    api(`/programs/${r.id}`, { method: "DELETE" }).then(() => { setMessage(p.deleted.replace("{name}", f.name(r.name_en, r.name_ar))); setReload((n) => n + 1); }).catch((e) => setError(errorText(e, t.m.common.failed)));
+  };
+  const turnOff = (r: ProgramRow) => {
+    setError(null);
+    setMessage(null);
+    api(`/programs/${r.id}`, { method: "PATCH", body: JSON.stringify({ is_active: false }) }).then(() => setReload((n) => n + 1)).catch((e) => setError(errorText(e, t.m.common.failed)));
+  };
   useEffect(() => {
     api<{ data: ProgramRow[] }>("/programs").then((r) => setRows(r.data)).catch(() => setRows([]));
   }, [reload]);
@@ -27,6 +40,7 @@ export function ProgramsTab() {
   return (
     <div>
       {can("academics.program.create") && <div className="mb-3 flex justify-end"><AddButton label={p.add} onClick={() => setEditing("new")} /></div>}
+      <div className="mb-3"><Notice error={error} message={message} /></div>
       <Table<ProgramRow>
         rows={rows}
         rowKey={(r) => r.id}
@@ -39,6 +53,12 @@ export function ProgramsTab() {
           { label: p.classes, className: "text-end", cell: (r) => <span className="tabular-nums">{r.classes_count}</span> },
           { label: p.applications, className: "text-end", cell: (r) => <span className="tabular-nums">{r.applications_count}</span> },
           { label: t.m.common.status, cell: (r) => <Pill label={r.is_active ? p.on : p.off} tone={r.is_active ? "green" : "grey"} /> },
+          { label: "", className: "text-end", cell: (r) => {
+            const used = r.classes_count + r.applications_count > 0;
+            if (!used && can("academics.program.delete")) return <button type="button" onClick={(e) => { e.stopPropagation(); remove(r); }} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#c0264a] hover:bg-[#fdecef]">{p.delete}</button>;
+            if (used && r.is_active && can("academics.program.update")) return <button type="button" title={p.inUseHint} onClick={(e) => { e.stopPropagation(); turnOff(r); }} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#5d5b78] hover:bg-[#f4f4f9]">{p.turnOff}</button>;
+            return used ? <span title={p.inUseHint} className="text-xs text-[#8a88a6]">{p.inUseShort}</span> : null;
+          } },
         ]}
       />
       <p className="mt-2 text-xs text-[#8a88a6]">{p.usedBy}</p>
@@ -82,13 +102,14 @@ function ProgramForm({ row, next, onClose, onSaved }: { row: ProgramRow | null; 
       <Label text={p.cutoff}><input dir="ltr" value={v.cutoff} onChange={(e) => setV({ ...v, cutoff: e.target.value })} placeholder="08-31" className={field} /></Label>
       <p className="text-xs text-[#6b6985]">{p.cutoffHint}</p>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.is_active} onChange={(e) => setV({ ...v, is_active: e.target.checked })} className="accent-[#6c5ce7]" />{p.activeLabel}</label>
-      {row && <p className="text-xs text-[#6b6985]">{p.inUse.replace("{c}", String(row.classes_count)).replace("{a}", String(row.applications_count))}</p>}
+      {row && <p className="text-xs text-[#6b6985]">{p.inUse.replace("{c}", String(row.classes_count)).replace("{a}", String(row.applications_count))}{used ? ` ${p.inUseHint}` : ""}</p>}
       <p className="text-xs text-[#6b6985]">{p.feeNote}</p>
       <Notice error={error} />
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={save} disabled={!v.name_en.trim() || !code || (v.cutoff !== "" && !/^\d{2}-\d{2}$/.test(v.cutoff))} className={primary}>{t.m.common.save}</button>
         <button type="button" onClick={onClose} className={quiet}>{t.cancel}</button>
         {row && can("academics.program.delete") && !used && <button type="button" onClick={remove} className={`${secondary} text-[#c0264a]`}>{p.delete}</button>}
+        {row && can("academics.program.delete") && used && <button type="button" disabled title={p.inUseHint} className={`${secondary} opacity-50`}>{p.delete}</button>}
       </div>
     </Drawer>
   );
