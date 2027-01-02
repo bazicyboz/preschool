@@ -21,6 +21,7 @@ return [
     'daycare_room_school' => 'Choose a room and child at the same branch as the package.',
     'daycare_room_full' => 'The room is full on :day.',
     'daycare_room_class' => 'Link this room to a class in Facility first, so the child can join its register.',
+    'daycare_no_fee' => 'This child has no daycare fee to give a place to.',
     'daycare_already' => 'This child already has a daycare enrolment. End it first.',
     'daycare_not_visits' => 'Visits are only for drop-in and hourly packages.',
     'daycare_min_hours' => 'Book at least :n hours.',

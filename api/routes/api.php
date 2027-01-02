@@ -249,6 +249,9 @@ Route::middleware('auth:api')->group(function () {
     Route::get('daycare/rooms', [DaycareController::class, 'rooms'])->middleware('permission:daycare.enrolment.create');
     Route::get('daycare/applications', [DaycareController::class, 'applications'])->middleware('permission:daycare.enrolment.create');
     Route::post('daycare/quote', [DaycareController::class, 'quote'])->middleware('permission:daycare.enrolment.create');
+    Route::get('daycare/unplaced', [DaycareController::class, 'unplaced'])->middleware('permission:daycare.enrolment.create');
+    Route::post('daycare/places', [DaycareController::class, 'places'])->middleware('permission:daycare.enrolment.create');
+    Route::get('daycare/today', [DaycareController::class, 'today'])->middleware('permission:daycare.enrolment.read');
     Route::get('daycare/enrolments', [DaycareController::class, 'index'])->middleware('permission:daycare.enrolment.read');
     Route::post('daycare/enrolments', [DaycareController::class, 'store'])->middleware(['permission:daycare.enrolment.create', 'permission:finance.invoice.create']);
     Route::get('daycare/enrolments/{enrolment}', [DaycareController::class, 'show'])->middleware('permission:daycare.enrolment.read');
